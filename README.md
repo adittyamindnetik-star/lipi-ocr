@@ -7,6 +7,9 @@ The whole application is one file, `index.html`.
 
 ## What it does
 
+**DPSL Digital Workplace — Employee & Document Intelligence.** Manrope typography, DPSL Signature design (split-screen sign-in, executive overview with an action center, review center, Ctrl/⌘ K search-and-jump). Signing in always opens the Overview.
+
+
 **Employee management**
 - Directory built for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging.
 - *Bulk upload* from CSV or Excel (.xlsx): download the *Bulk upload form* (Excel, next to the Bulk upload button: every form field except photo and documents, drop-down lists, Bangla labels and instructions), fill it, upload, check the preview, import. Rows are matched by employee no. — new ones are created, existing ones updated (empty cells never erase data). *Download list* uses the same columns.
