@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lipi OCR — Mindnetik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, capable office tool from Mindnetik — confident, precise, never noisy.
+   IDEA: a scanner bed — paper on a lit glass plate, a green beam reading it line by line.
+   PICTURE: the drop zone is the scanner bed: a page of Bangla+English lines with a moving beam; once a file loads, the page itself with word boxes is the picture.
+   COLOUR and TYPE: Mindnetik night indigo #17123a in the header band, white paper ground, the logo's blue-to-violet gradient as the one accent; Hind Siliguri for both scripts.
+   LAYOUT: header band, tabs, then a two-pane workbench (image | text) that stacks under 900px; admin uses a left rail of sections. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0d0b1a);--paper:light-dark(#fff,#16132a);--ink:light-dark(#15122b,#ecebf7);--mute:light-dark(#615d7a,#a19cc0);--line:light-dark(#e2e0ef,#2a2545);--g:#5b3df5;--g2:light-dark(#efebff,#241c4d);--gink:light-dark(#4528d6,#bcaeff);--r:#e5484d;--ok:light-dark(#18885d,#4fd39a);--night:#17123a;--grad:linear-gradient(90deg,#4951f7,#8935fb 55%,#b721fe);--warn:light-dark(#a35b00,#f0b45a);--warnbg:light-dark(#fff4e0,#33260f);--sh:0 1px 2px rgba(0,30,20,.06),0 6px 24px rgba(0,30,20,.07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:clamp(24px,3vw,32px);font-weight:700}h3{font-size:19px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--g)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 55%,transparent);outline-offset:2px}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn.pri:hover{background:#4a2fe0}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}.btn.dang{color:var(--r)}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.mute{color:var(--mute)}.small{font-size:14px}.hide{display:none!important}
+input[type=text],input[type=number],input[type=search],select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:8px 12px;font-size:16px;width:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="mnkG" gradientUnits="userSpaceOnUse" x1="517" y1="0" x2="609" y2="0"><stop offset="0" stop-color="#4951f7"/><stop offset=".55" stop-color="#8935fb"/><stop offset="1" stop-color="#b721fe"/></linearGradient></defs><symbol id="mnkMark" viewBox="514 304 98 87"><g fill="url(#mnkG)"><circle cx="599.14" cy="343.12" r="9.3"/><circle cx="567.3" cy="338.03" r="9.3"/><circle cx="577.93" cy="359.38" r="6.98"/><circle cx="534.53" cy="323.1" r="6.97"/><circle cx="536.33" cy="362.42" r="6.5"/><circle cx="523.67" cy="343.51" r="6.97"/><circle cx="557.98" cy="372.67" r="6.98"/><circle cx="531.49" cy="383.84" r="5.7"/><circle cx="555.96" cy="316.56" r="6.98"/><circle cx="581.97" cy="321.21" r="6.98"/><circle cx="545.69" cy="342.44" r="5.25"/></g></symbol><symbol id="mnkWord" viewBox="431 396 263 46"><g fill="currentColor"><path d="M 480.91 439.58 L 476.96 439.58 L 471.59 407.91 L 457.83 438.35 L 456.76 438.35 L 443.01 407.94 L 437.57 439.58 L 433.65 439.58 L 440.24 401.06 L 443.92 401.06 L 457.24 430.98 L 470.65 401.06 L 474.41 401.06 ZM 480.91 439.58 "/><path d="M 486.89 399.63 L 491.17 399.63 L 491.17 404.25 L 486.89 404.25 ZM 487.17 409.87 L 490.90 409.87 L 490.90 439.58 L 487.17 439.58 ZM 487.17 409.87 "/><path d="M 513.30 409.25 C 516.81 409.25 519.61 410.41 521.69 412.74 C 523.78 415.07 524.82 418.10 524.82 421.85 L 524.82 439.58 L 521.09 439.58 L 521.09 422.70 C 521.09 419.51 520.33 417.05 518.82 415.30 C 517.30 413.55 515.16 412.68 512.38 412.68 C 509.60 412.68 507.38 413.69 505.49 415.71 C 503.60 417.72 502.65 420.16 502.65 423.03 L 502.65 439.58 L 498.92 439.58 L 498.92 409.86 L 501.60 409.86 L 502.35 415.10 C 503.46 413.27 504.98 411.83 506.89 410.80 C 508.81 409.76 510.94 409.24 513.29 409.24 "/><path d="M 557.48 399.31 L 561.21 399.31 L 561.21 439.58 L 558.29 439.58 L 557.75 434.53 C 556.35 436.32 554.61 437.71 552.53 438.71 C 550.46 439.70 548.17 440.20 545.69 440.20 C 541.28 440.20 537.64 438.73 534.75 435.78 C 531.87 432.83 530.42 429.15 530.42 424.73 C 530.42 421.81 531.08 419.17 532.37 416.82 C 533.67 414.46 535.49 412.61 537.81 411.26 C 540.14 409.92 542.76 409.25 545.69 409.25 C 548.09 409.25 550.31 409.71 552.34 410.64 C 554.37 411.57 556.09 412.88 557.48 414.57 L 557.48 399.30 ZM 537.57 433.20 C 539.79 435.45 542.59 436.58 545.96 436.58 C 549.32 436.58 552.12 435.45 554.36 433.19 C 556.58 430.94 557.70 428.12 557.70 424.73 C 557.70 421.35 556.59 418.51 554.37 416.26 C 552.15 414.01 549.35 412.89 545.96 412.89 C 542.58 412.89 539.81 414.01 537.58 416.26 C 535.36 418.51 534.25 421.33 534.25 424.73 C 534.25 428.14 535.36 430.96 537.58 433.21 "/><path d="M 583.63 409.25 C 587.14 409.25 589.94 410.41 592.02 412.74 C 594.11 415.07 595.15 418.10 595.15 421.85 L 595.15 439.58 L 591.42 439.58 L 591.42 422.70 C 591.42 419.51 590.66 417.05 589.14 415.30 C 587.63 413.55 585.48 412.68 582.71 412.68 C 579.93 412.68 577.71 413.69 575.82 415.71 C 573.92 417.72 572.98 420.16 572.98 423.03 L 572.98 439.58 L 569.25 439.58 L 569.25 409.86 L 571.93 409.86 L 572.68 415.10 C 573.79 413.27 575.30 411.83 577.22 410.80 C 579.14 409.76 581.27 409.24 583.62 409.24 "/><path d="M 630.69 424.75 C 630.69 424.89 630.69 425.04 630.67 425.19 C 630.66 425.34 630.65 425.51 630.63 425.69 C 630.62 425.87 630.60 426.01 630.60 426.12 L 604.49 426.12 C 604.80 429.21 605.99 431.73 608.07 433.65 C 610.16 435.58 612.75 436.54 615.82 436.54 C 618.04 436.54 620.02 436.03 621.76 435.01 C 623.50 433.99 624.88 432.56 625.90 430.71 L 629.85 430.71 C 628.55 433.74 626.67 436.07 624.23 437.73 C 621.80 439.37 618.99 440.20 615.83 440.20 C 613.71 440.20 611.73 439.80 609.87 439.01 C 608.01 438.23 606.40 437.15 605.07 435.78 C 603.74 434.40 602.69 432.76 601.92 430.83 C 601.14 428.91 600.76 426.86 600.76 424.69 C 600.76 421.79 601.41 419.16 602.72 416.81 C 604.02 414.45 605.84 412.60 608.15 411.26 C 610.46 409.92 613.02 409.24 615.83 409.24 C 618.65 409.24 621.30 409.93 623.58 411.31 C 625.86 412.69 627.62 414.56 628.85 416.91 C 630.08 419.27 630.69 421.88 630.69 424.74 M 615.83 412.80 C 612.86 412.80 610.34 413.70 608.28 415.51 C 606.21 417.32 604.98 419.70 604.57 422.66 L 626.98 422.66 C 626.55 419.67 625.32 417.27 623.28 415.49 C 621.23 413.69 618.75 412.80 615.83 412.80 "/><path d="M 647.47 436.12 L 650.69 436.12 L 650.69 439.58 L 646.99 439.58 C 643.93 439.58 641.51 438.70 639.76 436.92 C 638.01 435.15 637.13 432.72 637.13 429.64 L 637.13 413.25 L 632.02 413.25 L 632.02 412.53 L 640.24 404.07 L 640.85 404.07 L 640.85 409.87 L 650.50 409.87 L 650.50 413.25 L 640.85 413.25 L 640.85 429.51 C 640.85 431.62 641.42 433.25 642.57 434.39 C 643.72 435.54 645.35 436.11 647.46 436.11 "/><path d="M 655.05 399.63 L 659.32 399.63 L 659.32 404.25 L 655.05 404.25 ZM 655.32 409.87 L 659.05 409.87 L 659.05 439.58 L 655.32 439.58 ZM 655.32 409.87 "/><path d="M 686.64 439.58 L 675.67 425.83 L 670.98 425.83 L 670.98 439.58 L 667.24 439.58 L 667.24 399.31 L 670.98 399.31 L 670.98 422.36 L 675.73 422.36 L 685.64 409.87 L 690.23 409.87 L 678.92 424.10 L 691.34 439.58 ZM 686.64 439.58 "/></g></symbol><symbol id="mnkFull" viewBox="429 304 267 140"><g fill="url(#mnkG)"><circle cx="599.14" cy="343.12" r="9.3"/><circle cx="567.3" cy="338.03" r="9.3"/><circle cx="577.93" cy="359.38" r="6.98"/><circle cx="534.53" cy="323.1" r="6.97"/><circle cx="536.33" cy="362.42" r="6.5"/><circle cx="523.67" cy="343.51" r="6.97"/><circle cx="557.98" cy="372.67" r="6.98"/><circle cx="531.49" cy="383.84" r="5.7"/><circle cx="555.96" cy="316.56" r="6.98"/><circle cx="581.97" cy="321.21" r="6.98"/><circle cx="545.69" cy="342.44" r="5.25"/></g><g fill="currentColor"><path d="M 480.91 439.58 L 476.96 439.58 L 471.59 407.91 L 457.83 438.35 L 456.76 438.35 L 443.01 407.94 L 437.57 439.58 L 433.65 439.58 L 440.24 401.06 L 443.92 401.06 L 457.24 430.98 L 470.65 401.06 L 474.41 401.06 ZM 480.91 439.58 "/><path d="M 486.89 399.63 L 491.17 399.63 L 491.17 404.25 L 486.89 404.25 ZM 487.17 409.87 L 490.90 409.87 L 490.90 439.58 L 487.17 439.58 ZM 487.17 409.87 "/><path d="M 513.30 409.25 C 516.81 409.25 519.61 410.41 521.69 412.74 C 523.78 415.07 524.82 418.10 524.82 421.85 L 524.82 439.58 L 521.09 439.58 L 521.09 422.70 C 521.09 419.51 520.33 417.05 518.82 415.30 C 517.30 413.55 515.16 412.68 512.38 412.68 C 509.60 412.68 507.38 413.69 505.49 415.71 C 503.60 417.72 502.65 420.16 502.65 423.03 L 502.65 439.58 L 498.92 439.58 L 498.92 409.86 L 501.60 409.86 L 502.35 415.10 C 503.46 413.27 504.98 411.83 506.89 410.80 C 508.81 409.76 510.94 409.24 513.29 409.24 "/><path d="M 557.48 399.31 L 561.21 399.31 L 561.21 439.58 L 558.29 439.58 L 557.75 434.53 C 556.35 436.32 554.61 437.71 552.53 438.71 C 550.46 439.70 548.17 440.20 545.69 440.20 C 541.28 440.20 537.64 438.73 534.75 435.78 C 531.87 432.83 530.42 429.15 530.42 424.73 C 530.42 421.81 531.08 419.17 532.37 416.82 C 533.67 414.46 535.49 412.61 537.81 411.26 C 540.14 409.92 542.76 409.25 545.69 409.25 C 548.09 409.25 550.31 409.71 552.34 410.64 C 554.37 411.57 556.09 412.88 557.48 414.57 L 557.48 399.30 ZM 537.57 433.20 C 539.79 435.45 542.59 436.58 545.96 436.58 C 549.32 436.58 552.12 435.45 554.36 433.19 C 556.58 430.94 557.70 428.12 557.70 424.73 C 557.70 421.35 556.59 418.51 554.37 416.26 C 552.15 414.01 549.35 412.89 545.96 412.89 C 542.58 412.89 539.81 414.01 537.58 416.26 C 535.36 418.51 534.25 421.33 534.25 424.73 C 534.25 428.14 535.36 430.96 537.58 433.21 "/><path d="M 583.63 409.25 C 587.14 409.25 589.94 410.41 592.02 412.74 C 594.11 415.07 595.15 418.10 595.15 421.85 L 595.15 439.58 L 591.42 439.58 L 591.42 422.70 C 591.42 419.51 590.66 417.05 589.14 415.30 C 587.63 413.55 585.48 412.68 582.71 412.68 C 579.93 412.68 577.71 413.69 575.82 415.71 C 573.92 417.72 572.98 420.16 572.98 423.03 L 572.98 439.58 L 569.25 439.58 L 569.25 409.86 L 571.93 409.86 L 572.68 415.10 C 573.79 413.27 575.30 411.83 577.22 410.80 C 579.14 409.76 581.27 409.24 583.62 409.24 "/><path d="M 630.69 424.75 C 630.69 424.89 630.69 425.04 630.67 425.19 C 630.66 425.34 630.65 425.51 630.63 425.69 C 630.62 425.87 630.60 426.01 630.60 426.12 L 604.49 426.12 C 604.80 429.21 605.99 431.73 608.07 433.65 C 610.16 435.58 612.75 436.54 615.82 436.54 C 618.04 436.54 620.02 436.03 621.76 435.01 C 623.50 433.99 624.88 432.56 625.90 430.71 L 629.85 430.71 C 628.55 433.74 626.67 436.07 624.23 437.73 C 621.80 439.37 618.99 440.20 615.83 440.20 C 613.71 440.20 611.73 439.80 609.87 439.01 C 608.01 438.23 606.40 437.15 605.07 435.78 C 603.74 434.40 602.69 432.76 601.92 430.83 C 601.14 428.91 600.76 426.86 600.76 424.69 C 600.76 421.79 601.41 419.16 602.72 416.81 C 604.02 414.45 605.84 412.60 608.15 411.26 C 610.46 409.92 613.02 409.24 615.83 409.24 C 618.65 409.24 621.30 409.93 623.58 411.31 C 625.86 412.69 627.62 414.56 628.85 416.91 C 630.08 419.27 630.69 421.88 630.69 424.74 M 615.83 412.80 C 612.86 412.80 610.34 413.70 608.28 415.51 C 606.21 417.32 604.98 419.70 604.57 422.66 L 626.98 422.66 C 626.55 419.67 625.32 417.27 623.28 415.49 C 621.23 413.69 618.75 412.80 615.83 412.80 "/><path d="M 647.47 436.12 L 650.69 436.12 L 650.69 439.58 L 646.99 439.58 C 643.93 439.58 641.51 438.70 639.76 436.92 C 638.01 435.15 637.13 432.72 637.13 429.64 L 637.13 413.25 L 632.02 413.25 L 632.02 412.53 L 640.24 404.07 L 640.85 404.07 L 640.85 409.87 L 650.50 409.87 L 650.50 413.25 L 640.85 413.25 L 640.85 429.51 C 640.85 431.62 641.42 433.25 642.57 434.39 C 643.72 435.54 645.35 436.11 647.46 436.11 "/><path d="M 655.05 399.63 L 659.32 399.63 L 659.32 404.25 L 655.05 404.25 ZM 655.32 409.87 L 659.05 409.87 L 659.05 439.58 L 655.32 439.58 ZM 655.32 409.87 "/><path d="M 686.64 439.58 L 675.67 425.83 L 670.98 425.83 L 670.98 439.58 L 667.24 439.58 L 667.24 399.31 L 670.98 399.31 L 670.98 422.36 L 675.73 422.36 L 685.64 409.87 L 690.23 409.87 L 678.92 424.10 L 691.34 439.58 ZM 686.64 439.58 "/></g></symbol></svg>
+
+<style>
+.gate{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--bg);overflow:auto}
+.gl{background:var(--night);color:#fff;padding:clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:center;gap:22px;position:relative;overflow:hidden}
+.gl h1{font-size:clamp(32px,4vw,50px);line-height:1.05;max-width:16ch}
+.gl p{margin:0;max-width:44ch;color:#d4ceff;font-size:17px}.gl h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gl ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}.gl li{display:flex;gap:10px;align-items:center}.gl li::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grad);flex:none;box-shadow:0 0 0 4px rgba(137,53,251,.25)}
+.gl>*:not(.sun){position:relative;z-index:1}
+.sun{position:absolute;right:-60px;bottom:-50px;width:360px;height:320px;opacity:.9}.gfoot{font-size:13px;color:#a59fd6}
+.gl .glass{max-width:420px;width:100%;position:relative;z-index:1}
+.gr{display:grid;place-items:center;padding:24px}
+.gcard{width:min(440px,100%);padding:32px;display:grid;gap:18px}
+.gcard h2{font-size:28px}
+.ava{width:64px;height:64px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:700;flex:none}
+.idrow{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px}
+.idrow b{display:block;font-size:18px}
+.role{display:inline-block;width:max-content;white-space:nowrap;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--g2);color:var(--gink)}.role.radm{background:var(--grad);color:#fff}.role.ro{background:var(--warnbg);color:var(--warn)}
+.gcard .btn{justify-content:center;min-height:50px;font-size:17px}
+.fine{font-size:13px;color:var(--mute);line-height:1.5;margin:0}
+.gform{display:grid;gap:14px}.gform label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.gform input[type=email],.gform input[type=password],.gform input[type=text],.gform select{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:8px 14px;font-size:16px;width:100%}
+.pw{position:relative}.pw input{padding-right:72px!important}.pw button{position:absolute;right:6px;top:6px;height:36px;border:0;background:var(--bg);border-radius:8px;padding:0 10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mute)}
+.chk{display:flex!important;align-items:center;gap:10px!important;font-weight:500!important}.chk input{width:18px;height:18px;accent-color:var(--g)}
+.err{color:var(--r);font-size:14px;font-weight:600}.err:empty{display:none}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.meter{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:-6px}.meter i{display:block;height:100%;width:0;transition:width .2s,background .2s}
+.cred{font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--g);border-radius:50%;animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:860px){.gate{grid-template-columns:1fr}.gl{padding:28px 20px}.gl .glass,.gl ul{display:none}.gl h1{font-size:30px}.sun{width:150px;height:134px;right:-30px;bottom:-30px;opacity:.5}}
+</style>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gl">
+    <div class="brand"><svg class="mk" aria-hidden="true"><use href="#mnkMark"/></svg><div><b>Lipi OCR</b><span>বাংলা ও English · by <svg class="wm" role="img" aria-label="Mindnetik"><use href="#mnkWord"/></svg></span></div></div>
+    <h1>Turn Bangla and English papers into <em>text you can edit.</em></h1>
+    <p>Photos, scans and PDFs — cleaned, straightened and read in your browser. Your team's documents stay in one place.</p>
+    <ul><li>Mixed বাংলা + English on one page</li><li>Precision AI for difficult and handwritten pages</li><li>Admin dashboard, user control, full history</li></ul>
+    <svg class="sun" aria-hidden="true"><use href="#mnkMark"/></svg>
+    <div class="gfoot">A Mindnetik product · Lipi v1.5</div>
+  </div>
+  <div class="gr"><div class="card gcard" id="gcard"><div class="spin" aria-label="Loading"></div><p class="mute" style="margin:0">Loading…</p></div></div>
+</div>
+
+<style>
+.menu{position:relative}
+.mebtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 4px;border-radius:99px;border:0;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;font-weight:600;font-size:14px}
+.mebtn .ava{width:32px;height:32px;font-size:14px;background:var(--grad);color:#fff}
+.drop{position:absolute;right:0;top:calc(100% + 8px);z-index:35;width:270px;padding:8px;color:var(--ink)}
+.drop .who2{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}.drop .who2 b{display:block}
+.drop button{width:100%;text-align:left;min-height:44px;border:0;background:none;border-radius:8px;padding:0 12px;cursor:pointer;font-size:15px}.drop button:hover{background:var(--bg)}
+.top{background:var(--night);color:#fff}
+.topin{max-width:1320px;margin:auto;padding:14px max(4vw,16px) 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.mk{width:46px;height:41px;flex:none}.wm{height:12px;width:68px;vertical-align:-1px}
+.brand b{font-size:22px;display:block;line-height:1}.brand span{font-size:13px;opacity:.85}
+.who{font-size:14px;opacity:.9;display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16)}
+.tabs{flex-basis:100%;display:flex;gap:4px;overflow-x:auto}
+.tab{min-height:46px;padding:0 18px;border:0;background:none;color:#fff;opacity:.8;cursor:pointer;border-radius:10px 10px 0 0;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--bg);color:var(--gink);opacity:1}
+.banner{background:var(--warnbg);color:var(--warn);padding:10px max(4vw,16px);font-weight:500;text-align:center}
+main{max-width:1320px;margin:auto;padding:24px max(4vw,16px) 64px}
+</style>
+<header class="top">
+  <div class="topin">
+    <div class="brand"><svg class="mk" aria-hidden="true"><use href="#mnkMark"/></svg><div><b>Lipi OCR</b><span>বাংলা ও English · by <svg class="wm" role="img" aria-label="Mindnetik"><use href="#mnkWord"/></svg></span></div></div>
+    <div class="who"><span id="engChip" class="pill">Engine idle</span><div class="menu"><button class="mebtn" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="ava" id="meAva">?</span><span id="meName">Account</span></button>
+      <div class="card drop hide" id="meDrop" role="menu"><div class="who2"><b id="dName">—</b><span class="mute small" id="dMail" style="display:block;overflow:hidden;text-overflow:ellipsis"></span><span class="role" id="dRole">Member</span> <span class="mute small" id="dSince"></span></div>
+        <button role="menuitem" data-go="history">My documents</button><button role="menuitem" id="cpBtn">Change password</button><button role="menuitem" id="soBtn">Sign out</button><button role="menuitem" id="soWipe" class="dang" style="color:var(--r)">Sign out and clear this browser</button></div></div></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-go="scan"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button>
+      <button class="tab" role="tab" data-go="history"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>My documents</button>
+      <button class="tab" role="tab" data-go="admin-overview"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Admin <span id="lockMark" aria-label="locked">🔒</span></button>
+    </nav>
+  </div>
+</header>
+<div id="banner" class="banner hide"></div>
+
+<main>
+<style>
+.bench{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+.side{display:grid;gap:16px}
+.side .card{padding:16px}
+.opt{display:grid;gap:6px;margin-bottom:12px}.opt label{font-size:14px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--paper);cursor:pointer;font-size:14px;padding:0 10px}
+.seg button[aria-pressed=true]{background:var(--g2);border-color:var(--g);color:var(--gink);font-weight:600}
+.queue{display:grid;gap:8px;max-height:430px;overflow:auto;padding:2px}
+.qi{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--paper)}
+.qi[aria-current=true]{border-color:var(--g);box-shadow:0 0 0 2px var(--g2)}
+.qi img{width:52px;height:52px;object-fit:cover;border-radius:6px;background:var(--bg)}
+.qi b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--g);width:0;transition:width .2s}
+.st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.st.ok{background:var(--g2);color:var(--gink)}.st.err{background:color-mix(in srgb,var(--r) 14%,transparent);color:var(--r)}.st.run{background:var(--warnbg);color:var(--warn)}
+#setBox[open] #setSum{display:none}#setBox summary::-webkit-details-marker{display:none}
+.empty-q{font-size:14px;color:var(--mute);text-align:center;padding:12px}
+</style>
+<section id="v-scan">
+  <div class="bench">
+    <aside class="side">
+      <details class="card" id="setBox" open>
+        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px;margin-bottom:10px"><h3>Settings for this batch</h3><span class="mute small" id="setSum"></span></summary>
+        <div class="opt"><label>Engine</label><div class="seg" id="segEngine"><button data-v="tess">Standard</button><button data-v="auto">Smart</button><button data-v="claude">Precision AI</button></div><span class="mute small" id="engHelp"></span></div>
+        <div class="opt"><label>Language</label><div class="seg" id="segLang"><button data-v="ben+eng">বাংলা + English</button><button data-v="ben">বাংলা</button><button data-v="eng">English</button></div></div>
+        <div class="opt"><label for="selPsm">Page layout</label><select id="selPsm"><option value="3">Auto — documents, letters</option><option value="6">Single block — receipts, paragraphs</option><option value="4">Single column — forms, lists</option><option value="11">Scattered text — signs, photos</option></select></div>
+        <div class="opt"><label><input type="checkbox" id="chkEnh" checked> Auto-enhance photos</label><label><input type="checkbox" id="chkSave" checked> Save results to My documents</label></div>
+      </details>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h3>Queue <span class="mute small" id="qCount"></span></h3><div style="display:flex;gap:6px"><button class="btn sm" id="runAll">Run all</button><button class="btn sm" id="clearQ" title="Clear finished">Clear</button></div></div>
+        <div class="queue" id="queue"><div class="empty-q">Files you add appear here. Up to 30 at a time — PDFs split into pages.</div></div>
+      </div>
+    </aside>
+
+<style>
+.bed{position:relative;padding:clamp(20px,4vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;min-height:440px;border:2px dashed transparent;transition:border-color .2s,background .2s}
+.bed.drag{border-color:var(--g);background:var(--g2)}
+.bed h2{margin-bottom:10px}.bed p{margin:0 0 20px;max-width:46ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.glass{position:relative;aspect-ratio:4/3.2;border-radius:16px;background:linear-gradient(160deg,#2a2163,#120d30);padding:8%;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.glass svg{width:100%;height:100%;display:block}
+.beam{position:absolute;left:4%;right:4%;height:3px;top:10%;background:#c9a8ff;box-shadow:0 0 18px 6px rgba(160,100,255,.55);border-radius:3px;animation:beam 3.2s ease-in-out infinite alternate}
+@keyframes beam{to{top:88%}}
+.kbd{font-size:13px;color:var(--mute);margin-top:14px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
+@media(max-width:1100px){.bed{grid-template-columns:1fr}.glass{max-width:460px;width:100%;margin:auto;order:-1}}
+</style>
+    <div>
+      <div class="card bed" id="bed">
+        <div>
+          <h2>Drop a photo, scan or PDF to read its text</h2>
+          <p class="mute">Bangla and English on the same page, printed or photographed. Straighten and clean the image, check every low-confidence word, then copy or download the text.</p>
+          <div class="acts">
+            <button class="btn pri" id="pick"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Choose files</button>
+            <button class="btn" id="cam"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</button>
+            <button class="btn" id="demo"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg>Try a sample page</button>
+          </div>
+          <div class="kbd">Or drag files here, or paste an image with <kbd>Ctrl</kbd>+<kbd>V</kbd>. JPG, PNG, WebP, BMP, TIFF-as-PNG, PDF.</div>
+          <input type="file" id="fileIn" multiple accept="image/*,application/pdf" class="hide">
+          <input type="file" id="camIn" accept="image/*" capture="environment" class="hide">
+        </div>
+        <div class="glass" aria-hidden="true">
+          <svg viewBox="0 0 400 300"><defs><filter id="ps"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".35"/></filter></defs>
+            <rect x="40" y="10" width="320" height="280" rx="6" fill="#fbfdfb" filter="url(#ps)" transform="rotate(-2 200 150)"/>
+            <g transform="rotate(-2 200 150)" font-family="Hind Siliguri" fill="#1b1638">
+              <text x="70" y="60" font-size="26" font-weight="700">নাগরিক সেবা কেন্দ্র</text>
+              <text x="70" y="92" font-size="15" fill="#5d5880">Citizen Service Centre · Dhaka</text>
+              <rect x="70" y="112" width="250" height="1.5" fill="#cfdcd5"/>
+              <text x="70" y="142" font-size="16">আবেদন নম্বর: ২০২৬-০৪১৭</text>
+              <text x="70" y="170" font-size="16">Application date: 04 Dec 2026</text>
+              <text x="70" y="198" font-size="16">মোট ফি: ৳ ১,২৫০ টাকা</text>
+              <rect x="66" y="180" width="140" height="24" fill="none" stroke="#b721fe" stroke-width="2" rx="3"/>
+              <rect x="66" y="152" width="118" height="24" fill="none" stroke="#4951f7" stroke-width="2" rx="3"/>
+              <text x="70" y="240" font-size="14" fill="#5d5880">স্বাক্ষর / Signature ____________</text>
+            </g>
+          </svg>
+          <div class="beam"></div>
+        </div>
+      </div>
+
+<style>
+.ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
+.pane{padding:14px;display:flex;flex-direction:column;gap:10px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.view{position:relative;background:repeating-conic-gradient(var(--bg) 0 25%,var(--paper) 0 50%) 0 0/18px 18px;border-radius:10px;overflow:auto;max-height:68vh;min-height:320px;display:grid;place-items:center}
+.stage{position:relative;line-height:0}
+.stage img{max-width:100%;height:auto;display:block}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage rect.w{fill:transparent;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
+.stage rect.w.lo{fill:rgba(232,48,63,.16);stroke:#e8303f}.stage rect.w.mid{fill:rgba(240,170,40,.14);stroke:#e0a030}.stage rect.w.hi{stroke:rgba(0,150,100,.55)}
+.stage rect.w:hover{fill:rgba(91,61,245,.22)}
+.stage.crop{cursor:crosshair;touch-action:none}.stage.crop img{user-select:none;-webkit-user-drag:none}
+.stage path.shade{fill:rgba(0,0,0,.45);fill-rule:evenodd}.stage rect.cr{fill:none;stroke:#d9c4ff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:6 4}
+.tip{position:fixed;z-index:30;background:#10201a;color:#fff;font-size:14px;line-height:1.3;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:260px}
+.adj{display:grid;grid-template-columns:auto minmax(0,1fr) 3ch;gap:6px 10px;align-items:center;font-size:14px}
+.adj input[type=range]{width:100%;accent-color:var(--g)}
+textarea#txt{flex:1;min-height:420px;resize:vertical;font-size:17px;line-height:1.7;font-family:"Hind Siliguri",sans-serif}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}.stats b{color:var(--ink);font-weight:600}
+.conf{font-weight:700}.conf.lo{color:var(--r)}.conf.mid{color:var(--warn)}.conf.hi{color:var(--ok)}
+.note{overflow-wrap:anywhere;border-radius:10px;padding:12px 14px;background:var(--warnbg);color:var(--warn);font-size:14px}
+.note .btn{margin-top:8px}
+details.more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--gink);min-height:32px;display:flex;align-items:center}
+@media(max-width:900px){.bench{grid-template-columns:1fr}.queue{max-height:220px}.ws{grid-template-columns:1fr}textarea#txt{min-height:300px}}
+</style>
+      <div class="ws hide" id="ws">
+        <div class="card pane">
+          <div class="tools">
+            <h3 id="wsName" style="margin-right:auto;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">—</h3>
+            <button class="btn sm" id="rotL" title="Rotate left">⟲</button><button class="btn sm" id="rotR" title="Rotate right">⟳</button>
+            <button class="btn sm" id="cropBtn" aria-pressed="false">Crop</button>
+            <button class="btn sm" id="cmp" aria-pressed="false">Original</button>
+            <button class="btn sm" id="boxes" aria-pressed="true">Word boxes</button>
+          </div>
+          <div class="tools hide" id="cropBar" style="background:var(--g2);padding:8px;border-radius:10px"><span class="small" style="margin-right:auto;color:var(--gink);font-weight:600">Drag on the page to choose the area to read</span><button class="btn sm pri" id="cropOk">Apply crop</button><button class="btn sm" id="cropClr">Remove crop</button><button class="btn sm" id="cropNo">Cancel</button></div>
+          <div class="view" id="view"><div class="stage" id="stage"></div></div>
+          <div class="adj"><span>Straighten</span><input type="range" id="aSkew" min="-15" max="15" step="0.1" value="0"><output id="oSkew">0°</output></div>
+          <div class="tools"><button class="btn sm" id="autoSkew">Auto-straighten</button><span class="mute small" id="skewNote"></span></div>
+          <details class="more" id="adjBox"><summary>Image clean-up</summary>
+            <div class="adj" style="margin-top:8px">
+              <span>Contrast</span><input type="range" id="aCon" min="-50" max="100" value="30"><output id="oCon">30</output>
+              <span>Brightness</span><input type="range" id="aBri" min="-60" max="60" value="0"><output id="oBri">0</output>
+              <span>Black &amp; white</span><input type="range" id="aThr" min="0" max="255" value="0"><output id="oThr">off</output>
+            </div>
+            <div class="tools" style="margin-top:8px"><label class="small"><input type="checkbox" id="aSharp" checked> Sharpen</label><label class="small"><input type="checkbox" id="aInv"> Invert (white text)</label><button class="btn sm" id="aOtsu">Auto B&amp;W</button><button class="btn sm" id="aReset">Reset</button><button class="btn sm pri" id="rerun">Re-read this page</button></div>
+          </details>
+        </div>
+        <div class="card pane">
+          <div class="tools">
+            <span class="stats" id="stats" style="margin-right:auto"></span>
+          </div>
+          <div id="wsNote"></div>
+          <textarea id="txt" spellcheck="false" placeholder="Recognised text appears here. You can edit it."></textarea>
+          <div class="tools">
+            <button class="btn sm pri" id="copy"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy</button>
+            <button class="btn sm dl" data-f="txt">.txt</button><button class="btn sm dl" data-f="md">.md</button><button class="btn sm dl" data-f="json">.json</button>
+            <button class="btn sm" id="saveDoc">Save</button>
+            <span class="mute small" id="saveState"></span>
+          </div>
+          <details class="more"><summary>Text tools</summary>
+            <div class="tools" style="margin-top:8px">
+              <button class="btn sm" data-t="bn2en">০১২ → 012</button><button class="btn sm" data-t="en2bn">012 → ০১২</button>
+              <button class="btn sm" data-t="join">Join broken lines</button><button class="btn sm" data-t="space">Tidy spaces</button>
+              <button class="btn sm" data-t="nfc">Fix Unicode (NFC)</button><button class="btn sm" data-t="undo">Undo</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hdr{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}.filters input{width:240px}.filters select{width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.doc{overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s}
+.doc:hover{transform:translateY(-2px)}
+.doc .th{aspect-ratio:4/3;background:var(--bg);display:grid;place-items:center;overflow:hidden}.doc .th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.doc .bd{padding:12px 14px;display:grid;gap:4px}.doc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .ex{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}.meta span{padding:1px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.blank{padding:48px 20px;text-align:center}.blank p{max-width:44ch;margin:8px auto 16px}
+</style>
+<section id="v-history" class="hide">
+  <div class="hdr"><div><h2>My documents</h2><p class="mute" style="margin:6px 0 0" id="histSub">Everything you have scanned and saved.</p></div>
+    <div class="filters"><input type="search" id="hq" placeholder="Search text or file name"><select id="hEng"><option value="">All engines</option><option value="tess">Standard</option><option value="claude">Precision AI</option></select></div></div>
+  <div class="grid" id="hGrid"></div>
+</section>
+
+<style>
+.adm{display:grid;grid-template-columns:210px minmax(0,1fr);gap:22px;align-items:start}
+.rail{display:grid;gap:4px;position:sticky;top:12px}
+.rail button{min-height:44px;text-align:left;border:0;background:none;border-radius:10px;padding:0 14px;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:10px}
+.rail button[aria-current=true]{background:var(--paper);color:var(--gink);font-weight:700;box-shadow:var(--sh)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.kpi{padding:16px}.kpi .n{font-size:clamp(28px,3.4vw,40px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}.kpi .l{font-size:14px;color:var(--mute)}
+.kpi.hero{background:var(--night);color:#fff;border-color:var(--night);background-image:radial-gradient(circle at 100% 0,rgba(183,33,254,.45),transparent 60%)}.kpi.hero .l{color:#d4ceff}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.panel{padding:18px}.panel h3{margin-bottom:14px}
+.cols{display:flex;align-items:end;gap:4px;height:190px;padding-top:18px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--mute)}
+.cols i{display:block;width:100%;max-width:34px;background:linear-gradient(#8935fb,#4951f7);border-radius:5px 5px 2px 2px;min-height:2px;position:relative}
+.cols i[data-n]::after{content:attr(data-n);position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--ink);font-weight:600}
+.hb{display:grid;gap:10px}.hb .row{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.hb .tr{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--g)}
+.hb .row:nth-child(2) .tr i{background:#b721fe}.hb .row:nth-child(3) .tr i{background:#4951f7}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
+.lock{padding:56px 24px;text-align:center;max-width:560px;margin:30px auto}
+.lock .shield{width:72px;height:72px;margin:0 auto 18px;border-radius:50%;background:var(--g2);display:grid;place-items:center;color:var(--gink)}
+.form{display:grid;gap:16px;max-width:720px}.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form label{display:grid;gap:6px;font-weight:600;font-size:14px}.form .hint{font-weight:400;color:var(--mute);font-size:13px}
+.model{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:860px){.adm{grid-template-columns:1fr}.rail{position:static;grid-auto-flow:column;overflow-x:auto}.two,.form .row2{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section id="v-admin" class="hide">
+  <div class="card lock hide" id="adminLock">
+    <div class="shield"><svg class="ic" style="width:34px;height:34px" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <h2>Admin access only</h2>
+    <p class="mute">The admin panel is for Lipi admins. Ask an admin to change your role if you need access. You can still scan and keep your own documents.</p>
+    <button class="btn pri" data-go="scan">Back to scanning</button>
+  </div>
+  <div class="adm hide" id="adminBody">
+    <nav class="rail" id="rail">
+      <button data-go="admin-overview">Overview</button>
+      <button data-go="admin-docs">All documents</button>
+      <button data-go="admin-users">Users</button>
+      <button data-go="admin-config">App settings</button>
+    </nav>
+    <div>
+      <div id="a-overview">
+        <div class="hdr" style="margin:0"><div><h2 id="ovTitle">Overview</h2><p class="mute" style="margin:6px 0 0" id="ovSub"></p></div><button class="btn sm" id="aRefresh">Refresh</button></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="two">
+          <div class="card panel"><h3>Pages read, last 14 days</h3><div class="cols" id="daily"></div></div>
+          <div class="card panel"><h3>Engines and languages</h3><div class="hb" id="split"></div><div class="hb" id="split2" style="margin-top:18px"></div></div>
+        </div>
+        <div class="card panel" style="margin-top:14px"><h3>Needs review — lowest confidence</h3><div class="scroll"><table class="stack" id="lowT"></table></div></div>
+      </div>
+      <div id="a-docs" class="hide">
+        <div class="hdr"><div><h2>All documents</h2><p class="mute" style="margin:6px 0 0" id="adSub"></p></div>
+          <div class="filters"><input type="search" id="adq" placeholder="Search text, file or person"><select id="adUser"><option value="">Everyone</option></select><select id="adConf"><option value="">Any confidence</option><option value="lo">Below 60%</option><option value="mid">60–85%</option><option value="hi">85% +</option></select></div></div>
+        <div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack" id="adT"></table></div></div>
+        <div style="text-align:center;margin-top:12px"><button class="btn hide" id="adMore">Show 50 more</button></div>
+      </div>
+      <div id="a-users" class="hide">
+        <div class="hdr"><div><h2>Users and access</h2><p class="mute" style="margin:6px 0 0" id="uSub">Only people with an account here can sign in. There is no public sign-up.</p></div><button class="btn pri" id="addUser"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add user</button></div>
+        <div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack" id="uT"></table></div></div>
+      </div>
+      <div id="a-config" class="hide">
+        <div class="hdr"><div><h2>App settings</h2><p class="mute" style="margin:6px 0 0">Defaults every user starts with. Saved for everyone.</p></div></div>
+        <form class="card panel form" id="cfgForm">
+          <div class="row2">
+            <label>Default engine<select name="engine"><option value="tess">Standard (on device)</option><option value="auto">Smart (Standard first, Precision AI if unsure)</option><option value="claude">Precision AI</option></select></label>
+            <label>Default language<select name="lang"><option value="ben+eng">বাংলা + English</option><option value="ben">বাংলা</option><option value="eng">English</option></select></label>
+          </div>
+          <div class="row2">
+            <label>Smart mode threshold (%)<input type="number" name="thr" min="10" max="99"><span class="hint">Pages below this confidence are re-read by Precision AI.</span></label>
+            <label>Max files per batch<input type="number" name="maxFiles" min="1" max="200"></label>
+          </div>
+          <label>Sign out after inactivity (minutes)<input type="number" name="idle" min="0" max="1440"><span class="hint">0 keeps people signed in until they sign out themselves. Shared office computers: 15–30.</span></label>
+          <label><span><input type="checkbox" name="allowClaude"> Allow Precision AI</span><span class="hint">Turn off to keep every page on the device.</span></label>
+          <label>Auto-corrections<textarea name="fixes" rows="5" placeholder="one per line:  wrong => right"></textarea><span class="hint">Applied after every scan — fix errors the engine keeps making, e.g. <code>ব্যাংক => ব্যাংক</code>, organisation names, office terms.</span></label>
+          <label>Notice banner<input type="text" name="banner" placeholder="Shown at the top for all users (leave empty for none)"></label>
+          <div class="tools"><button class="btn pri" type="submit">Save settings</button><span class="mute small" id="cfgState"></span></div>
+        </form>
+        <div class="card panel form" style="margin-top:14px">
+          <h3>Standard engine: language files</h3>
+          <p class="mute small" style="margin:0">Install these once and the Standard engine works for everyone, with no download per user. 1) Download <a href="https://github.com/tesseract-ocr/tessdata_fast/raw/main/ben.traineddata">ben.traineddata</a> and <a href="https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata">eng.traineddata</a> to your computer. 2) Press <b>Install language files</b> and choose both.</p>
+          <div class="model"><button class="btn sm pri" id="engTest">Run engine health check</button><span id="engRes" class="small mute">Reads a test line with the Standard engine and reports what happened.</span></div>
+          <div class="model"><span id="mStat" class="small">Checking…</span><button class="btn sm pri" id="mLoad">Install language files</button><button class="btn sm" id="mClear">Clear this computer's copy</button><input type="file" id="mIn" multiple class="hide" accept=".traineddata,.gz"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;z-index:40;background:rgba(5,20,14,.55);display:grid;place-items:center;padding:16px}
+.dlg{width:min(860px,100%);max-height:90vh;overflow:auto;padding:22px}
+.dlg pre{white-space:pre-wrap;font:16px/1.7 "Hind Siliguri",sans-serif;background:var(--bg);padding:14px;border-radius:10px;max-height:50vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#10201a;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:var(--sh);font-weight:500;max-width:calc(100% - 32px)}
+</style>
+<div class="modal hide" id="modal" role="dialog" aria-modal="true"><div class="card dlg" id="dlg"></div></div>
+<div class="toast hide" id="toast" role="status"></div>
+<div class="tip hide" id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const ago=t=>{const s=(Date.now()-t)/1e3;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const confCls=c=>c==null?'':c<60?'lo':c<85?'mid':'hi';
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),2600)};
+const BN=/[ঀ-৿]/g,LAT=/[A-Za-z]/g;
+
+/* ---------- state ---------- */
+const DEF={models:{},engine:'tess',lang:'ben+eng',thr:70,maxFiles:30,allowClaude:true,fixes:'',banner:'',idle:30,blocked:[]};
+let cfg={...DEF};
+const S={acct:null,claudeAdmin:false,sandboxed:false,tessBroken:false,adPage:50,me:null,ready:false,cropMode:false,assets:null,engine:'tess',lang:'ben+eng',psm:'3',items:[],cur:null,busy:false,docs:[],uid:null,isAdmin:false,canWrite:null,db:null,user:null,sample:null,downloads:null,adminData:null,showOrig:false,showBoxes:true,undo:[]};
+try{const p=JSON.parse(localStorage.getItem('lipi.prefs')||'{}');Object.assign(S,{engine:p.engine||S.engine,lang:p.lang||S.lang,psm:p.psm||S.psm});if(p.enh===false)$('#chkEnh').checked=false;if(p.save===false)$('#chkSave').checked=false}catch(e){}
+const savePrefs=()=>{try{localStorage.setItem('lipi.prefs',JSON.stringify({engine:S.engine,lang:S.lang,psm:S.psm,enh:$('#chkEnh').checked,save:$('#chkSave').checked}))}catch(e){}};
+
+/* ---------- routing ---------- */
+const VIEWS=['scan','history','admin-overview','admin-docs','admin-users','admin-config'];
+function route(){
+  const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'scan';
+  const top=v.startsWith('admin')?'admin':v;
+  ['scan','history','admin'].forEach(k=>$('#v-'+k).classList.toggle('hide',k!==top));
+  $$('.tab').forEach(b=>b.setAttribute('aria-selected',String((b.dataset.go.startsWith('admin')?'admin':b.dataset.go)===top)));
+  if(top==='admin'){
+    $('#adminLock').classList.toggle('hide',S.isAdmin);$('#adminBody').classList.toggle('hide',!S.isAdmin);
+    const sub=v.split('-')[1];['overview','docs','users','config'].forEach(k=>$('#a-'+k).classList.toggle('hide',k!==sub));
+    $$('#rail button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===v)));
+    if(S.isAdmin){if(!S.adminData)loadAdmin();else renderAdmin();if(sub==='config')fillCfg()}
+  }
+  if(top==='history')renderHistory();
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();location.hash=g.dataset.go}});
+addEventListener('hashchange',route);
+
+/* ---------- option controls ---------- */
+function syncSeg(){
+  $$('#segEngine button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.engine)));
+  $$('#segLang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.lang)));
+  $('#selPsm').value=S.psm;
+  const noC=!cfg.allowClaude;
+  $$('#segEngine button').forEach(b=>{if(b.dataset.v!=='tess')b.disabled=noC});
+  if(noC&&S.engine!=='tess')S.engine='tess';
+  $('#setSum').textContent=({tess:'Standard',auto:'Smart',claude:'Precision AI'})[S.engine]+' · '+({'ben+eng':'বাংলা+Eng','ben':'বাংলা','eng':'English'})[S.lang];
+  $('#engHelp').textContent={tess:'Reads on this device. Fast and private, nothing is uploaded.',auto:`Standard first; pages under ${cfg.thr}% confidence are re-read by Precision AI.`,claude:'Highest accuracy on hard Bangla, handwriting and photos. Best for photos, handwriting and difficult pages.'}[S.engine];
+}
+$('#segEngine').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S.engine=b.dataset.v;syncSeg();savePrefs()};
+$('#segLang').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lang=b.dataset.v;syncSeg();savePrefs()};
+$('#selPsm').onchange=e=>{S.psm=e.target.value;savePrefs()};
+$('#chkEnh').onchange=savePrefs;$('#chkSave').onchange=savePrefs;
+
+/* ---------- loading libraries ---------- */
+const loaded={};
+function loadScript(src){return loaded[src]||(loaded[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loaded[src];no(new Error('Could not load '+src))};document.head.appendChild(s)}))}
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const setEng=t=>$('#engChip').textContent=t;
+
+/* ---------- offline models (IndexedDB) ---------- */
+function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('lipi-models',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+async function mGet(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('m').objectStore('m').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function mPut(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('m','readwrite');t.objectStore('m').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function mDel(k){try{const d=await idb();d.transaction('m','readwrite').objectStore('m').delete(k)}catch(e){}}
+async function gunzipMaybe(u8){if(u8[0]===0x1f&&u8[1]===0x8b&&'DecompressionStream' in window){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}return u8}
+/* language files: this browser's cache → the app's own files → files an admin installed → internet (self-hosted only) */
+const b64toU8=t=>{const bin=atob(t.replace(/\s+/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+function u8toB64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+const modelSrc={};
+async function getModel(code){
+  const c=await mGet(code);if(c&&c.byteLength>100000){modelSrc[code]='cached';return c}
+  const urls=[`models/${code}.b64.txt`];const id=cfg.models?.[code];if(typeof id==='string'&&/^[\w-]+$/.test(id))urls.push('/_blob/'+id);
+  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const t=await r.text();if(t.length<100000)continue;const u8=await gunzipMaybe(b64toU8(t));if(u8.byteLength>100000){mPut(code,u8).catch(()=>{});modelSrc[code]=u.startsWith('models/')?'built in':'installed';return u8}}catch(e){}}
+  modelSrc[code]='internet';return null;
+}
+async function modelStatus(){
+  const st=async c=>{const d=await mGet(c);if(d)return `ready on this computer (${(d.byteLength/1048576).toFixed(1)} MB)`;return cfg.models?.[c]?'installed for everyone — downloads on first use':'not installed'};
+  $('#mStat').textContent=`Bangla: ${await st('ben')} · English: ${await st('eng')}`;
+}
+$('#mLoad').onclick=()=>$('#mIn').click();
+$('#mIn').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const done=[];
+  for(const f of files){const code=(f.name.toLowerCase().match(/^(ben|eng)/)||[])[1];if(!code){toast('Choose files named ben.traineddata and eng.traineddata');continue}
+    $('#mStat').textContent=`Installing ${code==='ben'?'Bangla':'English'}…`;
+    const u8=await gunzipMaybe(new Uint8Array(await f.arrayBuffer()));if(u8.byteLength<100000){toast(f.name+' does not look like a language file');continue}
+    await mPut(code,u8).catch(()=>{});
+    if(S.assets&&S.db){try{const up=await S.assets.upload(new Blob([u8toB64(u8)],{type:'text/plain'}));done.push([code,up.id])}catch(x){toast('Saved on this computer, but could not install for everyone: '+(x?.message||'upload refused'))}}
+  }
+  if(done.length){const models={...(cfg.models||{})};done.forEach(([c,id])=>models[c]=id);try{await saveCfg({models});toast('Language files installed for everyone')}catch(x){toast('Saved on this computer only — installing for everyone needs Editor access on claude.ai')}}
+  else toast('Language files saved on this computer');
+  S.tessBroken=false;if(tw){await tw.terminate().catch(()=>{});tw=null}modelStatus();
+};
+$('#mClear').onclick=async()=>{await mDel('ben');await mDel('eng');modelStatus();toast('Offline models removed')};
+
+/* ---------- Tesseract engine ---------- */
+let tw=null,twKey='',onProg=null;
+async function tessWorker(lang){
+  if(tw&&twKey===lang)return tw;
+  if(tw){await tw.terminate().catch(()=>{});tw=null}
+  setEng('Loading engine…');await loadScript(TESS);
+  const langs=[];for(const c of lang.split('+')){setEng('Loading '+(c==='ben'?'Bangla':'English')+' files…');const d=await getModel(c);langs.push(d?{code:c,data:d}:c)}
+  if(S.sandboxed&&langs.some(x=>typeof x==='string'))throw new Error('The Standard engine needs its language files installed. An admin can install them once under Admin → App settings.');
+  tw=await Promise.race([Tesseract.createWorker(langs,1,{logger:m=>onProg&&onProg(m),errorHandler:()=>{}}),new Promise((_,no)=>setTimeout(()=>no(new Error('The Standard engine took too long to load its language files.')),60000))]);
+  twKey=lang;setEng('Engine ready');return tw;
+}
+function flatWords(d){if(d.words&&d.words.length)return d.words;const out=[];(d.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(w=>out.push(w)))));return out}
+async function runTess(it,canvas){
+  onProg=m=>{if(m.status==='recognizing text')setProg(it,15+m.progress*85,'Reading '+Math.round(m.progress*100)+'%');else if(/load|initial/.test(m.status))setProg(it,Math.min(14,(m.progress||0)*14),m.status.includes('language')?'Getting language model…':'Starting…')};
+  const w=await tessWorker(it.lang);
+  await w.setParameters({tessedit_pageseg_mode:it.psm,preserve_interword_spaces:'1'});
+  const {data}=await w.recognize(canvas,{},{text:true,blocks:true});
+  onProg=null;
+  return {text:data.text||'',conf:Math.round(data.confidence||0),words:flatWords(data).map(x=>({t:x.text,c:Math.round(x.confidence),b:[x.bbox.x0,x.bbox.y0,x.bbox.x1,x.bbox.y1]}))};
+}
+
+/* ---------- Claude Vision engine ---------- */
+async function runClaude(it,canvas){
+  const sample=S.sample||(S.sample=await window.claude?.use?.('sample').catch(()=>null));
+  if(!sample)throw new Error('Precision AI is not available here.');
+  const lim=await sample.limits?.().catch(()=>null);if(lim&&!lim.images)throw new Error('Precision AI cannot read images here.');
+  const sc=Math.min(1,2000/Math.max(canvas.width,canvas.height));const c=document.createElement('canvas');c.width=canvas.width*sc;c.height=canvas.height*sc;c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+  const L={'ben+eng':'Bangla (Bengali script) and English','ben':'Bangla (Bengali script)','eng':'English'}[it.lang];
+  setProg(it,30,'Precision AI is reading…');
+  const res=await sample(`You are an OCR engine. Transcribe ALL text in the attached image exactly as written. The text is in ${L}. Rules: output Bangla in correct Unicode (not Bijoy/ANSI), keep original spelling, numbers (Bangla digits stay Bangla digits), punctuation and line breaks; keep table rows on one line with cells separated by " | "; do not translate, summarise, explain or add anything; if a word is unreadable write [?]. Output only the transcription.`,{images:[blob],modelTier:'default',onText:({text})=>{setProg(it,Math.min(95,30+text.length/8),'Precision AI is reading…');if(S.cur===it.id)$('#txt').value=text}});
+  return {text:(res.text||'').trim(),conf:null,words:[]};
+}
+
+/* ---------- image processing ---------- */
+function otsu(gray){const h=new Array(256).fill(0);for(const v of gray)h[v]++;const tot=gray.length;let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,max=0,th=128;for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>max){max=v;th=i}}return th}
+function rotated(src,deg,sc=1){
+  const a=deg*Math.PI/180,cs=Math.abs(Math.cos(a)),sn=Math.abs(Math.sin(a));
+  const W=Math.round((src.width*cs+src.height*sn)*sc),H=Math.round((src.width*sn+src.height*cs)*sc);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.translate(W/2,H/2);x.rotate(a);x.drawImage(src,-src.width*sc/2,-src.height*sc/2,src.width*sc,src.height*sc);return c;
+}
+function processImg(src,o,noCrop){
+  let base=rotated(src,(o.rot||0)+(o.skew||0));
+  if(o.crop&&!noCrop){const [a,b,c2,d2]=o.crop,cx=Math.round(a*base.width),cy=Math.round(b*base.height),cw=Math.max(8,Math.round((c2-a)*base.width)),ch=Math.max(8,Math.round((d2-b)*base.height));const k=document.createElement('canvas');k.width=cw;k.height=ch;k.getContext('2d').drawImage(base,cx,cy,cw,ch,0,0,cw,ch);base=k}
+  let sc=1;const L=Math.max(base.width,base.height);if(o.enh&&L<1600)sc=1600/L;if(L*sc>3200)sc=3200/L;
+  const c=document.createElement('canvas');c.width=Math.round(base.width*sc);c.height=Math.round(base.height*sc);const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingQuality='high';x.drawImage(base,0,0,c.width,c.height);
+  if(!o.enh)return c;
+  const id=x.getImageData(0,0,c.width,c.height),d=id.data,n=c.width*c.height,g=new Uint8ClampedArray(n);
+  const cc=o.con*2.55,f=(259*(cc+255))/(255*(259-cc)),br=o.bri*2;
+  for(let i=0,j=0;i<n;i++,j+=4){let v=.299*d[j]+.587*d[j+1]+.114*d[j+2];v=f*(v-128)+128+br;g[i]=v}
+  let out=g;
+  if(o.sharp){const W=c.width,H=c.height;out=new Uint8ClampedArray(n);for(let y=0;y<H;y++)for(let X=0;X<W;X++){const i=y*W+X;if(y===0||X===0||y===H-1||X===W-1){out[i]=g[i];continue}out[i]=5*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W]}}
+  let th=o.thr;if(o.thr===-1)th=otsu(out);
+  for(let i=0,j=0;i<n;i++,j+=4){let v=out[i];if(th>0)v=v>th?255:0;if(o.inv)v=255-v;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255}
+  x.putImageData(id,0,0);return c;
+}
+const defAdj=()=>({rot:0,skew:0,crop:null,con:30,bri:0,thr:0,sharp:true,inv:false,enh:$('#chkEnh').checked});
+/* projection-profile deskew: finds the angle where text rows line up sharpest */
+function estimateSkew(src){
+  const sc=Math.min(1,900/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(src.width*sc));c.height=Math.max(1,Math.round(src.height*sc));
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,n=c.width*c.height,g=new Uint8Array(n);
+  for(let i=0,j=0;i<n;i++,j+=4)g[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+  const th=otsu(g);let pts=[];for(let i=0;i<n;i++)if(g[i]<th)pts.push(i);
+  if(pts.length<200||pts.length>n*.6)return 0;
+  if(pts.length>60000){const st=pts.length/60000;pts=Array.from({length:60000},(_,k)=>pts[Math.floor(k*st)])}
+  const W=c.width,H=c.height,cx=W/2,cy=H/2,P=pts.map(i=>[i%W-cx,Math.floor(i/W)-cy]);
+  const score=deg=>{const a=deg*Math.PI/180,s=Math.sin(a),co=Math.cos(a),off=Math.ceil(Math.hypot(W,H)/2),h=new Float32Array(off*2+2);for(const [px,py] of P){h[Math.round(py*co-px*s)+off]++}let v=0;for(const k of h)v+=k*k;return v};
+  let best=0,bs=-1;for(let a=-12;a<=12;a+=.5){const s=score(a);if(s>bs){bs=s;best=a}}
+  let fine=best;for(let a=best-.5;a<=best+.5;a+=.1){const s=score(a);if(s>bs){bs=s;fine=a}}
+  return Math.abs(fine)<.25?0:-Math.round(fine*10)/10;
+}
+function thumbOf(src,w=220){const sc=w/src.width,c=document.createElement('canvas');c.width=w;c.height=Math.max(1,Math.round(src.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.62)}
+
+/* ---------- adding files ---------- */
+async function addFiles(files){
+  const list=[...files].filter(f=>/^image\/|pdf$/.test(f.type)||/\.(pdf|png|jpe?g|webp|bmp|gif)$/i.test(f.name));
+  if(!list.length){toast('Those files are not images or PDFs');return}
+  let added=0;
+  for(const f of list){
+    if(S.items.length>=cfg.maxFiles){toast(`Batch limit is ${cfg.maxFiles} pages`);break}
+    try{
+      if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
+        toast('Opening PDF…');await loadScript(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+        for(let p=1;p<=pdf.numPages&&S.items.length<cfg.maxFiles;p++){const pg=await pdf.getPage(p),vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,2200/vp0.width)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;pushItem(`${f.name} · p${p}`,c,{enh:false});added++}
+      }else{
+        const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>createImageBitmap(f));
+        const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);pushItem(f.name||'Pasted image',c);added++;
+      }
+    }catch(e){toast('Could not open '+f.name)}
+  }
+  if(added){renderQueue();if(!S.cur)select(S.items[S.items.length-added].id);runQueue()}
+}
+function pushItem(name,canvas,extra={}){const adj={...defAdj(),...extra};if(adj.enh){try{adj.skew=estimateSkew(canvas)}catch(e){}}S.items.push({id:uidGen(),name,orig:canvas,thumb:thumbOf(canvas,104),adj,status:'queued',prog:0,label:'Waiting',text:'',conf:null,words:[],engine:S.engine,lang:S.lang,psm:S.psm,saved:false})}
+$('#pick').onclick=()=>$('#fileIn').click();$('#cam').onclick=()=>$('#camIn').click();
+$('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('#camIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+const bed=$('#bed');
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();bed.classList.add('drag')}}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{if(t==='dragleave'&&e.relatedTarget)return;bed.classList.remove('drag')}));
+document.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();if(!location.hash.includes('scan')&&location.hash)location.hash='scan';addFiles(e.dataTransfer.files)}});
+document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();location.hash='scan';addFiles(fs)}});
+$('#demo').onclick=async()=>{
+  await document.fonts.load('600 40px "Hind Siliguri"').catch(()=>{});
+  const c=document.createElement('canvas');c.width=1400;c.height=980;const x=c.getContext('2d');x.fillStyle='#fdfdfb';x.fillRect(0,0,1400,980);x.fillStyle='#111';
+  const L=[['700 52px','গণপ্রজাতন্ত্রী বাংলাদেশ সরকার'],['500 34px','Citizen Service Centre, Dhaka South'],['400 36px','আবেদনকারীর নাম: মোঃ রফিকুল ইসলাম'],['400 34px','Application No: DSC-2026-0417'],['400 36px','সেবার ধরন: ট্রেড লাইসেন্স নবায়ন'],['400 36px','মোট ফি: ১,২৫০ টাকা (পরিশোধিত)'],['400 32px','Please collect your licence within 7 working days.'],['400 34px','অনুগ্রহ করে মূল কপি সঙ্গে আনুন।']];
+  let y=110;L.forEach(([f,t],i)=>{x.font=f+' "Hind Siliguri",sans-serif';x.fillText(t,90,y);y+=i===1?120:100});
+  x.strokeStyle='#999';x.beginPath();x.moveTo(90,200);x.lineTo(1310,200);x.stroke();
+  pushItem('Sample page (made-up example)',c,{enh:false});renderQueue();select(S.items[S.items.length-1].id);runQueue();
+};
+
+/* ---------- queue ---------- */
+function setProg(it,p,label){it.prog=p;if(label)it.label=label;const el=document.querySelector(`.qi[data-id="${it.id}"]`);if(el){el.querySelector('.bar i').style.width=p+'%';el.querySelector('.lbl').textContent=it.label}if(S.cur===it.id&&it.status==='run')$('#stats').textContent=it.label}
+function renderQueue(){
+  const q=$('#queue');$('#qCount').textContent=S.items.length?`· ${S.items.filter(i=>i.status==='done').length}/${S.items.length} done`:'';
+  if(!S.items.length){q.innerHTML='<div class="empty-q">Files you add appear here. Up to 30 at a time — PDFs split into pages.</div>';return}
+  q.innerHTML=S.items.map(it=>`<div class="qi" data-id="${it.id}" aria-current="${S.cur===it.id}" tabindex="0"><img src="${it.thumb}" alt=""><div><b>${esc(it.name)}</b><span class="lbl mute small">${esc(it.label)}</span><div class="bar"><i style="width:${it.prog}%"></i></div></div><span class="st ${it.status==='done'?'ok':it.status==='err'?'err':it.status==='run'?'run':''}">${it.status==='done'?(it.conf!=null?it.conf+'%':'Done'):it.status==='err'?'Error':it.status==='run'?'…':'Queued'}</span></div>`).join('');
+}
+$('#queue').onclick=e=>{const q=e.target.closest('.qi');if(q)select(q.dataset.id)};
+$('#queue').onkeydown=e=>{if(e.key==='Enter'){const q=e.target.closest('.qi');if(q)select(q.dataset.id)}};
+$('#runAll').onclick=()=>{S.items.forEach(i=>{if(i.status==='err'||i.status==='queued'){i.status='queued';i.engine=S.engine;i.lang=S.lang;i.psm=S.psm}});renderQueue();runQueue()};
+$('#clearQ').onclick=()=>{S.items=S.items.filter(i=>i.status!=='done'&&i.status!=='err');if(!S.items.find(i=>i.id===S.cur)){S.cur=null;$('#ws').classList.add('hide');$('#bed').classList.remove('hide')}renderQueue()};
+async function runQueue(){
+  if(S.busy)return;S.busy=true;
+  try{let it;while(it=S.items.find(i=>i.status==='queued'))await runItem(it)}finally{S.busy=false;setEng(tw?'Engine ready':'Engine idle')}
+}
+async function runItem(it){
+  it.status='run';it.prog=2;it.label='Cleaning image…';renderQueue();
+  const t0=performance.now();
+  try{
+    const cv=processImg(it.orig,it.adj);it.proc=cv;if(S.cur===it.id)drawStage();
+    let r,eng=it.engine;
+    if(eng==='claude'){r=await runClaude(it,cv)}
+    else{
+      if(S.tessBroken&&cfg.allowClaude){r=await runClaude(it,cv);r.note='Read with Precision AI because the Standard engine cannot start on this network.';eng='claude'}
+      else{try{r=await runTess(it,cv)}catch(e){if(!cfg.allowClaude)throw e;S.tessBroken=true;onProg=null;if(tw){tw.terminate().catch(()=>{});tw=null}setProg(it,25,'Switching to Precision AI…');r=await runClaude(it,cv);r.note='The Standard engine could not start on this network, so Precision AI read this page. Ask an admin to run the engine health check.';eng='claude'}}
+      if(eng==='auto'&&r.conf!=null&&cfg.allowClaude&&r.conf<cfg.thr){setProg(it,20,`${r.conf}% — Precision AI re-reading…`);try{const c2=await runClaude(it,cv);r={...c2,fallback:r.conf};eng='claude'}catch(e){r.note='Precision AI was unavailable, so the Standard result was kept.'}}
+      else if(eng==='auto')eng='tess';
+    }
+    it.text=postFix(r.text);it.conf=r.conf;it.words=r.words;it.usedEngine=eng;it.fallback=r.fallback;it.note=r.note;it.ms=Math.round(performance.now()-t0);
+    it.status='done';it.prog=100;it.label=`${eng==='claude'?'Precision AI':'Standard'} · ${(it.ms/1000).toFixed(1)} s`;
+    if($('#chkSave').checked&&it.text.trim())saveItem(it,true);
+  }catch(e){it.status='err';it.prog=0;it.err=String(e?.message||e);it.label='Failed — see details';onProg=null;if(/load|fetch|network|traineddata|NetworkError/i.test(it.err))it.netFail=true}
+  renderQueue();if(S.cur===it.id)showItem();
+}
+function postFix(t){t=(t||'').normalize('NFC').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();for(const ln of (cfg.fixes||'').split('\n')){const m=ln.split('=>');if(m.length===2&&m[0].trim())t=t.split(m[0].trim()).join(m[1].trim())}return t}
+
+/* ---------- workspace ---------- */
+function select(id){if(S.cropMode){S.cropMode=false;$('#cropBar').classList.add('hide');$('#cropBtn').setAttribute('aria-pressed','false');$('#stage').classList.remove('crop')}S.cur=id;S.showOrig=false;$('#cmp').setAttribute('aria-pressed','false');S.undo=[];$('#bed').classList.add('hide');$('#ws').classList.remove('hide');renderQueue();showItem()}
+function curItem(){return S.items.find(i=>i.id===S.cur)}
+function showItem(){
+  const it=curItem();if(!it)return;$('#wsName').textContent=it.name;
+  const a=it.adj;$('#aCon').value=a.con;$('#oCon').textContent=a.con;$('#aBri').value=a.bri;$('#oBri').textContent=a.bri;$('#aThr').value=Math.max(0,a.thr);$('#oThr').textContent=a.thr===-1?'auto':a.thr?a.thr:'off';$('#aSharp').checked=a.sharp;$('#aInv').checked=a.inv;$('#aSkew').value=a.skew||0;$('#oSkew').textContent=(a.skew||0)+'°';$('#skewNote').textContent=a.skew?`Straightened by ${a.skew}°`:'';$('#cropBtn').textContent=a.crop?'Crop ✓':'Crop';
+  if(!it.proc)it.proc=processImg(it.orig,it.adj);drawStage();
+  $('#txt').value=it.text;stats();
+  const n=$('#wsNote');n.innerHTML='';
+  if(it.status==='err'){n.innerHTML=`<div class="note"><b>This page could not be read.</b> ${esc(it.err)}${it.netFail?'<br>The Standard engine is not set up yet: an admin can install its language files once under Admin → App settings.':''}<br><button class="btn sm" id="useClaude">Read it with Precision AI</button></div>`;const b=$('#useClaude');b.disabled=!cfg.allowClaude;b.onclick=()=>{it.engine='claude';it.status='queued';renderQueue();runQueue()}}
+  else if(it.fallback!=null)n.innerHTML=`<div class="note" style="background:var(--g2);color:var(--gink)">Standard was only ${it.fallback}% sure, so Precision AI re-read this page.</div>`;
+  else if(it.note)n.innerHTML=`<div class="note">${esc(it.note)}</div>`;
+  else if(it.status==='done'&&it.conf!=null&&it.conf<60)n.innerHTML=`<div class="note">Low confidence (${it.conf}%). Try <b>Auto B&amp;W</b> or straighten the photo under Image clean-up${cfg.allowClaude?', or re-read with Precision AI':''}. Red boxes mark doubtful words.</div>`;
+}
+function drawStage(){
+  const it=curItem();if(!it||S.cropMode)return;const src=S.showOrig?it.orig:it.proc;const st=$('#stage');
+  src.toBlob(b=>{if(it._url)URL.revokeObjectURL(it._url);it._url=URL.createObjectURL(b);
+    const W=it.proc.width,H=it.proc.height;
+    const boxes=(!S.showOrig&&S.showBoxes&&it.words.length)?`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${it.words.map((w,i)=>`<rect class="w ${confCls(w.c)}" data-i="${i}" x="${w.b[0]}" y="${w.b[1]}" width="${w.b[2]-w.b[0]}" height="${w.b[3]-w.b[1]}" rx="3"/>`).join('')}</svg>`:'';
+    st.innerHTML=`<img src="${it._url}" alt="Page image">${boxes}`;},'image/jpeg',.85);
+}
+const tip=$('#tip');
+$('#stage').addEventListener('mousemove',e=>{const r=e.target.closest('rect.w');const it=curItem();if(!r||!it){tip.classList.add('hide');return}const w=it.words[r.dataset.i];tip.textContent=`${w.t}  ·  ${w.c}% sure`;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+16)+'px';tip.classList.remove('hide')});
+$('#stage').addEventListener('mouseleave',()=>tip.classList.add('hide'));
+$('#stage').addEventListener('click',e=>{const r=e.target.closest('rect.w');const it=curItem();if(!r||!it)return;const w=it.words[r.dataset.i],ta=$('#txt'),i=ta.value.indexOf(w.t);if(i>=0){ta.focus();ta.setSelectionRange(i,i+w.t.length);const lines=ta.value.slice(0,i).split('\n').length;ta.scrollTop=Math.max(0,(lines-4)*28)}});
+function stats(){
+  const it=curItem(),t=$('#txt').value,bn=(t.match(BN)||[]).length,la=(t.match(LAT)||[]).length,words=t.trim()?t.trim().split(/\s+/).length:0;
+  const cf=it?.conf;
+  $('#stats').innerHTML=it?.status==='run'?esc(it.label):`<span>Confidence <b class="conf ${confCls(cf)}">${cf==null?(it?.usedEngine==='claude'?'AI':'—'):cf+'%'}</b></span><span><b>${fmt(words)}</b> words</span><span><b>${fmt(t.length)}</b> chars</span><span>বাংলা <b>${bn+la?Math.round(bn*100/(bn+la)):0}%</b></span>`;
+}
+$('#txt').addEventListener('input',()=>{const it=curItem();if(it){it.text=$('#txt').value;it.saved=false;$('#saveState').textContent='Edited — not saved'}stats()});
+$('#rotL').onclick=()=>adjust({rot:curItem().adj.rot-90},true);$('#rotR').onclick=()=>adjust({rot:curItem().adj.rot+90},true);
+$('#cmp').onclick=e=>{S.showOrig=!S.showOrig;e.currentTarget.setAttribute('aria-pressed',String(S.showOrig));drawStage()};
+$('#boxes').onclick=e=>{S.showBoxes=!S.showBoxes;e.currentTarget.setAttribute('aria-pressed',String(S.showBoxes));drawStage()};
+let adjT;
+function adjust(p,clearWords){const it=curItem();if(!it)return;Object.assign(it.adj,p,{enh:true});if(clearWords||p.rot!==undefined)it.words=[];clearTimeout(adjT);adjT=setTimeout(()=>{it.proc=processImg(it.orig,it.adj);it.words=[];drawStage()},120);showItemVals()}
+function showItemVals(){const a=curItem().adj;$('#oCon').textContent=a.con;$('#oBri').textContent=a.bri;$('#oThr').textContent=a.thr===-1?'auto':a.thr?a.thr:'off'}
+$('#aCon').oninput=e=>adjust({con:+e.target.value});$('#aBri').oninput=e=>adjust({bri:+e.target.value});$('#aThr').oninput=e=>adjust({thr:+e.target.value});
+$('#aSharp').onchange=e=>adjust({sharp:e.target.checked});$('#aInv').onchange=e=>adjust({inv:e.target.checked});
+$('#aOtsu').onclick=()=>adjust({thr:-1});
+$('#aSkew').oninput=e=>{const v=+e.target.value;$('#oSkew').textContent=v+'°';adjust({skew:v},true)};
+$('#autoSkew').onclick=()=>{const it=curItem();if(!it)return;$('#skewNote').textContent='Measuring…';setTimeout(()=>{const v=estimateSkew(rotated(it.orig,it.adj.rot));$('#aSkew').value=v;$('#oSkew').textContent=v+'°';$('#skewNote').textContent=v?`Straightened by ${v}°`:'Already straight';adjust({skew:v},true)},30)};
+/* crop */
+let cropTmp=null,cropDrag=null;
+function cropOverlay(){const svg=$('#stage svg.cs');if(!svg)return;const r=cropTmp||[0,0,1,1];svg.innerHTML=`<path class="shade" d="M0 0H1V1H0Z M${r[0]} ${r[1]}V${r[3]}H${r[2]}V${r[1]}Z"/><rect class="cr" x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}"/>`}
+function enterCrop(){const it=curItem();if(!it)return;S.cropMode=true;cropTmp=it.adj.crop?[...it.adj.crop]:null;$('#cropBar').classList.remove('hide');$('#cropBtn').setAttribute('aria-pressed','true');
+  const full=processImg(it.orig,{...it.adj,crop:null},true);full.toBlob(b=>{const u=URL.createObjectURL(b);$('#stage').classList.add('crop');$('#stage').innerHTML=`<img src="${u}" alt="Full page for cropping" draggable="false"><svg class="cs" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>`;cropOverlay()},'image/jpeg',.8)}
+function exitCrop(){S.cropMode=false;cropDrag=null;$('#cropBar').classList.add('hide');$('#cropBtn').setAttribute('aria-pressed','false');$('#stage').classList.remove('crop');drawStage()}
+$('#cropBtn').onclick=()=>S.cropMode?exitCrop():enterCrop();
+$('#cropNo').onclick=exitCrop;
+$('#cropClr').onclick=()=>{const it=curItem();it.adj.crop=null;it.words=[];it.proc=processImg(it.orig,it.adj);exitCrop();showItem()};
+$('#cropOk').onclick=()=>{const it=curItem();if(cropTmp&&(cropTmp[2]-cropTmp[0])>.03&&(cropTmp[3]-cropTmp[1])>.03){it.adj.crop=cropTmp;it.adj.enh=it.adj.enh||$('#chkEnh').checked;it.words=[];it.proc=processImg(it.orig,it.adj)}exitCrop();showItem();toast('Cropped — press "Re-read this page"')};
+const fxy=e=>{const im=$('#stage img').getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-im.left)/im.width)),Math.min(1,Math.max(0,(e.clientY-im.top)/im.height))]};
+$('#stage').addEventListener('pointerdown',e=>{if(!S.cropMode)return;e.preventDefault();cropDrag=fxy(e);$('#stage').setPointerCapture(e.pointerId)});
+$('#stage').addEventListener('pointermove',e=>{if(!S.cropMode||!cropDrag)return;const p=fxy(e);cropTmp=[Math.min(p[0],cropDrag[0]),Math.min(p[1],cropDrag[1]),Math.max(p[0],cropDrag[0]),Math.max(p[1],cropDrag[1])];cropOverlay()});
+$('#stage').addEventListener('pointerup',()=>{cropDrag=null});$('#aReset').onclick=()=>{const it=curItem();it.adj={...defAdj(),rot:it.adj.rot,enh:true};it.proc=processImg(it.orig,it.adj);it.words=[];showItem()};
+$('#rerun').onclick=()=>{const it=curItem();if(!it)return;it.status='queued';it.engine=S.engine;it.lang=S.lang;it.psm=S.psm;it.fallback=null;it.note=null;it.saved=false;renderQueue();runQueue()};
+const T={bn2en:t=>t.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),en2bn:t=>t.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]),join:t=>t.replace(/([^\n।.!?:|])\n(?!\n)/g,'$1 '),space:t=>t.replace(/[ \t]{2,}/g,' ').replace(/ +([,।.!?])/g,'$1'),nfc:t=>t.normalize('NFC').replace(/‌‌+/g,'‌')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const ta=$('#txt');if(b.dataset.t==='undo'){if(S.undo.length)ta.value=S.undo.pop()}else{S.undo.push(ta.value);ta.value=T[b.dataset.t](ta.value)}ta.dispatchEvent(new Event('input'))});
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#txt').value);toast('Copied to clipboard')}catch(e){$('#txt').select();toast('Press Ctrl+C to copy the selected text')}};
+async function download(name,text,type){
+  const dl=S.downloads;if(!dl){toast('Downloads are not available here — use Copy');return}
+  try{await dl.save({filename:name,data:new Blob([text],{type})});}catch(e){if(e?.code!=='cancelled')toast('Download was not saved')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.dl');if(!b)return;const it=curItem();if(!it)return;const base=it.name.replace(/\.[a-z0-9]+$/i,'').replace(/[^\p{L}\p{N} _.-]+/gu,'_')||'scan',t=$('#txt').value;
+  if(b.dataset.f==='txt')download(base+'.txt',t,'text/plain;charset=utf-8');
+  if(b.dataset.f==='md')download(base+'.md',`# ${it.name}\n\n${t}\n`,'text/markdown;charset=utf-8');
+  if(b.dataset.f==='json')download(base+'.json',JSON.stringify({file:it.name,engine:it.usedEngine,language:it.lang,confidence:it.conf,text:t,words:it.words},null,1),'application/json')});
+$('#saveDoc').onclick=()=>{const it=curItem();if(it)saveItem(it,false)};
+
+/* ---------- storage ---------- */
+let localDocs=[];try{localDocs=JSON.parse(localStorage.getItem('lipi.docs')||'[]')}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('lipi.docs',JSON.stringify(localDocs.slice(0,40)))}catch(e){}};
+async function saveItem(it,auto){
+  const t=it.text,bn=(t.match(BN)||[]).length,la=(t.match(LAT)||[]).length;
+  const doc={name:it.name.slice(0,180),text:t.slice(0,150000),conf:it.conf,engine:it.usedEngine||it.engine,lang:it.lang,words:t.trim()?t.trim().split(/\s+/).length:0,chars:t.length,bn:bn+la?Math.round(bn*100/(bn+la)):0,ms:it.ms||0,at:it.savedAt||Date.now(),thumb:thumbOf(it.proc||it.orig),uid:S.uid||'',acct:S.acct?.email||'',acctName:S.acct?.name||''};
+  it.savedAt=doc.at;it.docId=it.docId||uidGen();
+  $('#saveState').textContent='Saving…';
+  if(S.db&&S.uid&&S.canWrite!==false){
+    try{
+      if(S.assets&&!it.imgId){try{const src=it.orig,k=Math.min(1,3000/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));const up=await S.assets.upload(b);it.imgId=up.id}catch(e){}}
+      if(it.imgId)doc.img=it.imgId;doc.adj={rot:it.adj.rot,skew:it.adj.skew||0,crop:it.adj.crop||null};
+      await S.db.doc(`scans/${S.uid}/items/${it.docId}`).set(doc);it.saved=true;
+      upsertMe({lastAt:Date.now()});
+      if(S.cur===it.id)$('#saveState').textContent='Saved to My documents';if(!auto)toast('Saved');if(S.adminData)S.adminData=null;return}
+    catch(e){if(e?.code==='invalid_argument'){S.canWrite=false}else if(e?.code==='quota_exceeded'){toast('Storage is full — ask an admin to delete old documents')}}
+  }
+  const i=localDocs.findIndex(d=>d.id===it.docId);const row={...doc,id:it.docId,local:true};if(i>=0)localDocs[i]=row;else localDocs.unshift(row);saveLocal();it.saved=true;
+  if(S.cur===it.id)$('#saveState').textContent=S.canWrite===false?'Saved in this browser only (no shared access)':'Saved in this browser';
+}
+let meQ=Promise.resolve();
+function upsertMe(p){if(!S.db||!S.uid)return;meQ=meQ.then(async()=>{const r=S.db.doc(`scans/${S.uid}`);try{await r.update(p)}catch(e){if(e?.code==='invalid_argument')await r.set({uid:S.uid,lastAt:0,lastLogin:0,first:Date.now(),...p}).catch(()=>{})}})}
+function allMyDocs(){const m=new Map();S.docs.forEach(d=>m.set(d.id,d));localDocs.forEach(d=>{if(!m.has(d.id))m.set(d.id,d)});return [...m.values()].sort((a,b)=>b.at-a.at)}
+
+/* ---------- history ---------- */
+function docCard(d){return `<article class="card doc" data-id="${esc(d.id)}" tabindex="0"><div class="th">${d.thumb&&d.thumb.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="">`:''}</div><div class="bd"><b>${esc(d.name)}</b><span class="ex">${esc((d.text||'').slice(0,160))}</span><div class="meta"><span>${ago(d.at)}</span><span>${d.engine==='claude'?'Precision AI':'Standard'}</span>${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:''}<span>${fmt(d.words)} words</span>${d.local?'<span>this browser</span>':''}</div></div></article>`}
+function renderHistory(){
+  const q=$('#hq').value.trim().toLowerCase(),en=$('#hEng').value,all=allMyDocs();
+  const list=all.filter(d=>(!en||d.engine===en)&&(!q||(d.name+' '+d.text).toLowerCase().includes(q)));
+  $('#histSub').textContent=all.length?`${fmt(all.length)} saved · ${fmt(all.reduce((s,d)=>s+(d.words||0),0))} words`:'Everything you have scanned and saved.';
+  $('#hGrid').innerHTML=list.length?list.map(docCard).join(''):`<div class="card blank" style="grid-column:1/-1"><h3>${all.length?'Nothing matches that search':'No documents yet'}</h3><p class="mute">${all.length?'Try another word, or clear the filters.':'Scan a page and it is saved here automatically, ready to search, copy or download later.'}</p>${all.length?'':'<button class="btn pri" data-go="scan">Scan your first page</button>'}</div>`;
+}
+$('#hq').oninput=renderHistory;$('#hEng').onchange=renderHistory;
+$('#hGrid').addEventListener('click',e=>{const c=e.target.closest('.doc');if(c)openDoc(allMyDocs().find(d=>d.id===c.dataset.id),'mine')});
+$('#hGrid').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.doc');if(c)openDoc(allMyDocs().find(d=>d.id===c.dataset.id),'mine')}});
+
+/* ---------- modal ---------- */
+function modal(html){$('#dlg').innerHTML=html;$('#modal').classList.remove('hide');$('#dlg').querySelector('button')?.focus()}
+const closeModal=()=>$('#modal').classList.add('hide');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-x]'))closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){$('#runAll').click()}});
+async function openDoc(d,who){
+  if(!d)return;let owner='';if(who!=='mine'&&S.user&&d.uid){const ps=await S.user.profiles([d.uid]).catch(()=>({}));owner=d.acctName||ps?.[d.uid]?.name||'Someone'}
+  modal(`<div class="hdr" style="margin-bottom:12px"><div><h3>${esc(d.name)}</h3><p class="mute small" style="margin:4px 0 0">${owner?esc(owner)+' · ':''}${new Date(d.at).toLocaleString('en-GB')} · ${d.engine==='claude'?'Precision AI':'Standard'}${d.conf!=null?' · '+d.conf+'% confidence':''} · ${fmt(d.words)} words</p></div><button class="btn sm" data-x>Close</button></div>
+  <div style="display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:14px">${d.thumb?.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="" style="width:100%;border-radius:8px;border:1px solid var(--line)">`:'<span></span>'}<pre id="mText"></pre></div>
+  <div class="tools" style="margin-top:12px"><button class="btn sm pri" id="mCopy">Copy text</button><button class="btn sm" id="mEdit">Open in editor</button><button class="btn sm dang" id="mDel" style="margin-left:auto">Delete</button></div>`);
+  $('#mText').textContent=d.text||'';
+  $('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(d.text);toast('Copied')}catch(e){toast('Select the text and press Ctrl+C')}};
+  $('#mEdit').onclick=()=>{$('#mEdit').textContent='Opening…';const c=document.createElement('canvas');const im=new Image();
+    const go=full=>{c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const adj=full?{...defAdj(),...(d.adj||{}),enh:true}:{...defAdj(),enh:false};const it={id:uidGen(),name:d.name,orig:c,thumb:d.thumb,adj,status:'done',prog:100,label:full?'Opened · full resolution':'Opened · preview only (older scan)',text:d.text,conf:d.conf,words:[],engine:d.engine,usedEngine:d.engine,lang:d.lang,psm:'3',saved:true,docId:who==='mine'?d.id:undefined,imgId:d.img,savedAt:d.at};it.proc=processImg(c,adj);S.items.push(it);closeModal();location.hash='scan';renderQueue();select(it.id)};
+    const okId=typeof d.img==='string'&&/^[\w-]+$/.test(d.img);
+    im.onload=()=>go(okId&&im.src.includes('/_blob/'));im.onerror=()=>{if(im.src.includes('/_blob/'))im.src=d.thumb;else toast('Could not open this document')};
+    im.src=okId?'/_blob/'+d.img:(d.thumb||'');};
+  $('#mDel').onclick=()=>{$('#mDel').outerHTML='<span class="small">Delete for good?</span><button class="btn sm dang" id="mDel2">Yes, delete</button>';$('#mDel2').onclick=()=>delDoc(d,who)};
+}
+async function delDoc(d,who){
+  if(d.local){localDocs=localDocs.filter(x=>x.id!==d.id);saveLocal()}
+  else if(S.db){const uid=who==='mine'?S.uid:d.uid;try{await S.db.doc(`scans/${uid}/items/${d.id}`).delete()}catch(e){toast('Could not delete — you may not have permission');return}if(d.img&&S.assets)S.assets.delete(d.img).catch(()=>{})}
+  if(S.adminData){S.adminData.docs=S.adminData.docs.filter(x=>!(x.id===d.id&&x.uid===d.uid));renderAdmin()}
+  closeModal();toast('Deleted');renderHistory();
+}
+
+/* ---------- admin ---------- */
+async function loadAdmin(){
+  $('#ovSub').textContent='Loading every user\'s documents…';
+  const docs=[],meta={};
+  if(S.db&&S.claudeAdmin){try{const us=await S.db.collection('scans').limit(500).get();us.docs.forEach(u=>meta[u.id]=u.data()||{});
+    for(let i=0;i<us.docs.length;i+=6){await Promise.all(us.docs.slice(i,i+6).map(async u=>{const s=await S.db.collection(`scans/${u.id}/items`).orderBy('at','desc').limit(1000).get();s.docs.forEach(x=>docs.push({...x.data(),id:x.id,uid:u.id}))}))}}catch(e){$('#ovSub').textContent='Could not load shared data.'}}
+  localDocs.forEach(d=>{if(!docs.some(x=>x.id===d.id))docs.push({...d,uid:S.uid||'me'})});
+  docs.sort((a,b)=>b.at-a.at);
+  const ids=[...new Set([...docs.map(d=>d.uid),...Object.keys(meta)].filter(Boolean))];let names={};
+  if(S.user&&ids.length){const ps=await S.user.profiles(ids).catch(()=>({}));ids.forEach(i=>names[i]=ps?.[i]?.name||'')}
+  let accounts=[];try{accounts=(await ACC.list()).map(pub)}catch(e){}
+  S.adminData={docs,names,meta,accounts};S.adPage=50;renderAdmin();
+  if(S.db&&!S.claudeAdmin)$('#ovSub').textContent+=' · Showing only your own documents: to see the whole team\'s, the app owner must give you Editor access on claude.ai.';
+}
+const nameOf=uid=>(uid===S.uid?'You':S.adminData.names[uid])||'Unnamed user';
+function renderAdmin(){
+  const A=S.adminData;if(!A)return;const D=A.docs,now=Date.now();
+  const users=new Map();Object.entries(A.meta||{}).forEach(([uid,m])=>users.set(uid,{uid,n:0,w:0,cs:[],last:m.lastAt||0,cl:0,login:m.lastLogin||0}));D.forEach(d=>{const u=users.get(d.uid)||{uid:d.uid,n:0,w:0,cs:[],last:0,cl:0,login:0};u.n++;u.w+=d.words||0;if(d.conf!=null)u.cs.push(d.conf);if(d.engine==='claude')u.cl++;u.last=Math.max(u.last,d.at);users.set(d.uid,u)});
+  const confs=D.filter(d=>d.conf!=null).map(d=>d.conf),avg=confs.length?Math.round(confs.reduce((a,b)=>a+b,0)/confs.length):null;
+  const act7=[...users.values()].filter(u=>now-Math.max(u.last,u.login)<7*864e5).length,words=D.reduce((s,d)=>s+(d.words||0),0);
+  const day0=new Date();day0.setHours(0,0,0,0);const days=[...Array(14)].map((_,i)=>{const s=day0.getTime()-(13-i)*864e5;return {s,n:D.filter(d=>d.at>=s&&d.at<s+864e5).length,l:new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}});
+  const today=days[13].n,weekN=days.slice(7).reduce((s,d)=>s+d.n,0),prevN=days.slice(0,7).reduce((s,d)=>s+d.n,0);
+  $('#ovTitle').textContent=D.length?`${fmt(weekN)} pages read this week${prevN?` — ${weekN>=prevN?'up':'down'} ${Math.abs(Math.round((weekN-prevN)*100/prevN))}% on last week`:''}`:'No scans saved yet';
+  $('#ovSub').textContent=`${fmt(D.length)} documents from ${users.size} ${users.size===1?'person':'people'} · updated ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+  $('#kpis').innerHTML=[['hero',fmt(D.length),'Documents saved'],['',fmt(words),'Words recognised'],['',avg==null?'—':avg+'%','Average confidence (Standard)'],['',fmt(act7),'Active users, last 7 days'],['',fmt(today),'Pages today']].map(([c,n,l])=>`<div class="card kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  const mx=Math.max(1,...days.map(d=>d.n));
+  $('#daily').innerHTML=days.map((d,i)=>`<div><i style="height:${d.n/mx*100}%" ${d.n?`data-n="${d.n}"`:''}></i><span>${i%2&&innerWidth<600?'':esc(d.l.split(' ')[0])}</span></div>`).join('');
+  const hb=(rows)=>{const t=Math.max(1,rows.reduce((s,r)=>s+r[1],0));return rows.map(([l,n])=>`<div class="row"><span>${l}</span><div class="tr"><i style="width:${n*100/t}%"></i></div><span class="v">${Math.round(n*100/t)}%</span></div>`).join('')};
+  $('#split').innerHTML=hb([['Standard',D.filter(d=>d.engine!=='claude').length],['Precision AI',D.filter(d=>d.engine==='claude').length]]);
+  $('#split2').innerHTML=hb([['Bangla + Eng',D.filter(d=>d.lang==='ben+eng').length],['Bangla only',D.filter(d=>d.lang==='ben').length],['English only',D.filter(d=>d.lang==='eng').length]]);
+  const low=D.filter(d=>d.conf!=null).sort((a,b)=>a.conf-b.conf).slice(0,6);
+  $('#lowT').innerHTML=low.length?`<thead><tr><th>Document</th><th>Person</th><th class="num">Confidence</th><th class="num">Saved</th></tr></thead><tbody>${low.map(d=>`<tr class="click" data-k="${esc(d.uid)}|${esc(d.id)}"><td>${esc(d.name)}</td><td>${esc(d.acctName||nameOf(d.uid))}</td><td class="num"><span class="conf ${confCls(d.conf)}">${d.conf}%</span></td><td class="num">${ago(d.at)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="mute">Nothing to review yet.</td></tr></tbody>';
+  const sel=$('#adUser'),sv=sel.value;sel.innerHTML='<option value="">Everyone</option>'+[...users.keys()].map(u=>`<option value="${esc(u)}">${esc(D.find(d=>d.uid===u)?.acctName||nameOf(u))}</option>`).join('');sel.value=sv;
+  renderAdminDocs();
+  renderAccounts();
+}
+function renderAdminDocs(){
+  const A=S.adminData;if(!A)return;const q=$('#adq').value.trim().toLowerCase(),u=$('#adUser').value,c=$('#adConf').value;
+  const list=A.docs.filter(d=>(!u||d.uid===u)&&(!c||confCls(d.conf)===c)&&(!q||(d.name+' '+d.text+' '+(d.acctName||nameOf(d.uid))).toLowerCase().includes(q)));
+  $('#adSub').textContent=`${fmt(list.length)} of ${fmt(A.docs.length)} documents`;
+  $('#adMore').classList.toggle('hide',list.length<=S.adPage);
+  $('#adT').innerHTML=list.length?`<thead><tr><th>Document</th><th>Person</th><th>Engine</th><th class="num">Confidence</th><th class="num">Words</th><th class="num">Saved</th></tr></thead><tbody>${list.slice(0,S.adPage).map(d=>`<tr class="click" data-k="${esc(d.uid)}|${esc(d.id)}"><td><b>${esc(d.name)}</b><div class="mute small" style="max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((d.text||'').slice(0,90))}</div></td><td>${esc(d.acctName||nameOf(d.uid))}</td><td>${d.engine==='claude'?'Precision AI':'Standard'}</td><td class="num">${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:'—'}</td><td class="num">${fmt(d.words)}</td><td class="num">${ago(d.at)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="mute">No documents match.</td></tr></tbody>';
+}
+const adReset=()=>{S.adPage=50;renderAdminDocs()};
+$('#adq').oninput=adReset;$('#adUser').onchange=adReset;$('#adConf').onchange=adReset;
+$('#adMore').onclick=()=>{S.adPage+=50;renderAdminDocs()};
+async function saveCfg(n){if(!S.db)throw new Error('no db');await S.db.doc('config/app').set({...cfg,...n});applyCfg({...cfg,...n},true)}
+
+$('#engTest').onclick=async()=>{const r=$('#engRes');r.textContent='Loading engine and model…';const t0=performance.now();
+  try{const c=document.createElement('canvas');c.width=900;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,160);x.fillStyle='#000';x.font='600 64px "Hind Siliguri",sans-serif';x.fillText('Lipi test 2026',40,105);
+    const w=await tessWorker('eng');await w.setParameters({tessedit_pageseg_mode:'7'});const {data}=await w.recognize(c);
+    const ok=/lipi|test|2026/i.test(data.text);r.innerHTML=`<b style="color:${ok?'var(--gink)':'var(--warn)'}">${ok?'Working':'Running, but the result looks wrong'}</b> — read “${esc(data.text.trim())}” at ${Math.round(data.confidence)}% in ${((performance.now()-t0)/1000).toFixed(1)} s. ${S.lang.includes('ben')?'Bangla model loads on the first Bangla scan.':''}`}
+  catch(err){r.innerHTML=`<b style="color:var(--r)">Not working on this network.</b> ${esc(String(err?.message||err)).slice(0,160)} — install the language files below, or set the default engine to Precision AI.`}};
+$('#aRefresh').onclick=()=>{S.adminData=null;loadAdmin()};
+document.addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if(r){const [uid,id]=r.dataset.k.split('|');openDoc(S.adminData.docs.find(d=>d.uid===uid&&d.id===id),'admin')}const u=e.target.closest('tr[data-u]');if(u){location.hash='admin-docs';$('#adUser').value=u.dataset.u;renderAdminDocs()}});
+function fillCfg(){const f=$('#cfgForm');f.engine.value=cfg.engine;f.lang.value=cfg.lang;f.thr.value=cfg.thr;f.maxFiles.value=cfg.maxFiles;f.allowClaude.checked=cfg.allowClaude;f.fixes.value=cfg.fixes;f.banner.value=cfg.banner;f.idle.value=cfg.idle;modelStatus()}
+$('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target;const n={engine:f.engine.value,lang:f.lang.value,thr:Math.min(99,Math.max(10,+f.thr.value||70)),maxFiles:Math.min(200,Math.max(1,+f.maxFiles.value||30)),allowClaude:f.allowClaude.checked,fixes:f.fixes.value.slice(0,20000),banner:f.banner.value.slice(0,300),idle:Math.min(1440,Math.max(0,Math.round(+f.idle.value||0)))};
+  $('#cfgState').textContent='Saving…';
+  if(!S.db){$('#cfgState').textContent='Shared storage is not available in this view.';return}
+  try{await saveCfg(n);$('#cfgState').textContent='Saved for everyone';toast('Settings saved')}catch(err){$('#cfgState').textContent='Could not save — only Editors can change settings.'}};
+function applyCfg(c,keepUser){cfg={...DEF,...c};if(S.adminData&&location.hash==='#admin-users')renderAdmin();const b=$('#banner');b.textContent=cfg.banner||'';b.classList.toggle('hide',!cfg.banner);if(!keepUser&&!localStorage.getItem('lipi.prefs')){S.engine=cfg.engine;S.lang=cfg.lang}syncSeg()}
+
+/* ---------- accounts: sign in / sign out ----------
+   Accounts are created by admins inside the app (no public sign-up).
+   Passwords are stored only as salted PBKDF2-SHA256 hashes.
+   Everything happens on this page: no redirects, no outside sign-in providers.
+   IMPORTANT: this check runs in the browser. On claude.ai the platform's own sign-in also protects the data;
+   when you host this file yourself, put the same checks behind a server before storing real client data. */
+
+// ==== Built-in administrator (cannot be deleted, suspended or changed from the app) ====
+// Username: mindnetik. Only a salted PBKDF2-SHA256 hash of the password is stored here, never the password itself.
+const BUILTIN={id:'builtin-mindnetik',username:'mindnetik',email:'mindnetik',name:'Mindnetik Admin',role:'admin',builtin:true,salt:'Dz9RIGD4Vq2OhoPsc/q7Pw==',hash:'/ErmvQ8iOAmtFjZb6e5xITyKtLDd2T5/myf2nzj6rGc=',iter:210000,disabled:false,mustChange:false,pwAt:0};
+const LOCK_AFTER=5,LOCK_MIN=10,PBKDF2_ITER=210000;
+
+const enc=new TextEncoder();
+const b64e=u=>btoa(String.fromCharCode(...u)),b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+/* SHA-256 / HMAC / PBKDF2 in plain JS, used only when the browser offers no crypto.subtle (e.g. opened over http:// or from a file in some browsers) */
+const JS256=(()=>{const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const W=new Uint32Array(64);
+  function hash(m){const l=m.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(m);b[l]=0x80;const bits=l*8;b[n-4]=bits>>>24;b[n-3]=bits>>>16;b[n-2]=bits>>>8;b[n-1]=bits;b[n-8]=Math.floor(bits/2**32)>>>24;b[n-7]=Math.floor(bits/2**32)>>>16;b[n-6]=Math.floor(bits/2**32)>>>8;b[n-5]=Math.floor(bits/2**32);
+    let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+    for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)W[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+      for(let i=16;i<64;i++){const a=W[i-15],c=W[i-2];W[i]=(((a>>>7|a<<25)^(a>>>18|a<<14)^(a>>>3))+W[i-7]+((c>>>17|c<<15)^(c>>>19|c<<13)^(c>>>10))+W[i-16])|0}
+      let a=h0,bb=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+      for(let i=0;i<64;i++){const t1=(h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+K[i]+W[i])|0,t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&bb)^(a&c)^(bb&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0}
+      h0=(h0+a)|0;h1=(h1+bb)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;h5=(h5+f)|0;h6=(h6+g)|0;h7=(h7+h)|0}
+    const out=new Uint8Array(32);[h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i)=>{out[i*4]=v>>>24;out[i*4+1]=v>>>16;out[i*4+2]=v>>>8;out[i*4+3]=v});return out}
+  function hmacKey(key){if(key.length>64)key=hash(key);const k=new Uint8Array(64);k.set(key);const ip=k.map(x=>x^0x36),op=k.map(x=>x^0x5c);return (msg)=>{const a=new Uint8Array(64+msg.length);a.set(ip);a.set(msg,64);const inner=hash(a);const c=new Uint8Array(96);c.set(op);c.set(inner,64);return hash(c)}}
+  async function pbkdf2(pw,salt,iter){const mac=hmacKey(pw);const s1=new Uint8Array(salt.length+4);s1.set(salt);s1[salt.length+3]=1;let u=mac(s1);const t=u.slice();for(let i=1;i<iter;i++){u=mac(u);for(let j=0;j<32;j++)t[j]^=u[j];if(i%20000===0)await new Promise(r=>setTimeout(r,0))}return t}
+  return {hash,pbkdf2};})();
+const hasSubtle=!!(window.crypto&&crypto.subtle);
+const rnd=n=>{const u=new Uint8Array(n);if(window.crypto?.getRandomValues)crypto.getRandomValues(u);else for(let i=0;i<n;i++)u[i]=Math.random()*256|0;return u};
+async function pwHash(pw,salt,iter=PBKDF2_ITER){
+  if(!hasSubtle){const sl=salt?b64d(salt):rnd(16);return {salt:b64e(sl),hash:b64e(await JS256.pbkdf2(enc.encode(pw),sl,iter)),iter}}const sl=salt?b64d(salt):crypto.getRandomValues(new Uint8Array(16));const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:sl,iterations:iter,hash:'SHA-256'},k,256));return {salt:b64e(sl),hash:b64e(bits),iter}}
+const normEmail=e=>String(e||'').trim().toLowerCase();
+const okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+async function acctId(email){const h=hasSubtle?new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(normEmail(email)))):JS256.hash(enc.encode(normEmail(email)));return 'u'+[...h.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+const pwRule=p=>p.length<8?'Use at least 8 characters.':(!/[A-Za-zঀ-৿]/.test(p)||!/\d/.test(p))?'Use letters and at least one number.':'';
+function genPw(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';let s;do{s='';Array.from(rnd(12)).forEach((v,i)=>{s+=a[v%a.length];if(i===3||i===7)s+='-'})}while(pwRule(s));return s}
+const strength=p=>{let n=0;if(p.length>=8)n++;if(p.length>=12)n++;if(/\d/.test(p)&&/[A-Za-zঀ-৿]/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;return n};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* account store: shared database on claude.ai, this browser's storage when self-hosted without a server */
+const LA='lipi.accounts';
+const lAcc=()=>{try{return JSON.parse(localStorage.getItem(LA)||'[]')}catch(e){return []}};
+const sAcc=L=>{try{localStorage.setItem(LA,JSON.stringify(L))}catch(e){throw new Error('This browser blocked saving accounts.')}};
+const ACC={
+  async list(){if(S.db){const q=await S.db.collection('accounts').limit(1000).get();return q.docs.map(d=>({...d.data(),id:d.id}))}return lAcc()},
+  async any(){if(S.db){const q=await S.db.collection('accounts').limit(1).get();return !q.empty}return lAcc().length>0},
+  async get(id){if(S.db){const d=await S.db.doc('accounts/'+id).get();return d.exists?{...d.data(),id}:null}return lAcc().find(a=>a.id===id)||null},
+  async put(a){const {id,...b}=a;if(S.db){await S.db.doc('accounts/'+id).set(b);return}const L=lAcc().filter(x=>x.id!==id);L.push(a);sAcc(L)},
+  async patch(id,p){if(S.db){await S.db.doc('accounts/'+id).update(p);return}const L=lAcc(),x=L.find(a=>a.id===id);if(x){Object.assign(x,p);sAcc(L)}},
+  async del(id){if(S.db){await S.db.doc('accounts/'+id).delete();return}sAcc(lAcc().filter(a=>a.id!==id))}
+};
+const pub=a=>{const {salt,hash,iter,...r}=a;return r};
+
+/* sessions: "keep me signed in" = 7 days in this browser, otherwise until the tab closes (max 12 h) */
+const SK='lipi.session';let memSess=null;
+function readSess(){for(const k of ['sessionStorage','localStorage']){try{const v=JSON.parse(window[k].getItem(SK)||'null');if(v)return v}catch(e){}}return memSess}
+function writeSess(v){memSess=v;for(const k of ['sessionStorage','localStorage']){try{window[k].removeItem(SK)}catch(e){}}if(v){try{window[v.remember?'localStorage':'sessionStorage'].setItem(SK,JSON.stringify(v))}catch(e){}}}
+const initials=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const roleOf=()=>S.acct?.role==='admin'?['Admin','radm']:['Member',''];
+
+/* ---------- sign-in screen ---------- */
+const MSG={setup:'',signedout:'You have signed out.',timeout:'You were signed out after a period of inactivity.',expired:'Your session expired. Please sign in again.',revoked:'Your access changed. Please sign in again.',wiped:'Signed out. Documents kept in this browser were cleared.',pwchanged:'Password changed. Please sign in with your new password.',disabled:'This account is suspended. Contact your Lipi admin.'};
+const g=()=>$('#gcard');
+function note(state){const m=MSG[state];if(!m)return '';const bad=state==='disabled';return `<div class="note" style="${bad?'':'background:var(--g2);color:var(--gink)'}">${m}</div>`}
+const pwField=(name,label,ac)=>`<label>${label}<div class="pw"><input type="password" name="${name}" autocomplete="${ac}" required><button type="button" class="eye" aria-label="Show password">Show</button></div></label>`;
+function wireForm(f){f.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling;const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show'})}
+function meterFor(input,bar){input.addEventListener('input',()=>{const n=strength(input.value);bar.style.width=(n*25)+'%';bar.style.background=['#e5484d','#e5484d','#e0a030','#5b3df5','#18885d'][n]})}
+const busyBtn=(b,on,t)=>{b.disabled=on;if(t)b.textContent=t};
+
+function showGate(){$('#gate').classList.remove('hide');document.body.style.overflow='hidden'}
+function hideGate(){$('#gate').classList.add('hide');document.body.style.overflow=''}
+
+
+function renderLogin(state,email){
+  showGate();
+  g().innerHTML=`${note(state)}<h2 id="gTitle">Sign in</h2><p class="mute" style="margin:0">Use the username and password your Lipi admin gave you.</p>
+  <form class="gform" id="lf" novalidate><label>Username or email<input type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>${pwField('pw','Password','current-password')}
+  <label class="chk"><input type="checkbox" name="rem"> Keep me signed in on this computer for 7 days</label><div class="err" id="gErr" role="alert"></div><button class="btn pri" type="submit">Sign in</button></form>
+  <p class="fine">Forgot your password? Ask your Lipi admin to reset it. Accounts are created by admins — there is no public sign-up.</p>`;
+  const f=$('#lf');wireForm(f);if(email)f.email.value=email;(email?f.pw:f.email).focus();
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');busyBtn(b,true,'Signing in…');await doLogin(normEmail(f.email.value),f.pw.value.trim(),f.rem.checked);if(document.body.contains(b))busyBtn(b,false,'Sign in')};
+}
+
+async function doLogin(email,pw,remember){
+  const err=$('#gErr'),fail=m=>{err.textContent=m};err.textContent='';
+  if(!email||!pw)return fail('Enter your username and password.');
+  try{
+    if(email===BUILTIN.username){const now=Date.now();let lk={};try{lk=JSON.parse(localStorage.getItem('lipi.blk2')||'{}')}catch(e){}
+      if((lk.until||0)>now)return fail(`Too many wrong attempts. Try again in ${Math.ceil((lk.until-now)/60000)} min.`);
+      const h=await pwHash(pw,BUILTIN.salt,BUILTIN.iter);
+      if(h.hash!==BUILTIN.hash){const f=(lk.f||0)+1,lock=f>=LOCK_AFTER;try{localStorage.setItem('lipi.blk2',JSON.stringify(lock?{f:0,until:now+LOCK_MIN*60000}:{f}))}catch(e){}await sleep(500);return fail(lock?`Too many wrong attempts. Locked for ${LOCK_MIN} minutes.`:'Username or password is incorrect.')}
+      try{localStorage.removeItem('lipi.blk2')}catch(e){}startSession(BUILTIN,remember);return}
+    if(!okEmail(email))return fail('Username or password is incorrect.');
+    const id=await acctId(email),a=await ACC.get(id),now=Date.now();
+    if(!a){await sleep(700);return fail('Username or password is incorrect.')}
+    if(a.lockUntil>now)return fail(`Too many wrong attempts. Try again in ${Math.ceil((a.lockUntil-now)/60000)} min, or ask your admin to reset your password.`);
+    const h=await pwHash(pw,a.salt,a.iter||PBKDF2_ITER);
+    if(h.hash!==a.hash){const fails=(a.fails||0)+1,lock=fails>=LOCK_AFTER;ACC.patch(id,{fails:lock?0:fails,lockUntil:lock?now+LOCK_MIN*60000:0}).catch(()=>{});await sleep(500);
+      return fail(lock?`Too many wrong attempts. This account is locked for ${LOCK_MIN} minutes.`:`Username or password is incorrect.${fails>=LOCK_AFTER-2?` ${LOCK_AFTER-fails} attempt${LOCK_AFTER-fails>1?'s':''} left before a ${LOCK_MIN}-minute lock.`:''}`)}
+    if(a.disabled)return fail(MSG.disabled);
+    await ACC.patch(id,{fails:0,lockUntil:0}).catch(()=>{});
+    if(a.mustChange)return renderChange(a,remember);
+    startSession(a,remember);
+  }catch(x){fail('Could not reach the account store. Check your connection and try again.')}
+}
+
+
+function renderChange(a,remember){
+  showGate();
+  g().innerHTML=`<h2 id="gTitle">Set your own password</h2><p class="mute" style="margin:0">Hi ${esc(a.name.split(' ')[0])}, you signed in with a temporary password. Choose a new one to continue.</p>
+  <form class="gform" id="cf" novalidate>${pwField('pw','New password','new-password')}<div class="meter"><i></i></div>${pwField('pw2','Confirm new password','new-password')}<div class="err" id="gErr" role="alert"></div><button class="btn pri" type="submit">Save password and continue</button></form>`;
+  const f=$('#cf');wireForm(f);meterFor(f.pw,f.querySelector('.meter i'));f.pw.focus();
+  f.onsubmit=async e=>{e.preventDefault();const err=$('#gErr'),pw=f.pw.value;const r=pwRule(pw);if(r)return err.textContent=r;if(pw!==f.pw2.value)return err.textContent='The two passwords do not match.';
+    const b=f.querySelector('[type=submit]');busyBtn(b,true,'Saving…');
+    try{const now=Date.now(),h=await pwHash(pw);if(h.hash===a.hash)throw new Error('Choose a password different from the temporary one.');await ACC.patch(a.id,{...h,mustChange:false,pwAt:now});startSession({...a,...h,mustChange:false,pwAt:now},remember)}
+    catch(x){err.textContent=x.message||'Could not save the password.';busyBtn(b,false,'Save password and continue')}};
+}
+
+let acctUnsub=null;
+function startSession(a,remember,method='password'){
+  const now=Date.now();writeSess({id:a.id,at:now,last:now,remember:!!remember,exp:now+(remember?7*864e5:12*36e5)});
+  if(!a.builtin)ACC.patch(a.id,{lastLogin:now,lastMethod:method}).catch(()=>{});
+  S.acct=a;S.isAdmin=a.role==='admin';lastAct=now;hideGate();renderMe();watchAcct();
+  upsertMe({lastLogin:now,acct:a.email,acctName:a.name});
+  if(!location.hash)location.hash='scan';route();toast(`Welcome, ${a.name.split(' ')[0]}`);
+}
+function watchAcct(){
+  if(acctUnsub){acctUnsub();acctUnsub=null}
+  if(!S.db||!S.acct||S.acct.builtin)return;
+  acctUnsub=S.db.doc('accounts/'+S.acct.id).onSnapshot(d=>{
+    if(!S.acct)return;const s=readSess();
+    if(!d.exists){signOut('revoked');return}
+    const a={...d.data(),id:d.id};
+    if(a.disabled){signOut('disabled');return}
+    if(s&&(a.pwAt||0)>s.at+1000){signOut('pwchanged');return}
+    const wasAdmin=S.isAdmin;S.acct=a;S.isAdmin=a.role==='admin';renderMe();if(wasAdmin!==S.isAdmin){S.adminData=null;route();toast(S.isAdmin?'You are now an admin':'Your admin access was removed')}
+  },()=>{});
+}
+function signOut(state='signedout',wipe=false){
+  if(acctUnsub){acctUnsub();acctUnsub=null}
+  writeSess(null);const email=S.acct?.email;S.acct=null;S.isAdmin=false;closeMenu();closeModal();
+  S.items=[];S.cur=null;S.adminData=null;$('#txt').value='';$('#ws').classList.add('hide');$('#bed').classList.remove('hide');renderQueue();
+  if(wipe){localDocs=[];saveLocal();try{localStorage.removeItem('lipi.prefs')}catch(e){}}
+  history.replaceState(null,'',location.pathname+location.search+'#scan');route();
+  renderLogin(wipe?'wiped':state,state==='timeout'||state==='pwchanged'?email:'');
+}
+function renderMe(){
+  const a=S.acct;if(!a)return;const [rl,rc]=roleOf();
+  $('#meAva').textContent=initials(a.name);$('#meName').textContent=a.name.split(' ')[0];$('#dName').textContent=a.name;$('#dMail').textContent=a.email;
+  const r=$('#dRole');r.textContent=rl;r.className='role '+rc;const s=readSess();$('#dSince').textContent=s?'· signed in '+new Date(s.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+  $('#lockMark').classList.toggle('hide',S.isAdmin);$('#cpBtn').classList.toggle('hide',!!a.builtin);
+}
+function closeMenu(){$('#meDrop').classList.add('hide');$('#meBtn').setAttribute('aria-expanded','false')}
+$('#meBtn').onclick=e=>{e.stopPropagation();const d=$('#meDrop');d.classList.toggle('hide');$('#meBtn').setAttribute('aria-expanded',String(!d.classList.contains('hide')));renderMe()};
+document.addEventListener('click',e=>{if(!e.target.closest('.menu')||e.target.closest('[data-go]'))closeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+$('#soBtn').onclick=()=>signOut('signedout');
+$('#soWipe').onclick=()=>signOut('signedout',true);
+$('#cpBtn').onclick=()=>{closeMenu();const a=S.acct;if(!a)return;
+  modal(`<div class="hdr" style="margin-bottom:8px"><h3>Change password</h3><button class="btn sm" data-x>Close</button></div><form class="gform" id="pf" novalidate>${pwField('cur','Current password','current-password')}${pwField('pw','New password','new-password')}<div class="meter"><i></i></div>${pwField('pw2','Confirm new password','new-password')}<div class="err" id="pErr" role="alert"></div><button class="btn pri" type="submit">Change password</button><p class="fine">You will be signed out everywhere else.</p></form>`);
+  const f=$('#pf');wireForm(f);meterFor(f.pw,f.querySelector('.meter i'));f.cur.focus();
+  f.onsubmit=async e=>{e.preventDefault();const err=$('#pErr');err.textContent='';try{const fresh=await ACC.get(a.id);const c=await pwHash(f.cur.value,fresh.salt,fresh.iter||PBKDF2_ITER);if(c.hash!==fresh.hash)return err.textContent='Your current password is not correct.';
+    const r=pwRule(f.pw.value);if(r)return err.textContent=r;if(f.pw.value!==f.pw2.value)return err.textContent='The new passwords do not match.';
+    const now=Date.now(),h=await pwHash(f.pw.value);const s=readSess();writeSess({...s,at:now+2000});await ACC.patch(a.id,{...h,pwAt:now,mustChange:false});S.acct={...S.acct,...h,pwAt:now};closeModal();toast('Password changed')}catch(x){err.textContent='Could not change the password.'}}};
+
+/* inactivity sign-out and cross-tab sign-out */
+let lastAct=Date.now(),lastStamp=0;
+const bump=()=>{lastAct=Date.now();if(lastAct-lastStamp>30000){lastStamp=lastAct;const s=readSess();if(s&&S.acct){s.last=lastAct;writeSess(s)}}};
+['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,bump,{passive:true}));
+setInterval(()=>{if(!S.acct)return;if(S.busy){bump();return}const s=readSess();if(!s){signOut('signedout');return}if(Date.now()>s.exp){signOut('expired');return}if(cfg.idle&&Date.now()-Math.max(lastAct,s.last||0)>cfg.idle*60000)signOut('timeout')},20000);
+addEventListener('storage',e=>{if(e.key===SK&&!e.newValue&&S.acct)signOut('signedout')});
+
+/* ---------- admin: users and access ---------- */
+function credModal(title,a,pw){
+  const txt=`Lipi OCR sign-in\nName: ${a.name}\nEmail: ${a.email}\nTemporary password: ${pw}\n\nYou will be asked to choose your own password when you first sign in.`;
+  modal(`<div class="hdr" style="margin-bottom:8px"><h3>${esc(title)}</h3><button class="btn sm" data-x>Done</button></div><p class="mute small" style="margin:0 0 10px">Send these details to ${esc(a.name.split(' ')[0])} privately. The password is shown only once.</p><div class="cred" id="credT"></div><div class="tools" style="margin-top:12px"><button class="btn pri sm" id="credC">Copy details</button></div>`);
+  $('#credT').textContent=txt;$('#credC').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Select the text and press Ctrl+C')}};
+}
+$('#addUser').onclick=()=>{let pw=genPw();
+  modal(`<div class="hdr" style="margin-bottom:8px"><h3>Add a user</h3><button class="btn sm" data-x>Cancel</button></div><form class="gform" id="uf" novalidate><label>Full name<input type="text" name="name" required maxlength="80"></label><label>Email<input type="email" name="email" required></label><label>Role<select name="role"><option value="member">Member — scan and keep own documents</option><option value="admin">Admin — also manage users, settings and all documents</option></select></label><label>Temporary password<div class="pw"><input type="text" name="pw" value="${pw}" required><button type="button" id="regen">New</button></div></label><div class="err" id="uErr" role="alert"></div><button class="btn pri" type="submit">Create account</button><p class="fine">They must set their own password the first time they sign in.</p></form>`);
+  const f=$('#uf');f.name.focus();$('#regen').onclick=()=>{f.pw.value=genPw()};
+  f.onsubmit=async e=>{e.preventDefault();const err=$('#uErr');err.textContent='';const name=f.name.value.trim(),email=normEmail(f.email.value),p=f.pw.value.trim();
+    if(!name)return err.textContent='Enter a name.';if(!okEmail(email))return err.textContent='Enter a valid email address.';const r=pwRule(p);if(r)return err.textContent=r;
+    try{const id=await acctId(email);if(await ACC.get(id))return err.textContent='An account with this email already exists.';const now=Date.now();
+      const a={id,email,name,role:f.role.value,...await pwHash(p),created:now,createdBy:S.acct.username||S.acct.email,pwAt:now,disabled:false,mustChange:true,fails:0,lockUntil:0,lastLogin:0};
+      await ACC.put(a);S.adminData&&(S.adminData.accounts=[...(S.adminData.accounts||[]).filter(x=>x.id!==id),pub(a)]);renderAccounts();credModal('Account created',a,p)}
+    catch(x){err.textContent='Could not create the account.'}}};
+function renderAccounts(){
+  const A=S.adminData;if(!A)return;const L=[{...pub(BUILTIN),lastLogin:S.acct?.builtin?readSess()?.at:0},...(A.accounts||[])].sort((a,b)=>(b.role==='admin')-(a.role==='admin')||a.name.localeCompare(b.name));
+  const cnt={};(A.docs||[]).forEach(d=>{const k=d.acct||'';cnt[k]=(cnt[k]||0)+1});
+  const admins=L.filter(a=>a.role==='admin'&&!a.disabled).length;
+  $('#uSub').textContent=`${L.length} account${L.length===1?'':'s'} · ${admins} admin${admins===1?'':'s'} · ${L.filter(a=>a.disabled).length} suspended. Only people listed here can sign in.`;
+  $('#uT').innerHTML=L.length?`<thead><tr><th>Person</th><th>Role</th><th>Status</th><th class="num">Documents</th><th class="num">Last sign-in</th><th>Actions</th></tr></thead><tbody>${L.map(a=>{const me=a.id===S.acct?.id,last=a.role==='admin'&&admins<=1;
+    const st=a.disabled?'<span class="role ro">Suspended</span>':a.lockUntil>Date.now()?'<span class="role ro">Locked</span>':a.mustChange?'<span class="role">Invited</span>':'<span class="role" style="background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)">Active</span>';
+    if(a.builtin)return `<tr><td><b>${esc(a.name)}</b>${me?' <span class="mute small">(you)</span>':''}<div class="mute small">username: ${esc(a.username)}</div></td><td><span class="role radm">Admin</span></td><td><span class="role">Built-in</span></td><td class="num">${fmt(cnt[a.email]||0)}</td><td class="num">${a.lastLogin?ago(a.lastLogin):'—'}</td><td><span class="mute small">Fixed account — set in the page code</span></td></tr>`;
+    return `<tr><td><b>${esc(a.name)}</b>${me?' <span class="mute small">(you)</span>':''}<div class="mute small">${esc(a.email)}</div></td><td><span class="role ${a.role==='admin'?'radm':''}">${a.role==='admin'?'Admin':'Member'}</span></td><td>${st}</td><td class="num">${fmt(cnt[a.email]||0)}</td><td class="num">${a.lastLogin?ago(a.lastLogin):'Never'}</td>
+    <td><div class="tools"><button class="btn sm" data-act="reset" data-id="${esc(a.id)}">Reset password</button>${me?'':`<button class="btn sm" data-act="role" data-id="${esc(a.id)}" ${last?'disabled title="Keep at least one admin"':''}>${a.role==='admin'?'Make member':'Make admin'}</button><button class="btn sm ${a.disabled?'':'dang'}" data-act="toggle" data-id="${esc(a.id)}" ${last&&!a.disabled?'disabled':''}>${a.disabled?'Restore':'Suspend'}</button><button class="btn sm dang" data-act="del" data-id="${esc(a.id)}" ${last?'disabled':''}>Delete</button>`}</div></td></tr>`}).join('')}</tbody>`:'<tbody><tr><td class="mute">No accounts yet.</td></tr></tbody>';
+}
+$('#uT').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const A=S.adminData,a=(A.accounts||[]).find(x=>x.id===b.dataset.id);if(!a)return;const act=b.dataset.act;
+  const upd=p=>{Object.assign(a,p);renderAccounts()};
+  try{
+    if(act==='reset'){const pw=genPw(),now=Date.now(),h=await pwHash(pw);await ACC.patch(a.id,{...h,mustChange:true,pwAt:now,fails:0,lockUntil:0});upd({mustChange:true,pwAt:now,fails:0,lockUntil:0});credModal('Password reset',a,pw)}
+    if(act==='role'){const role=a.role==='admin'?'member':'admin';await ACC.patch(a.id,{role});upd({role});toast(`${a.name} is now ${role==='admin'?'an admin':'a member'}`)}
+    if(act==='toggle'){const disabled=!a.disabled;await ACC.patch(a.id,{disabled});upd({disabled});toast(disabled?`${a.name} is suspended and signed out`:`${a.name} can sign in again`)}
+    if(act==='del'){modal(`<h3>Delete ${esc(a.name)}'s account?</h3><p class="mute">They will be signed out and can no longer sign in. Documents they saved stay in the archive.</p><div class="tools"><button class="btn dang" id="delY">Delete account</button><button class="btn" data-x>Cancel</button></div>`);
+      $('#delY').onclick=async()=>{try{await ACC.del(a.id);A.accounts=A.accounts.filter(x=>x.id!==a.id);closeModal();renderAccounts();toast('Account deleted')}catch(x){toast('Could not delete the account')}}}
+  }catch(x){toast('Could not save the change')}
+});
+
+/* ---------- boot ---------- */
+document.body.style.overflow='hidden';
+if(innerWidth<900)$('#setBox').open=false;
+syncSeg();renderQueue();route();
+(async()=>{
+  const use=n=>window.claude?.use?.(n).catch(()=>null)??Promise.resolve(null);
+  S.sandboxed=!!window.claude;
+  const [db,user,dl,assets]=await Promise.all([use('db'),use('user'),use('downloads'),use('assets')]);
+  S.db=db;S.user=user;S.downloads=dl;S.assets=assets;
+  $$('.dl').forEach(b=>b.classList.toggle('hide',!dl));
+  S.claudeAdmin=!!(await user?.canEdit?.().catch(()=>false));
+  S.uid=await user?.id?.().catch(()=>null)||null;
+  const cw=await user?.can?.('data.write').catch(()=>null);S.canWrite=cw===false?false:null;
+  if(db){try{const c=await Promise.race([db.doc('config/app').get(),new Promise((_,no)=>setTimeout(()=>no(0),5000))]);if(c.exists)applyCfg(c.data())}catch(e){}
+    db.doc('config/app').onSnapshot(s=>{if(s.exists)applyCfg(s.data())},()=>{});
+    let tm=setTimeout(()=>{$('#histSub').textContent='Saved documents are taking a while to load…'},10000);
+    if(S.uid)db.collection(`scans/${S.uid}/items`).orderBy('at','desc').limit(500).onSnapshot(s=>{clearTimeout(tm);S.docs=s.docs.map(d=>({...d.data(),id:d.id}));if(!location.hash.startsWith('#admin'))renderHistory()},()=>{clearTimeout(tm)});else clearTimeout(tm);
+  }
+  S.ready=true;
+  try{
+    const s=readSess();
+    if(s){const a=s.id===BUILTIN.id?BUILTIN:await ACC.get(s.id);const now=Date.now();
+      if(a&&!a.disabled&&!a.mustChange&&now<s.exp&&(a.pwAt||0)<=s.at+1000&&(!cfg.idle||now-(s.last||s.at)<cfg.idle*60000)){S.acct=a;S.isAdmin=a.role==='admin';lastAct=now;hideGate();renderMe();watchAcct();route()}
+      else{writeSess(null);renderLogin(!a?'revoked':a.disabled?'disabled':now>=s.exp?'expired':'timeout',a?.email)}}
+    else renderLogin();
+  }catch(e){g().innerHTML=`<h2>Can't reach the account store</h2><p class="mute">Check your connection and reload the page.</p>`}
+  setTimeout(()=>loadScript(TESS).catch(()=>{}),2500);
+})();
+}
+</script>
+</body>
+</html>
