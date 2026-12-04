@@ -69,7 +69,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
     <p>Photos, scans and PDFs — cleaned, straightened and read in your browser. Your team's documents stay in one place.</p>
     <ul><li>Mixed বাংলা + English on one page</li><li data-ai>Precision AI for difficult and handwritten pages</li><li>Admin dashboard, user control, full history</li></ul>
     <svg class="sun" aria-hidden="true"><use href="#mnkMark"/></svg>
-    <div class="gfoot">A Mindnetik product · Lipi v1.6</div>
+    <div class="gfoot">A Mindnetik product · Lipi v1.7</div>
   </div>
   <div class="gr"><div class="card gcard" id="gcard"><div class="spin" aria-label="Loading"></div><p class="mute" style="margin:0">Loading…</p></div></div>
 </div>
@@ -136,10 +136,10 @@ main{max-width:1320px;margin:auto;padding:24px max(4vw,16px) 64px}
         <div class="opt"><label>Engine</label><div class="seg" id="segEngine"><button data-v="tess">Standard</button><button data-v="auto">Smart</button><button data-v="claude">Precision AI</button></div><span class="mute small" id="engHelp"></span></div>
         <div class="opt"><label>Language</label><div class="seg" id="segLang"><button data-v="ben+eng">বাংলা + English</button><button data-v="ben">বাংলা</button><button data-v="eng">English</button></div></div>
         <div class="opt"><label for="selPsm">Page layout</label><select id="selPsm"><option value="3">Auto — documents, letters</option><option value="6">Single block — receipts, paragraphs</option><option value="4">Single column — forms, lists</option><option value="11">Scattered text — signs, photos</option></select></div>
-        <div class="opt"><label><input type="checkbox" id="chkEnh" checked> Auto-enhance photos</label><label><input type="checkbox" id="chkSave" checked> Save results to My documents</label></div>
+        <div class="opt"><label><input type="checkbox" id="chkEnh" checked> Auto-enhance photos</label><label><input type="checkbox" id="chkSave" checked> Save results to My documents</label><label><input type="checkbox" id="chkPdf" checked> Use text built into PDFs (exact, instant)</label></div>
       </details>
       <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h3>Queue <span class="mute small" id="qCount"></span></h3><div style="display:flex;gap:6px"><button class="btn sm" id="runAll">Run all</button><button class="btn sm" id="clearQ" title="Clear finished">Clear</button></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h3>Queue <span class="mute small" id="qCount"></span></h3><div style="display:flex;gap:6px"><button class="btn sm" id="runAll">Run all</button><button class="btn sm" id="expAll" title="Download all recognised text as one file">Export</button><button class="btn sm" id="clearQ" title="Clear finished">Clear</button></div></div>
         <div class="queue" id="queue"><div class="empty-q">Files you add appear here. Up to 30 at a time — PDFs split into pages.</div></div>
       </div>
     </aside>
@@ -275,7 +275,7 @@ details.more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--g
 </style>
 <section id="v-history" class="hide">
   <div class="hdr"><div><h2>My documents</h2><p class="mute" style="margin:6px 0 0" id="histSub">Everything you have scanned and saved.</p></div>
-    <div class="filters"><input type="search" id="hq" placeholder="Search text or file name"><select id="hEng"><option value="">All engines</option><option value="tess">Standard</option><option value="claude">Precision AI</option></select></div></div>
+    <div class="filters"><button class="btn" id="bkp" title="Download every document in this browser as one backup file">Back up</button><button class="btn" id="rst" title="Load a backup file">Restore</button><input type="file" id="rstIn" accept=".json,application/json" class="hide"><input type="search" id="hq" placeholder="Search text or file name"><select id="hEng"><option value="">All engines</option><option value="tess">Standard</option><option value="pdf">PDF text</option><option data-ai value="claude">Precision AI</option></select></div></div>
   <div class="grid" id="hGrid"></div>
 </section>
 
@@ -488,7 +488,7 @@ async function tessWorker(lang){
   setEng('Loading engine…');await loadScript(TESS);
   let missing=[];for(const c of lang.split('+')){setEng('Loading '+(c==='ben'?'Bangla':'English')+' files…');const d=await getModel(c);if(!d||!(await seedTessCache(c,d)))missing.push(c)}
   if(S.sandboxed&&missing.length)throw new Error('The Standard engine needs its language files installed. An admin can install them once under Admin → App settings.');
-  tw=await Promise.race([Tesseract.createWorker(lang,1,{logger:m=>onProg&&onProg(m),errorHandler:()=>{}}),new Promise((_,no)=>setTimeout(()=>no(new Error('The Standard engine took too long to load its language files.')),60000))]);
+  tw=await Promise.race([Tesseract.createWorker(lang,1,{logger:m=>onProg&&onProg(m),errorHandler:()=>{},...(S.sandboxed||location.protocol==='file:'?{}:{langPath:new URL('models',location.href).href,gzip:false})}),new Promise((_,no)=>setTimeout(()=>no(new Error('The Standard engine took too long to load its language files.')),60000))]);
   twKey=lang;setEng('Engine ready');return tw;
 }
 /* The engine keeps language files in its own browser cache (IndexedDB "keyval-store"). Putting our copy there first
@@ -574,7 +574,9 @@ async function addFiles(files){
       if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
         toast('Opening PDF…');await loadScript(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
-        for(let p=1;p<=pdf.numPages&&S.items.length<cfg.maxFiles;p++){const pg=await pdf.getPage(p),vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,2200/vp0.width)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;pushItem(`${f.name} · p${p}`,c,{enh:false});added++}
+        for(let p=1;p<=pdf.numPages&&S.items.length<cfg.maxFiles;p++){const pg=await pdf.getPage(p),vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,2200/vp0.width)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+          let pdfText='';if($('#chkPdf').checked){try{const tc=await pg.getTextContent();pdfText=tc.items.map(t=>(t.str||'')+(t.hasEOL?'\n':'')).join('').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}catch(e){}if(pdfText.replace(/\s/g,'').length<40)pdfText=''}
+          pushItem(`${f.name} · p${p}`,c,{enh:false,pdfText});added++}
       }else{
         const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>createImageBitmap(f));
         const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);pushItem(f.name||'Pasted image',c);added++;
@@ -583,7 +585,7 @@ async function addFiles(files){
   }
   if(added){renderQueue();if(!S.cur)select(S.items[S.items.length-added].id);runQueue()}
 }
-function pushItem(name,canvas,extra={}){const adj={...defAdj(),...extra};if(adj.enh){try{adj.skew=estimateSkew(canvas)}catch(e){}}S.items.push({id:uidGen(),name,orig:canvas,thumb:thumbOf(canvas,104),adj,status:'queued',prog:0,label:'Waiting',text:'',conf:null,words:[],engine:S.engine,lang:S.lang,psm:S.psm,saved:false})}
+function pushItem(name,canvas,extra0={}){const {pdfText,...extra}=extra0;const adj={...defAdj(),...extra};if(adj.enh){try{adj.skew=estimateSkew(canvas)}catch(e){}}S.items.push({id:uidGen(),name,orig:canvas,pdfText:pdfText||'',thumb:thumbOf(canvas,104),adj,status:'queued',prog:0,label:'Waiting',text:'',conf:null,words:[],engine:S.engine,lang:S.lang,psm:S.psm,saved:false})}
 $('#pick').onclick=()=>$('#fileIn').click();$('#cam').onclick=()=>$('#camIn').click();
 $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('#camIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 const bed=$('#bed');
@@ -621,7 +623,8 @@ async function runItem(it){
   try{
     const cv=processImg(it.orig,it.adj);it.proc=cv;if(S.cur===it.id)drawStage();
     let r,eng=it.engine;
-    if(eng==='claude'){r=await runClaude(it,cv)}
+    if(it.pdfText&&!it.forceOcr){r={text:it.pdfText,conf:null,words:[],note:'Text taken straight from the PDF, so it is exact. If it looks wrong (common with older Bangla fonts), press "Re-read this page" to read the image instead.'};eng='pdf'}
+    else if(eng==='claude'){r=await runClaude(it,cv)}
     else{
       if(S.tessBroken&&aiOn()){r=await runClaude(it,cv);r.note='Read with Precision AI because the Standard engine cannot start on this network.';eng='claude'}
       else{try{r=await runTess(it,cv)}catch(e){if(!aiOn())throw e;S.tessBroken=true;onProg=null;if(tw){tw.terminate().catch(()=>{});tw=null}setProg(it,25,'Switching to Precision AI…');r=await runClaude(it,cv);r.note='The Standard engine could not start on this network, so Precision AI read this page. Ask an admin to run the engine health check.';eng='claude'}}
@@ -629,7 +632,7 @@ async function runItem(it){
       else if(eng==='auto')eng='tess';
     }
     it.text=postFix(r.text);it.conf=r.conf;it.words=r.words;it.usedEngine=eng;it.fallback=r.fallback;it.note=r.note;it.ms=Math.round(performance.now()-t0);
-    it.status='done';it.prog=100;it.label=`${eng==='claude'?'Precision AI':'Standard'} · ${(it.ms/1000).toFixed(1)} s`;
+    it.status='done';it.prog=100;it.label=`${engLabel(eng)} · ${(it.ms/1000).toFixed(1)} s`;
     if($('#chkSave').checked&&it.text.trim())saveItem(it,true);
   }catch(e){it.status='err';it.prog=0;it.err=String(e?.message||e);it.label='Failed — see details';onProg=null;if(/load|fetch|network|traineddata|NetworkError/i.test(it.err))it.netFail=true}
   renderQueue();if(S.cur===it.id)showItem();
@@ -664,7 +667,7 @@ $('#stage').addEventListener('click',e=>{const r=e.target.closest('rect.w');cons
 function stats(){
   const it=curItem(),t=$('#txt').value,bn=(t.match(BN)||[]).length,la=(t.match(LAT)||[]).length,words=t.trim()?t.trim().split(/\s+/).length:0;
   const cf=it?.conf;
-  $('#stats').innerHTML=it?.status==='run'?esc(it.label):`<span>Confidence <b class="conf ${confCls(cf)}">${cf==null?(it?.usedEngine==='claude'?'AI':'—'):cf+'%'}</b></span><span><b>${fmt(words)}</b> words</span><span><b>${fmt(t.length)}</b> chars</span><span>বাংলা <b>${bn+la?Math.round(bn*100/(bn+la)):0}%</b></span>`;
+  $('#stats').innerHTML=it?.status==='run'?esc(it.label):`<span>Confidence <b class="conf ${confCls(cf)}">${cf==null?(it?.usedEngine==='claude'?'AI':it?.usedEngine==='pdf'?'Exact':'—'):cf+'%'}</b></span><span><b>${fmt(words)}</b> words</span><span><b>${fmt(t.length)}</b> chars</span><span>বাংলা <b>${bn+la?Math.round(bn*100/(bn+la)):0}%</b></span>`;
 }
 $('#txt').addEventListener('input',()=>{const it=curItem();if(it){it.text=$('#txt').value;it.saved=false;$('#saveState').textContent='Edited — not saved'}stats()});
 $('#rotL').onclick=()=>adjust({rot:curItem().adj.rot-90},true);$('#rotR').onclick=()=>adjust({rot:curItem().adj.rot+90},true);
@@ -692,14 +695,20 @@ const fxy=e=>{const im=$('#stage img').getBoundingClientRect();return [Math.min(
 $('#stage').addEventListener('pointerdown',e=>{if(!S.cropMode)return;e.preventDefault();cropDrag=fxy(e);$('#stage').setPointerCapture(e.pointerId)});
 $('#stage').addEventListener('pointermove',e=>{if(!S.cropMode||!cropDrag)return;const p=fxy(e);cropTmp=[Math.min(p[0],cropDrag[0]),Math.min(p[1],cropDrag[1]),Math.max(p[0],cropDrag[0]),Math.max(p[1],cropDrag[1])];cropOverlay()});
 $('#stage').addEventListener('pointerup',()=>{cropDrag=null});$('#aReset').onclick=()=>{const it=curItem();it.adj={...defAdj(),rot:it.adj.rot,enh:true};it.proc=processImg(it.orig,it.adj);it.words=[];showItem()};
-$('#rerun').onclick=()=>{const it=curItem();if(!it)return;it.status='queued';it.engine=S.engine;it.lang=S.lang;it.psm=S.psm;it.fallback=null;it.note=null;it.saved=false;renderQueue();runQueue()};
+$('#rerun').onclick=()=>{const it=curItem();if(!it)return;it.forceOcr=true;it.status='queued';it.engine=S.engine;it.lang=S.lang;it.psm=S.psm;it.fallback=null;it.note=null;it.saved=false;renderQueue();runQueue()};
 const T={bn2en:t=>t.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),en2bn:t=>t.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]),join:t=>t.replace(/([^\n।.!?:|])\n(?!\n)/g,'$1 '),space:t=>t.replace(/[ \t]{2,}/g,' ').replace(/ +([,।.!?])/g,'$1'),nfc:t=>t.normalize('NFC').replace(/‌‌+/g,'‌')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const ta=$('#txt');if(b.dataset.t==='undo'){if(S.undo.length)ta.value=S.undo.pop()}else{S.undo.push(ta.value);ta.value=T[b.dataset.t](ta.value)}ta.dispatchEvent(new Event('input'))});
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#txt').value);toast('Copied to clipboard')}catch(e){$('#txt').select();toast('Press Ctrl+C to copy the selected text')}};
-async function download(name,text,type){
-  const dl=S.downloads;if(!dl){toast('Downloads are not available here — use Copy');return}
-  try{await dl.save({filename:name,data:new Blob([text],{type})});}catch(e){if(e?.code!=='cancelled')toast('Download was not saved')}
+async function download(name,data,type){
+  const blob=data instanceof Blob?data:new Blob([data],{type});
+  if(S.downloads){try{await S.downloads.save({filename:name,data:blob})}catch(e){if(e?.code!=='cancelled')toast('Download was not saved')}return}
+  if(!S.sandboxed){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return}
+  toast('Downloads are not available here — use Copy');
 }
+const engLabel=e=>e==='claude'?'Precision AI':e==='pdf'?'PDF text':'Standard';
+const safeName=n=>(n||'scan').replace(/\.[a-z0-9]+$/i,'').replace(/[^\p{L}\p{N} _.-]+/gu,'_').trim()||'scan';
+$('#expAll').onclick=()=>{const done=S.items.filter(i=>i.status==='done'&&i.text.trim());if(!done.length){toast('Nothing read yet');return}
+  const body=done.map(i=>`===== ${i.name} =====\n\n${i.text.trim()}\n`).join('\n');download(`Lipi ${new Date().toISOString().slice(0,10)} (${done.length} pages).txt`,body,'text/plain;charset=utf-8')};
 document.addEventListener('click',e=>{const b=e.target.closest('.dl');if(!b)return;const it=curItem();if(!it)return;const base=it.name.replace(/\.[a-z0-9]+$/i,'').replace(/[^\p{L}\p{N} _.-]+/gu,'_')||'scan',t=$('#txt').value;
   if(b.dataset.f==='txt')download(base+'.txt',t,'text/plain;charset=utf-8');
   if(b.dataset.f==='md')download(base+'.md',`# ${it.name}\n\n${t}\n`,'text/markdown;charset=utf-8');
@@ -707,8 +716,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('.dl');if(!b)retu
 $('#saveDoc').onclick=()=>{const it=curItem();if(it)saveItem(it,false)};
 
 /* ---------- storage ---------- */
-let localDocs=[];try{localDocs=JSON.parse(localStorage.getItem('lipi.docs')||'[]')}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem('lipi.docs',JSON.stringify(localDocs.slice(0,40)))}catch(e){}};
+/* documents kept in this browser (self-hosted, or when shared storage is not available): IndexedDB, with full page images */
+let localDocs=[];
+function ldb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('lipi-docs',1);r.onupgradeneeded=()=>{r.result.createObjectStore('d',{keyPath:'id'});r.result.createObjectStore('img')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+async function ldTx(store,mode,fn){const db=await ldb();return new Promise((ok,no)=>{const t=db.transaction(store,mode);const res=fn(t.objectStore(store));t.oncomplete=()=>ok(res?.result);t.onerror=()=>no(t.error)})}
+const ldPut=d=>ldTx('d','readwrite',st=>st.put(d)).catch(()=>toast('This browser refused to save the document — storage may be full'));
+const ldDel=id=>Promise.all([ldTx('d','readwrite',st=>st.delete(id)),ldTx('img','readwrite',st=>st.delete(id))]).catch(()=>{});
+const ldImgPut=(id,b)=>ldTx('img','readwrite',st=>st.put(b,id)).catch(()=>{});
+const ldImgGet=id=>ldTx('img','readonly',st=>st.get(id)).catch(()=>null);
+async function ldLoad(){try{localDocs=(await ldTx('d','readonly',st=>st.getAll()))||[];
+    let old=[];try{old=JSON.parse(localStorage.getItem('lipi.docs')||'[]')}catch(e){}
+    if(old.length){for(const d of old)if(!localDocs.some(x=>x.id===d.id)){await ldPut(d);localDocs.push(d)}try{localStorage.removeItem('lipi.docs')}catch(e){}}
+  }catch(e){}localDocs.sort((a,b)=>b.at-a.at)}
+const saveLocal=()=>{};
+async function ldClear(){localDocs=[];await Promise.all([ldTx('d','readwrite',st=>st.clear()),ldTx('img','readwrite',st=>st.clear())]).catch(()=>{})}
 async function saveItem(it,auto){
   const t=it.text,bn=(t.match(BN)||[]).length,la=(t.match(LAT)||[]).length;
   const doc={name:it.name.slice(0,180),text:t.slice(0,150000),conf:it.conf,engine:it.usedEngine||it.engine,lang:it.lang,words:t.trim()?t.trim().split(/\s+/).length:0,chars:t.length,bn:bn+la?Math.round(bn*100/(bn+la)):0,ms:it.ms||0,at:it.savedAt||Date.now(),thumb:thumbOf(it.proc||it.orig),uid:S.uid||'',acct:S.acct?.email||'',acctName:S.acct?.name||''};
@@ -723,7 +744,9 @@ async function saveItem(it,auto){
       if(S.cur===it.id)$('#saveState').textContent='Saved to My documents';if(!auto)toast('Saved');if(S.adminData)S.adminData=null;return}
     catch(e){if(e?.code==='invalid_argument'){S.canWrite=false}else if(e?.code==='quota_exceeded'){toast('Storage is full — ask an admin to delete old documents')}}
   }
-  const i=localDocs.findIndex(d=>d.id===it.docId);const row={...doc,id:it.docId,local:true};if(i>=0)localDocs[i]=row;else localDocs.unshift(row);saveLocal();it.saved=true;
+  const i=localDocs.findIndex(d=>d.id===it.docId);const row={...doc,id:it.docId,local:true,limg:true,adj:{rot:it.adj.rot,skew:it.adj.skew||0,crop:it.adj.crop||null}};if(i>=0)localDocs[i]=row;else localDocs.unshift(row);
+  await ldPut(row);if(!it.limgSaved){const src=it.orig,k=Math.min(1,3000/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(b){await ldImgPut(it.docId,b);it.limgSaved=true}}
+  it.saved=true;if(!auto)toast('Saved');
   if(S.cur===it.id)$('#saveState').textContent=S.canWrite===false?'Saved in this browser only (no shared access)':'Saved in this browser';
 }
 let meQ=Promise.resolve();
@@ -731,14 +754,28 @@ function upsertMe(p){if(!S.db||!S.uid)return;meQ=meQ.then(async()=>{const r=S.db
 function allMyDocs(){const m=new Map();S.docs.forEach(d=>m.set(d.id,d));localDocs.forEach(d=>{if(!m.has(d.id))m.set(d.id,d)});return [...m.values()].sort((a,b)=>b.at-a.at)}
 
 /* ---------- history ---------- */
-function docCard(d){return `<article class="card doc" data-id="${esc(d.id)}" tabindex="0"><div class="th">${d.thumb&&d.thumb.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="">`:''}</div><div class="bd"><b>${esc(d.name)}</b><span class="ex">${esc((d.text||'').slice(0,160))}</span><div class="meta"><span>${ago(d.at)}</span><span>${d.engine==='claude'?'Precision AI':'Standard'}</span>${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:''}<span>${fmt(d.words)} words</span>${d.local?'<span>this browser</span>':''}</div></div></article>`}
+function docCard(d){return `<article class="card doc" data-id="${esc(d.id)}" tabindex="0"><div class="th">${d.thumb&&d.thumb.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="">`:''}</div><div class="bd"><b>${esc(d.name)}</b><span class="ex">${esc((d.text||'').slice(0,160))}</span><div class="meta"><span>${ago(d.at)}</span><span>${engLabel(d.engine)}</span>${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:''}<span>${fmt(d.words)} words</span>${d.local?'<span>this browser</span>':''}</div></div></article>`}
 function renderHistory(){
   const q=$('#hq').value.trim().toLowerCase(),en=$('#hEng').value,all=allMyDocs();
   const list=all.filter(d=>(!en||d.engine===en)&&(!q||(d.name+' '+d.text).toLowerCase().includes(q)));
   $('#histSub').textContent=all.length?`${fmt(all.length)} saved · ${fmt(all.reduce((s,d)=>s+(d.words||0),0))} words`:'Everything you have scanned and saved.';
   $('#hGrid').innerHTML=list.length?list.map(docCard).join(''):`<div class="card blank" style="grid-column:1/-1"><h3>${all.length?'Nothing matches that search':'No documents yet'}</h3><p class="mute">${all.length?'Try another word, or clear the filters.':'Scan a page and it is saved here automatically, ready to search, copy or download later.'}</p>${all.length?'':'<button class="btn pri" data-go="scan">Scan your first page</button>'}</div>`;
 }
-$('#hq').oninput=renderHistory;$('#hEng').onchange=renderHistory;
+$('#hq').oninput=renderHistory;
+const blobToData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(null);f.readAsDataURL(b)});
+$('#bkp').onclick=async()=>{const all=allMyDocs();if(!all.length){toast('No documents to back up yet');return}toast('Preparing backup…');
+  const docs=[];for(const d of all){const x={...d};if(d.local&&d.limg){const b=await ldImgGet(d.id);if(b)x.image=await blobToData(b)}docs.push(x)}
+  let accounts=[];if(S.isAdmin&&!S.db){try{accounts=lAcc()}catch(e){}}
+  download(`Lipi backup ${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'lipi-ocr',version:1,exported:new Date().toISOString(),by:S.acct?.email||'',docs,accounts}),'application/json')};
+$('#rst').onclick=()=>$('#rstIn').click();
+$('#rstIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='lipi-ocr'||!Array.isArray(j.docs))throw 0;let n=0;
+    for(const d of j.docs){if(!d||typeof d.id!=='string'||typeof d.text!=='string')continue;const {image,...row}=d;const r={...row,local:true,limg:false};
+      if(typeof image==='string'&&image.startsWith('data:image/')){const b=await (await fetch(image)).blob();await ldImgPut(r.id,b);r.limg=true}
+      await ldPut(r);const i=localDocs.findIndex(x=>x.id===r.id);if(i>=0)localDocs[i]=r;else localDocs.push(r);n++}
+    let a=0;if(S.isAdmin&&!S.db&&Array.isArray(j.accounts)){const L=lAcc();for(const x of j.accounts){if(x&&typeof x.id==='string'&&x.hash&&x.salt&&!L.some(y=>y.id===x.id)){L.push(x);a++}}sAcc(L)}
+    localDocs.sort((x,y)=>y.at-x.at);renderHistory();toast(`Restored ${n} document${n===1?'':'s'}${a?` and ${a} account${a===1?'':'s'}`:''}`)}
+  catch(x){toast('That is not a Lipi backup file')}};$('#hEng').onchange=renderHistory;
 $('#hGrid').addEventListener('click',e=>{const c=e.target.closest('.doc');if(c)openDoc(allMyDocs().find(d=>d.id===c.dataset.id),'mine')});
 $('#hGrid').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.doc');if(c)openDoc(allMyDocs().find(d=>d.id===c.dataset.id),'mine')}});
 
@@ -749,20 +786,20 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.clos
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){$('#runAll').click()}});
 async function openDoc(d,who){
   if(!d)return;let owner='';if(who!=='mine'&&S.user&&d.uid){const ps=await S.user.profiles([d.uid]).catch(()=>({}));owner=d.acctName||ps?.[d.uid]?.name||'Someone'}
-  modal(`<div class="hdr" style="margin-bottom:12px"><div><h3>${esc(d.name)}</h3><p class="mute small" style="margin:4px 0 0">${owner?esc(owner)+' · ':''}${new Date(d.at).toLocaleString('en-GB')} · ${d.engine==='claude'?'Precision AI':'Standard'}${d.conf!=null?' · '+d.conf+'% confidence':''} · ${fmt(d.words)} words</p></div><button class="btn sm" data-x>Close</button></div>
+  modal(`<div class="hdr" style="margin-bottom:12px"><div><h3>${esc(d.name)}</h3><p class="mute small" style="margin:4px 0 0">${owner?esc(owner)+' · ':''}${new Date(d.at).toLocaleString('en-GB')} · ${engLabel(d.engine)}${d.conf!=null?' · '+d.conf+'% confidence':''} · ${fmt(d.words)} words</p></div><button class="btn sm" data-x>Close</button></div>
   <div style="display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:14px">${d.thumb?.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="" style="width:100%;border-radius:8px;border:1px solid var(--line)">`:'<span></span>'}<pre id="mText"></pre></div>
   <div class="tools" style="margin-top:12px"><button class="btn sm pri" id="mCopy">Copy text</button><button class="btn sm" id="mEdit">Open in editor</button><button class="btn sm dang" id="mDel" style="margin-left:auto">Delete</button></div>`);
   $('#mText').textContent=d.text||'';
   $('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(d.text);toast('Copied')}catch(e){toast('Select the text and press Ctrl+C')}};
   $('#mEdit').onclick=()=>{$('#mEdit').textContent='Opening…';const c=document.createElement('canvas');const im=new Image();
     const go=full=>{c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const adj=full?{...defAdj(),...(d.adj||{}),enh:true}:{...defAdj(),enh:false};const it={id:uidGen(),name:d.name,orig:c,thumb:d.thumb,adj,status:'done',prog:100,label:full?'Opened · full resolution':'Opened · preview only (older scan)',text:d.text,conf:d.conf,words:[],engine:d.engine,usedEngine:d.engine,lang:d.lang,psm:'3',saved:true,docId:who==='mine'?d.id:undefined,imgId:d.img,savedAt:d.at};it.proc=processImg(c,adj);S.items.push(it);closeModal();location.hash='scan';renderQueue();select(it.id)};
-    const okId=typeof d.img==='string'&&/^[\w-]+$/.test(d.img);
-    im.onload=()=>go(okId&&im.src.includes('/_blob/'));im.onerror=()=>{if(im.src.includes('/_blob/'))im.src=d.thumb;else toast('Could not open this document')};
-    im.src=okId?'/_blob/'+d.img:(d.thumb||'');};
+    const okId=typeof d.img==='string'&&/^[\w-]+$/.test(d.img);let full=false;
+    im.onload=()=>go(full);im.onerror=()=>{if(full){full=false;im.src=d.thumb}else toast('Could not open this document')};
+    (async()=>{if(d.local&&d.limg){const b=await ldImgGet(d.id);if(b){full=true;im.src=URL.createObjectURL(b);return}}if(okId){full=true;im.src='/_blob/'+d.img;return}im.src=d.thumb||''})();};
   $('#mDel').onclick=()=>{$('#mDel').outerHTML='<span class="small">Delete for good?</span><button class="btn sm dang" id="mDel2">Yes, delete</button>';$('#mDel2').onclick=()=>delDoc(d,who)};
 }
 async function delDoc(d,who){
-  if(d.local){localDocs=localDocs.filter(x=>x.id!==d.id);saveLocal()}
+  if(d.local){localDocs=localDocs.filter(x=>x.id!==d.id);await ldDel(d.id)}
   else if(S.db){const uid=who==='mine'?S.uid:d.uid;try{await S.db.doc(`scans/${uid}/items/${d.id}`).delete()}catch(e){toast('Could not delete — you may not have permission');return}if(d.img&&S.assets)S.assets.delete(d.img).catch(()=>{})}
   if(S.adminData){S.adminData.docs=S.adminData.docs.filter(x=>!(x.id===d.id&&x.uid===d.uid));renderAdmin()}
   closeModal();toast('Deleted');renderHistory();
@@ -796,7 +833,7 @@ function renderAdmin(){
   const mx=Math.max(1,...days.map(d=>d.n));
   $('#daily').innerHTML=days.map((d,i)=>`<div><i style="height:${d.n/mx*100}%" ${d.n?`data-n="${d.n}"`:''}></i><span>${i%2&&innerWidth<600?'':esc(d.l.split(' ')[0])}</span></div>`).join('');
   const hb=(rows)=>{const t=Math.max(1,rows.reduce((s,r)=>s+r[1],0));return rows.map(([l,n])=>`<div class="row"><span>${l}</span><div class="tr"><i style="width:${n*100/t}%"></i></div><span class="v">${Math.round(n*100/t)}%</span></div>`).join('')};
-  $('#split').innerHTML=hb([['Standard',D.filter(d=>d.engine!=='claude').length],['Precision AI',D.filter(d=>d.engine==='claude').length]]);
+  $('#split').innerHTML=hb([['Standard',D.filter(d=>d.engine!=='claude'&&d.engine!=='pdf').length],[S.sandboxed?'Precision AI':'PDF text',D.filter(d=>d.engine===(S.sandboxed?'claude':'pdf')).length],[S.sandboxed?'PDF text':'—',S.sandboxed?D.filter(d=>d.engine==='pdf').length:0]].filter(r=>r[0]!=='—'));
   $('#split2').innerHTML=hb([['Bangla + Eng',D.filter(d=>d.lang==='ben+eng').length],['Bangla only',D.filter(d=>d.lang==='ben').length],['English only',D.filter(d=>d.lang==='eng').length]]);
   const low=D.filter(d=>d.conf!=null).sort((a,b)=>a.conf-b.conf).slice(0,6);
   $('#lowT').innerHTML=low.length?`<thead><tr><th>Document</th><th>Person</th><th class="num">Confidence</th><th class="num">Saved</th></tr></thead><tbody>${low.map(d=>`<tr class="click" data-k="${esc(d.uid)}|${esc(d.id)}"><td>${esc(d.name)}</td><td>${esc(d.acctName||nameOf(d.uid))}</td><td class="num"><span class="conf ${confCls(d.conf)}">${d.conf}%</span></td><td class="num">${ago(d.at)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="mute">Nothing to review yet.</td></tr></tbody>';
@@ -809,7 +846,7 @@ function renderAdminDocs(){
   const list=A.docs.filter(d=>(!u||d.uid===u)&&(!c||confCls(d.conf)===c)&&(!q||(d.name+' '+d.text+' '+(d.acctName||nameOf(d.uid))).toLowerCase().includes(q)));
   $('#adSub').textContent=`${fmt(list.length)} of ${fmt(A.docs.length)} documents`;
   $('#adMore').classList.toggle('hide',list.length<=S.adPage);
-  $('#adT').innerHTML=list.length?`<thead><tr><th>Document</th><th>Person</th><th>Engine</th><th class="num">Confidence</th><th class="num">Words</th><th class="num">Saved</th></tr></thead><tbody>${list.slice(0,S.adPage).map(d=>`<tr class="click" data-k="${esc(d.uid)}|${esc(d.id)}"><td><b>${esc(d.name)}</b><div class="mute small" style="max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((d.text||'').slice(0,90))}</div></td><td>${esc(d.acctName||nameOf(d.uid))}</td><td>${d.engine==='claude'?'Precision AI':'Standard'}</td><td class="num">${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:'—'}</td><td class="num">${fmt(d.words)}</td><td class="num">${ago(d.at)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="mute">No documents match.</td></tr></tbody>';
+  $('#adT').innerHTML=list.length?`<thead><tr><th>Document</th><th>Person</th><th>Engine</th><th class="num">Confidence</th><th class="num">Words</th><th class="num">Saved</th></tr></thead><tbody>${list.slice(0,S.adPage).map(d=>`<tr class="click" data-k="${esc(d.uid)}|${esc(d.id)}"><td><b>${esc(d.name)}</b><div class="mute small" style="max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((d.text||'').slice(0,90))}</div></td><td>${esc(d.acctName||nameOf(d.uid))}</td><td>${engLabel(d.engine)}</td><td class="num">${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:'—'}</td><td class="num">${fmt(d.words)}</td><td class="num">${ago(d.at)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="mute">No documents match.</td></tr></tbody>';
 }
 const adReset=()=>{S.adPage=50;renderAdminDocs()};
 $('#adq').oninput=adReset;$('#adUser').onchange=adReset;$('#adConf').onchange=adReset;
@@ -973,7 +1010,7 @@ function signOut(state='signedout',wipe=false){
   if(acctUnsub){acctUnsub();acctUnsub=null}
   writeSess(null);const email=S.acct?.email;S.acct=null;S.isAdmin=false;closeMenu();closeModal();
   S.items=[];S.cur=null;S.adminData=null;$('#txt').value='';$('#ws').classList.add('hide');$('#bed').classList.remove('hide');renderQueue();
-  if(wipe){localDocs=[];saveLocal();try{localStorage.removeItem('lipi.prefs')}catch(e){}}
+  if(wipe){ldClear();try{localStorage.removeItem('lipi.prefs')}catch(e){}}
   history.replaceState(null,'',location.pathname+location.search+'#scan');route();
   renderLogin(wipe?'wiped':state,state==='timeout'||state==='pwchanged'?email:'');
 }
@@ -1050,7 +1087,7 @@ syncSeg();renderQueue();route();
   S.sandboxed=!!window.claude;
   const [db,user,dl,assets]=await Promise.all([use('db'),use('user'),use('downloads'),use('assets')]);
   S.db=db;S.user=user;S.downloads=dl;S.assets=assets;
-  $$('.dl').forEach(b=>b.classList.toggle('hide',!dl));
+  $$('.dl').forEach(b=>b.classList.toggle('hide',!dl&&S.sandboxed));
   S.claudeAdmin=!!(await user?.canEdit?.().catch(()=>false));
   S.uid=await user?.id?.().catch(()=>null)||null;
   const cw=await user?.can?.('data.write').catch(()=>null);S.canWrite=cw===false?false:null;
@@ -1059,6 +1096,7 @@ syncSeg();renderQueue();route();
     let tm=setTimeout(()=>{$('#histSub').textContent='Saved documents are taking a while to load…'},10000);
     if(S.uid)db.collection(`scans/${S.uid}/items`).orderBy('at','desc').limit(500).onSnapshot(s=>{clearTimeout(tm);S.docs=s.docs.map(d=>({...d.data(),id:d.id}));if(!location.hash.startsWith('#admin'))renderHistory()},()=>{clearTimeout(tm)});else clearTimeout(tm);
   }
+  await ldLoad();
   S.ready=true;
   try{
     const s=readSess();

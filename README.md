@@ -15,8 +15,9 @@ The whole app is one file, `index.html`.
   - *Precision AI* — available when the app runs as a claude.ai artifact.
   - *Smart* — Standard first; pages below a confidence threshold are re-read by Precision AI.
 - **Review tools.** Word boxes coloured by confidence, click a word to jump to it, text tools (Bangla ↔ English digits, join lines, tidy spaces, Unicode fix).
-- **Export.** Copy, `.txt`, `.md`, `.json`.
-- **My documents.** Saved scans with full-resolution page images, search, reopen and re-read.
+- **PDFs.** Every page is imported. If a PDF already contains text (e.g. exported from Word), that text is used directly — exact and instant; press *Re-read this page* to OCR the image instead.
+- **Export.** Copy, `.txt`, `.md`, `.json` per page, or **Export** the whole batch as one `.txt`.
+- **My documents.** Saved scans with full-resolution page images, search, reopen and re-read. **Back up** downloads everything (with images) as one `.json`; **Restore** loads it on another computer.
 - **Admin panel.** Overview dashboard, all documents, users and access (add, reset password, change role, suspend, delete), app settings (default engine and language, Smart threshold, batch limit, auto-sign-out, auto-corrections, notice banner, language-file installer, engine health check).
 
 ## Sign-in
@@ -38,24 +39,36 @@ python3 -c "import hashlib,os,base64;p=input('New password: ').encode();s=os.ura
 
 ## Language files (Standard engine)
 
-The Standard engine looks for its language files in this order:
+Bangla and English are included in `models/`:
 
-1. a copy already saved in the browser,
-2. `models/<code>.b64.txt` next to `index.html` (base64 of a `.traineddata` file),
-3. files an admin installed from **Admin → App settings → Install language files** (claude.ai only),
-4. the internet (only when self-hosted).
+- `ben.traineddata`, `eng.traineddata` — used when the site is hosted (GitHub Pages or any web server).
+- `ben.b64.txt`, `eng.b64.txt` — the same files in base64, used when the app runs as a claude.ai artifact.
 
-`models/ben.b64.txt` (Bangla) and `models/eng.b64.txt` (English) are included. To replace one, for example with the larger
-[tessdata_best](https://github.com/tesseract-ocr/tessdata_best) Bangla model, run:
+To swap in a different model (e.g. the larger [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) Bangla), replace `models/ben.traineddata` and regenerate the base64 copy:
 
 ```bash
-base64 -w 0 ben.traineddata > models/ben.b64.txt
+base64 -w 0 models/ben.traineddata > models/ben.b64.txt
 ```
+
+The engine program itself (tesseract.js 5.1.1) and the PDF reader (pdf.js 3.11.174) load from public CDNs (cdn.jsdelivr.net, cdnjs.cloudflare.com), so computers need internet access the first time.
 
 ## Running it
 
-- **claude.ai artifact.** Accounts, documents and settings are stored in the artifact's shared database; images in its asset store.
-- **Self-hosted.** Serve the folder over **https** (any static host, e.g. GitHub Pages or Netlify). Without a server, accounts and documents are kept in each browser's local storage only.
+### GitHub Pages (how Mindnetik uses it)
+
+Repository → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, folder `/ (root)` → Save.
+The app is then at `https://<user>.github.io/lipi-ocr/`. Every push to `main` redeploys in a minute or two; hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) to get the new version — the sign-in screen shows the version number.
+
+On a static host there is no server, so:
+
+- documents, settings and staff accounts are stored **in each browser** (IndexedDB / localStorage) — they do not sync between computers;
+- use **Back up** / **Restore** in *My documents* to move documents (and, for admins, staff accounts) to another computer;
+- Precision AI and Smart are hidden (they only exist inside claude.ai);
+- the built-in `mindnetik` admin works on every computer.
+
+### claude.ai artifact
+
+Accounts, documents and settings are stored in the artifact's shared database and images in its asset store, so they are shared by everyone the artifact is shared with. Precision AI and Smart are available.
 
 > **Important:** sign-in checks run in the browser. For real client data on your own hosting, move accounts, password checks and document storage to a server.
 
@@ -63,8 +76,8 @@ base64 -w 0 ben.traineddata > models/ben.b64.txt
 
 ```
 index.html               the app
-models/ben.b64.txt       Bangla language file for the Standard engine
-models/eng.b64.txt       English language file for the Standard engine
+models/*.traineddata     Bangla and English language files (hosted sites)
+models/*.b64.txt         the same files in base64 (claude.ai artifact)
 assets/mindnetik-logo.*  brand logo
 ```
 
