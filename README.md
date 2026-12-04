@@ -9,7 +9,7 @@ The whole application is one file, `index.html`.
 
 **Employee management**
 - Directory built for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging.
-- *Bulk upload* from CSV or Excel (.xlsx): download the template (every form field except photo and documents), fill it, upload, check the preview, import. Rows are matched by employee no. — new ones are created, existing ones updated (empty cells never erase data). *Download list* uses the same columns.
+- *Bulk upload* from CSV or Excel (.xlsx): download the *Bulk upload form* (Excel, next to the Bulk upload button: every form field except photo and documents, drop-down lists, Bangla labels and instructions), fill it, upload, check the preview, import. Rows are matched by employee no. — new ones are created, existing ones updated (empty cells never erase data). *Download list* uses the same columns.
 - Biodata form with every field of DPSL's paper form — personal details, permanent address, identity and physical details, education, experience, spouse, emergency contact, brothers and sisters, children, people who can identify the employee, declaration with on-screen signature, and recommender. Photo upload, autosave, NID and mobile checks, completion %.
 - The filled form in the exact two-page A4 layout of the paper form: *Download PDF* or *Print*. Approving a form saves its PDF to the employee's documents.
 - Workflow: *Submit for review* → *Approve* or *Return for changes*.
@@ -23,7 +23,8 @@ The whole application is one file, `index.html`.
 - Photos, scans and PDFs in Bangla and English; automatic straightening, crop, clean-up; text extraction with confidence per word; PDFs with built-in text are read directly.
 
 **Administration**
-- Analytics, all digitized documents, users and roles, settings, and an audit trail with CSV export (with *Add sample activity* for demos).
+- Capture also holds Analytics and All digitized documents.
+- Users and roles, settings, and an audit trail with CSV export (with *Add sample activity* for demos).
 - Roles: tick what each role can see and do (view / edit / import / approve / delete employees; view / upload / download / delete documents; capture, edit, share and delete digitized documents; administration pages). Add your own roles. Employees do not sign in.
 
 ## Sign-in
