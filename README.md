@@ -18,6 +18,15 @@ The whole app is one file, `index.html`.
 - **PDFs.** Every page is imported. If a PDF already contains text (e.g. exported from Word), that text is used directly — exact and instant; press *Re-read this page* to OCR the image instead.
 - **Export.** Copy, `.txt`, `.md`, `.json` per page, or **Export** the whole batch as one `.txt`.
 - **My documents.** Saved scans with full-resolution page images, search, reopen and re-read. **Back up** downloads everything (with images) as one `.json`; **Restore** loads it on another computer.
+- **Document management** (v2.0):
+  - **Folders, document types, tags and reference numbers** on every document; folder rail with counts, rename and remove.
+  - **Full-text search** across text, names, tags, notes, folder and reference number, with highlighted snippets; card and list views; sort by date, name or confidence.
+  - **Notes** (annotations) that sit beside a document and never change its text.
+  - **Check-out / check-in**: a checked-out document can only be saved by the person who checked it out (admins can force check-in).
+  - **Version history**: every save that changes the text keeps the previous version (last 20) — view and restore.
+  - **Activity log** per document, and an admin **Audit trail** (sign-ins, failed sign-ins, views, edits, deletions, exports, sharing, user and settings changes) with CSV download.
+  - **Access control**: members see only their own documents; admins see everyone's.
+  - **Secure share links**: password-protected, expiring links that open without a Lipi account. The text is encrypted with AES-256-GCM inside the link itself (nothing is stored on a server).
 - **Admin panel.** Overview dashboard, all documents, users and access (add, reset password, change role, suspend, delete), app settings (default engine and language, Smart threshold, batch limit, auto-sign-out, auto-corrections, notice banner, language-file installer, engine health check).
 
 ## Sign-in

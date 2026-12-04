@@ -69,7 +69,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
     <p>Photos, scans and PDFs — cleaned, straightened and read in your browser. Your team's documents stay in one place.</p>
     <ul><li>Mixed বাংলা + English on one page</li><li data-ai>Precision AI for difficult and handwritten pages</li><li>Admin dashboard, user control, full history</li></ul>
     <svg class="sun" aria-hidden="true"><use href="#mnkMark"/></svg>
-    <div class="gfoot">A Mindnetik product · Lipi v1.7</div>
+    <div class="gfoot">A Mindnetik product · Lipi v2.0</div>
   </div>
   <div class="gr"><div class="card gcard" id="gcard"><div class="spin" aria-label="Loading"></div><p class="mute" style="margin:0">Loading…</p></div></div>
 </div>
@@ -102,7 +102,7 @@ main{max-width:1320px;margin:auto;padding:24px max(4vw,16px) 64px}
         <button role="menuitem" data-go="history">My documents</button><button role="menuitem" id="cpBtn">Change password</button><button role="menuitem" id="soBtn">Sign out</button><button role="menuitem" id="soWipe" class="dang" style="color:var(--r)">Sign out and clear this browser</button></div></div></div>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-go="scan"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button>
-      <button class="tab" role="tab" data-go="history"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>My documents</button>
+      <button class="tab" role="tab" data-go="history"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Documents</button>
       <button class="tab" role="tab" data-go="admin-overview"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Admin <span id="lockMark" aria-label="locked">🔒</span></button>
     </nav>
   </div>
@@ -271,12 +271,33 @@ details.more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--g
 .doc .bd{padding:12px 14px;display:grid;gap:4px}.doc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .doc .ex{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}.meta span{padding:1px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.dm{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
+.fold{padding:12px;position:sticky;top:12px;display:grid;gap:2px}.fh{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
+.fb{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:40px;border:0;background:none;border-radius:9px;padding:0 10px;cursor:pointer;text-align:left;font-size:15px}
+.fb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fb b{font-size:12px;color:var(--mute);font-weight:600}.fb:hover{background:var(--bg)}.fb[aria-current=true]{background:var(--g2);color:var(--gink);font-weight:600}
+.fsep{height:1px;background:var(--line);margin:6px 4px}
+.dmbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.dmbar input{flex:1 1 260px;width:auto}.dmbar select{width:auto}.dmbar .seg button{min-width:44px;font-size:16px}
+mark{background:color-mix(in srgb,#b721fe 22%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+.meta .lk{background:var(--warnbg);color:var(--warn)}.ex1{max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg.wide{width:min(1000px,100%)}
+.dtabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}.dtabs button{min-height:42px;border:0;background:none;padding:0 14px;cursor:pointer;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap}.dtabs button[aria-selected=true]{color:var(--gink);border-color:var(--g)}
+.dsplit{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:14px}.dthumb{width:100%;border-radius:8px;border:1px solid var(--line)}
+.dform .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dform select{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:8px 14px;font-size:16px}
+.notes,.vers{display:grid;gap:8px;margin-top:12px}.nt,.vr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}.nt p{margin:0;white-space:pre-wrap}.vr{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#gate.wideg .gcard{width:min(760px,100%)}
+@media(max-width:860px){.dm{grid-template-columns:1fr}.fold{position:static}.dsplit,.dform .row2{grid-template-columns:1fr}.dthumb{max-width:200px}}
 .blank{padding:48px 20px;text-align:center}.blank p{max-width:44ch;margin:8px auto 16px}
 </style>
 <section id="v-history" class="hide">
-  <div class="hdr"><div><h2>My documents</h2><p class="mute" style="margin:6px 0 0" id="histSub">Everything you have scanned and saved.</p></div>
-    <div class="filters"><button class="btn" id="bkp" title="Download every document in this browser as one backup file">Back up</button><button class="btn" id="rst" title="Load a backup file">Restore</button><input type="file" id="rstIn" accept=".json,application/json" class="hide"><input type="search" id="hq" placeholder="Search text or file name"><select id="hEng"><option value="">All engines</option><option value="tess">Standard</option><option value="pdf">PDF text</option><option data-ai value="claude">Precision AI</option></select></div></div>
-  <div class="grid" id="hGrid"></div>
+  <div class="hdr"><div><h2>Documents</h2><p class="mute" style="margin:6px 0 0" id="histSub">Everything you scan and save is kept here.</p></div>
+    <div class="filters"><button class="btn" id="bkp" title="Download every document (with page images) as one backup file">Back up</button><button class="btn" id="rst" title="Load a backup file">Restore</button><input type="file" id="rstIn" accept=".json,application/json" class="hide"></div></div>
+  <div class="dm">
+    <aside class="card fold" id="fold" aria-label="Folders"></aside>
+    <div>
+      <div class="dmbar"><input type="search" id="hq" placeholder="Search words in documents, names, tags, notes, reference no."><select id="hType"></select><select id="hEng"><option value="">All sources</option><option value="tess">Standard</option><option value="pdf">PDF text</option><option data-ai value="claude">Precision AI</option></select><select id="hSort"><option value="new">Recently updated</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="conf">Lowest confidence</option></select><div class="seg" id="hView" style="flex:none"><button data-v="grid" aria-pressed="true" title="Cards">▦</button><button data-v="list" title="List">☰</button></div></div>
+      <div class="grid" id="hGrid"></div>
+    </div>
+  </div>
 </section>
 
 <style>
@@ -323,6 +344,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
       <button data-go="admin-docs">All documents</button>
       <button data-go="admin-users">Users</button>
       <button data-go="admin-config">App settings</button>
+      <button data-go="admin-audit">Audit trail</button>
     </nav>
     <div>
       <div id="a-overview">
@@ -343,6 +365,12 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
       <div id="a-users" class="hide">
         <div class="hdr"><div><h2>Users and access</h2><p class="mute" style="margin:6px 0 0" id="uSub">Only people with an account here can sign in. There is no public sign-up.</p></div><button class="btn pri" id="addUser"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add user</button></div>
         <div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack" id="uT"></table></div></div>
+      </div>
+      <div id="a-audit" class="hide">
+        <div class="hdr"><div><h2>Audit trail</h2><p class="mute" style="margin:6px 0 0" id="auSub"></p></div><button class="btn" id="auCsv">Download CSV</button></div>
+        <div class="dmbar"><input type="search" id="auq" placeholder="Search user, document or detail"><select id="auE"></select></div>
+        <div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack" id="auT"></table></div></div>
+        <p class="fine" style="margin-top:10px">Sign-ins, failed sign-ins, document views, edits, deletions, exports, sharing and permission changes are recorded on each computer where they happen (last 3,000 events).</p>
       </div>
       <div id="a-config" class="hide">
         <div class="hdr"><div><h2>App settings</h2><p class="mute" style="margin:6px 0 0">Defaults every user starts with. Saved for everyone.</p></div></div>
@@ -403,7 +431,8 @@ const aiOn=()=>S.sandboxed&&cfg.allowClaude;
 const savePrefs=()=>{try{localStorage.setItem('lipi.prefs',JSON.stringify({engine:S.engine,lang:S.lang,psm:S.psm,enh:$('#chkEnh').checked,save:$('#chkSave').checked}))}catch(e){}};
 
 /* ---------- routing ---------- */
-const VIEWS=['scan','history','admin-overview','admin-docs','admin-users','admin-config'];
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#share-')&&S.ready&&!S.acct)renderShareView(location.hash.slice(7))});
+const VIEWS=['scan','history','admin-overview','admin-docs','admin-users','admin-config','admin-audit'];
 function route(){
   const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'scan';
   const top=v.startsWith('admin')?'admin':v;
@@ -411,7 +440,7 @@ function route(){
   $$('.tab').forEach(b=>b.setAttribute('aria-selected',String((b.dataset.go.startsWith('admin')?'admin':b.dataset.go)===top)));
   if(top==='admin'){
     $('#adminLock').classList.toggle('hide',S.isAdmin);$('#adminBody').classList.toggle('hide',!S.isAdmin);
-    const sub=v.split('-')[1];['overview','docs','users','config'].forEach(k=>$('#a-'+k).classList.toggle('hide',k!==sub));
+    const sub=v.split('-')[1];['overview','docs','users','config','audit'].forEach(k=>$('#a-'+k).classList.toggle('hide',k!==sub));if(sub==='audit'&&S.isAdmin)renderAudit();
     $$('#rail button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===v)));
     if(S.isAdmin){if(!S.adminData)loadAdmin();else renderAdmin();if(sub==='config')fillCfg()}
   }
@@ -707,9 +736,9 @@ async function download(name,data,type){
 }
 const engLabel=e=>e==='claude'?'Precision AI':e==='pdf'?'PDF text':'Standard';
 const safeName=n=>(n||'scan').replace(/\.[a-z0-9]+$/i,'').replace(/[^\p{L}\p{N} _.-]+/gu,'_').trim()||'scan';
-$('#expAll').onclick=()=>{const done=S.items.filter(i=>i.status==='done'&&i.text.trim());if(!done.length){toast('Nothing read yet');return}
+$('#expAll').onclick=()=>{const done=S.items.filter(i=>i.status==='done'&&i.text.trim());if(!done.length){toast('Nothing read yet');return}audit('export',`Batch of ${done.length} pages`);
   const body=done.map(i=>`===== ${i.name} =====\n\n${i.text.trim()}\n`).join('\n');download(`Lipi ${new Date().toISOString().slice(0,10)} (${done.length} pages).txt`,body,'text/plain;charset=utf-8')};
-document.addEventListener('click',e=>{const b=e.target.closest('.dl');if(!b)return;const it=curItem();if(!it)return;const base=it.name.replace(/\.[a-z0-9]+$/i,'').replace(/[^\p{L}\p{N} _.-]+/gu,'_')||'scan',t=$('#txt').value;
+document.addEventListener('click',e=>{const b=e.target.closest('.dl');if(!b)return;const it=curItem();if(!it)return;audit('export',`${it.name} (.${b.dataset.f})`);const base=it.name.replace(/\.[a-z0-9]+$/i,'').replace(/[^\p{L}\p{N} _.-]+/gu,'_')||'scan',t=$('#txt').value;
   if(b.dataset.f==='txt')download(base+'.txt',t,'text/plain;charset=utf-8');
   if(b.dataset.f==='md')download(base+'.md',`# ${it.name}\n\n${t}\n`,'text/markdown;charset=utf-8');
   if(b.dataset.f==='json')download(base+'.json',JSON.stringify({file:it.name,engine:it.usedEngine,language:it.lang,confidence:it.conf,text:t,words:it.words},null,1),'application/json')});
@@ -733,13 +762,25 @@ async function ldClear(){localDocs=[];await Promise.all([ldTx('d','readwrite',st
 async function saveItem(it,auto){
   const t=it.text,bn=(t.match(BN)||[]).length,la=(t.match(LAT)||[]).length;
   const doc={name:it.name.slice(0,180),text:t.slice(0,150000),conf:it.conf,engine:it.usedEngine||it.engine,lang:it.lang,words:t.trim()?t.trim().split(/\s+/).length:0,chars:t.length,bn:bn+la?Math.round(bn*100/(bn+la)):0,ms:it.ms||0,at:it.savedAt||Date.now(),thumb:thumbOf(it.proc||it.orig),uid:S.uid||'',acct:S.acct?.email||'',acctName:S.acct?.name||''};
-  it.savedAt=doc.at;it.docId=it.docId||uidGen();
+  it.docId=it.docId||uidGen();
+  const prev=findDoc(it.docId);
+  if(prev){
+    if(prev.lockedBy&&prev.lockedBy!==meEmail()){$('#saveState').textContent='Not saved — checked out by '+(prev.lockedByName||prev.lockedBy);toast('Not saved: '+(prev.lockedByName||prev.lockedBy)+' has this document checked out');return}
+    for(const k of ['folder','type','tags','ref','notes','activity','shares','uid','acct','acctName','img','limg'])if(prev[k]!==undefined&&prev[k]!==null)doc[k]=prev[k];
+    doc.at=prev.at;doc.versions=(prev.versions||[]).slice();
+    if(prev.text!==doc.text)doc.versions=[...doc.versions,{at:prev.updated||prev.at,by:prev.editedBy||prev.acctName||'',text:prev.text}].slice(-20);
+    doc.lockedBy=null;doc.lockedByName=null;doc.lockedAt=null;
+  }
+  doc.updated=Date.now();doc.editedBy=meName();
+  doc.activity=[...(doc.activity||[]),{at:Date.now(),by:meName(),what:!prev?'Created':prev.text!==doc.text?'Text edited — new version saved'+(prev.lockedBy?' and checked in':''):(prev.lockedBy?'Checked in':'Saved')}].slice(-60);
+  audit(prev?'edit':'create',doc.name);
+  it.savedAt=doc.at;
   $('#saveState').textContent='Saving…';
   if(S.db&&S.uid&&S.canWrite!==false){
     try{
       if(S.assets&&!it.imgId){try{const src=it.orig,k=Math.min(1,3000/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));const up=await S.assets.upload(b);it.imgId=up.id}catch(e){}}
       if(it.imgId)doc.img=it.imgId;doc.adj={rot:it.adj.rot,skew:it.adj.skew||0,crop:it.adj.crop||null};
-      await S.db.doc(`scans/${S.uid}/items/${it.docId}`).set(doc);it.saved=true;
+      await S.db.doc(`scans/${prev?.uid||S.uid}/items/${it.docId}`).set(doc);it.saved=true;{const k=S.docs.findIndex(x=>x.id===it.docId);if(k>=0)S.docs[k]={...doc,id:it.docId}}
       upsertMe({lastAt:Date.now()});
       if(S.cur===it.id)$('#saveState').textContent='Saved to My documents';if(!auto)toast('Saved');if(S.adminData)S.adminData=null;return}
     catch(e){if(e?.code==='invalid_argument'){S.canWrite=false}else if(e?.code==='quota_exceeded'){toast('Storage is full — ask an admin to delete old documents')}}
@@ -751,22 +792,87 @@ async function saveItem(it,auto){
 }
 let meQ=Promise.resolve();
 function upsertMe(p){if(!S.db||!S.uid)return;meQ=meQ.then(async()=>{const r=S.db.doc(`scans/${S.uid}`);try{await r.update(p)}catch(e){if(e?.code==='invalid_argument')await r.set({uid:S.uid,lastAt:0,lastLogin:0,first:Date.now(),...p}).catch(()=>{})}})}
-function allMyDocs(){const m=new Map();S.docs.forEach(d=>m.set(d.id,d));localDocs.forEach(d=>{if(!m.has(d.id))m.set(d.id,d)});return [...m.values()].sort((a,b)=>b.at-a.at)}
+/* ---------- document management ---------- */
+const DOC_TYPES=['Letter','Invoice / bill','Receipt','Form / application','Contract / agreement','ID / certificate','Report','Notice / circular','Other'];
+const findDoc=id=>localDocs.find(d=>d.id===id)||S.docs.find(d=>d.id===id)||S.adminData?.docs?.find(d=>d.id===id)||null;
+const meEmail=()=>S.acct?.email||'',meName=()=>S.acct?.name||'Someone';
+const normQ=t=>String(t||'').normalize('NFC').toLowerCase();
 
-/* ---------- history ---------- */
-function docCard(d){return `<article class="card doc" data-id="${esc(d.id)}" tabindex="0"><div class="th">${d.thumb&&d.thumb.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="">`:''}</div><div class="bd"><b>${esc(d.name)}</b><span class="ex">${esc((d.text||'').slice(0,160))}</span><div class="meta"><span>${ago(d.at)}</span><span>${engLabel(d.engine)}</span>${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:''}<span>${fmt(d.words)} words</span>${d.local?'<span>this browser</span>':''}</div></div></article>`}
-function renderHistory(){
-  const q=$('#hq').value.trim().toLowerCase(),en=$('#hEng').value,all=allMyDocs();
-  const list=all.filter(d=>(!en||d.engine===en)&&(!q||(d.name+' '+d.text).toLowerCase().includes(q)));
-  $('#histSub').textContent=all.length?`${fmt(all.length)} saved · ${fmt(all.reduce((s,d)=>s+(d.words||0),0))} words`:'Everything you have scanned and saved.';
-  $('#hGrid').innerHTML=list.length?list.map(docCard).join(''):`<div class="card blank" style="grid-column:1/-1"><h3>${all.length?'Nothing matches that search':'No documents yet'}</h3><p class="mute">${all.length?'Try another word, or clear the filters.':'Scan a page and it is saved here automatically, ready to search, copy or download later.'}</p>${all.length?'':'<button class="btn pri" data-go="scan">Scan your first page</button>'}</div>`;
+/* audit trail: kept in this browser, newest last, capped */
+const AK='lipi.audit';
+function auditAll(){try{return JSON.parse(localStorage.getItem(AK)||'[]')}catch(e){return []}}
+function audit(event,detail=''){try{const L=auditAll();L.push({at:Date.now(),user:S.acct?.email||'—',name:S.acct?.name||'',event,detail:String(detail).slice(0,200)});localStorage.setItem(AK,JSON.stringify(L.slice(-3000)))}catch(e){}}
+const EVT={signin:'Signed in',signin_failed:'Failed sign-in',signout:'Signed out',create:'Document created',edit:'Document edited',view:'Document viewed',delete:'Document deleted',export:'Exported',backup:'Backup downloaded',restore:'Backup restored',meta:'Details changed',note:'Note added',version_restore:'Version restored',checkout:'Checked out',checkin:'Checked in',share:'Share link created',user_add:'User added',user_reset:'Password reset',user_role:'Role changed',user_suspend:'User suspended',user_restore:'User restored',user_delete:'User deleted',settings:'Settings changed',folder:'Folder changed'};
+
+/* save one document wherever it lives; returns the saved copy */
+async function docSave(d0){
+  const d={...d0,updated:Date.now()};
+  if(d.local||!S.db){d.local=true;const i=localDocs.findIndex(x=>x.id===d.id);if(i>=0)localDocs[i]=d;else localDocs.unshift(d);await ldPut(d);return d}
+  const {id,local,...body}=d;await S.db.doc(`scans/${d.uid||S.uid}/items/${id}`).set(body);
+  const i=S.docs.findIndex(x=>x.id===id);if(i>=0)S.docs[i]=d;if(S.adminData){const j=S.adminData.docs.findIndex(x=>x.id===id);if(j>=0)S.adminData.docs[j]=d}
+  return d;
 }
-$('#hq').oninput=renderHistory;
+const act=(d,what)=>({...d,activity:[...(d.activity||[]),{at:Date.now(),by:meName(),what}].slice(-60)});
+
+/* folders: named in the documents themselves, plus empty ones the user created */
+const FK='lipi.folders';
+function folderList(){let f=[];try{f=JSON.parse(localStorage.getItem(FK)||'[]')}catch(e){}const s=new Set(f);allMyDocs().forEach(d=>d.folder&&s.add(d.folder));return [...s].sort((a,b)=>a.localeCompare(b))}
+const saveFolders=f=>{try{localStorage.setItem(FK,JSON.stringify([...new Set(f)]))}catch(e){}};
+
+/* who sees what: members their own documents, admins everything in this browser */
+function allMyDocs(){const m=new Map();S.docs.forEach(d=>m.set(d.id,d));localDocs.forEach(d=>{if(!m.has(d.id)&&(S.isAdmin||!d.acct||d.acct===meEmail()))m.set(d.id,d)});return [...m.values()].sort((a,b)=>(b.updated||b.at)-(a.updated||a.at))}
+
+/* ---------- documents view ---------- */
+const H={folder:'',view:'grid'};try{H.view=localStorage.getItem('lipi.view')||'grid'}catch(e){}
+function snippet(d,toks){
+  const t=d.text||'';if(!toks.length)return esc(t.slice(0,170));
+  const low=normQ(t);let at=-1,tk='';for(const k of toks){const i=low.indexOf(k);if(i>=0&&(at<0||i<at)){at=i;tk=k}}
+  if(at<0){const n=(d.notes||[]).find(x=>toks.some(k=>normQ(x.text).includes(k)));return n?'Note: '+esc(n.text.slice(0,150)):esc(t.slice(0,170))}
+  const a=Math.max(0,at-60),seg=t.slice(a,at+tk.length+110);let h=esc(seg);
+  for(const k of toks){const re=new RegExp('('+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');h=h.replace(re,'<mark>$1</mark>')}
+  return (a?'… ':'')+h;
+}
+function matchDoc(d,toks){if(!toks.length)return true;const hay=normQ([d.name,d.text,d.folder,d.type,d.ref,(d.tags||[]).join(' '),(d.notes||[]).map(n=>n.text).join(' '),d.acctName].join(' '));return toks.every(k=>hay.includes(k))}
+const chips=d=>`${d.folder?`<span>📁 ${esc(d.folder)}</span>`:''}${d.type?`<span>${esc(d.type)}</span>`:''}${(d.tags||[]).slice(0,3).map(t=>`<span>#${esc(t)}</span>`).join('')}${d.lockedBy?`<span class="lk">🔒 ${esc(d.lockedByName||d.lockedBy)}</span>`:''}${(d.versions||[]).length?`<span>v${d.versions.length+1}</span>`:''}${(d.notes||[]).length?`<span>💬 ${d.notes.length}</span>`:''}`;
+function docCard(d,toks){return `<article class="card doc" data-id="${esc(d.id)}" tabindex="0"><div class="th">${d.thumb&&d.thumb.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="">`:''}</div><div class="bd"><b>${esc(d.name)}</b><span class="ex">${snippet(d,toks)}</span><div class="meta">${chips(d)}<span>${ago(d.updated||d.at)}</span>${d.conf!=null?`<span class="conf ${confCls(d.conf)}">${d.conf}%</span>`:''}</div></div></article>`}
+function docRow(d,toks){return `<tr class="click doc" data-id="${esc(d.id)}" tabindex="0"><td><b>${esc(d.name)}</b><div class="mute small ex1">${snippet(d,toks)}</div></td><td>${esc(d.folder||'—')}</td><td>${esc(d.type||'—')}</td><td>${(d.tags||[]).map(t=>'#'+esc(t)).join(' ')||'—'}</td><td>${d.lockedBy?'🔒 '+esc(d.lockedByName||d.lockedBy):'—'}</td><td class="num">${ago(d.updated||d.at)}</td></tr>`}
+function renderHistory(){
+  const all=allMyDocs(),toks=normQ($('#hq').value).split(/\s+/).filter(Boolean),en=$('#hEng').value,ty=$('#hType').value,so=$('#hSort').value;
+  let list=all.filter(d=>(!en||d.engine===en)&&(!ty||d.type===ty)&&(H.folder===''||(H.folder==='\u0000unfiled'?!d.folder:H.folder==='\u0000locked'?!!d.lockedBy:d.folder===H.folder))&&matchDoc(d,toks));
+  if(so==='old')list.sort((a,b)=>a.at-b.at);else if(so==='name')list.sort((a,b)=>a.name.localeCompare(b.name));else if(so==='conf')list.sort((a,b)=>(a.conf??101)-(b.conf??101));
+  $('#histSub').textContent=all.length?`${fmt(all.length)} document${all.length===1?'':'s'} · ${fmt(all.reduce((s,d)=>s+(d.words||0),0))} words${S.isAdmin&&!S.db?' · showing everyone\'s documents on this computer':''}`:'Everything you scan and save is kept here.';
+  const F=folderList(),cnt=f=>all.filter(d=>d.folder===f).length;
+  $('#fold').innerHTML=`<div class="fh"><h3>Folders</h3><button class="btn sm" id="newF" title="New folder">+ New</button></div>
+    ${[['','All documents',all.length],['\u0000unfiled','Unfiled',all.filter(d=>!d.folder).length],['\u0000locked','Checked out',all.filter(d=>d.lockedBy).length]].map(([k,l,n])=>`<button class="fb" data-f="${esc(k)}" aria-current="${H.folder===k}"><span>${l}</span><b>${n}</b></button>`).join('')}
+    <div class="fsep"></div>${F.map(f=>`<button class="fb" data-f="${esc(f)}" aria-current="${H.folder===f}"><span>📁 ${esc(f)}</span><b>${cnt(f)}</b></button>`).join('')||'<p class="mute small" style="margin:6px 10px">No folders yet. Create one, then file documents from their Details tab.</p>'}
+    ${H.folder&&!H.folder.startsWith('\u0000')?`<div class="tools" style="margin:10px 6px 0"><button class="btn sm" id="renF">Rename</button><button class="btn sm dang" id="delF">Remove folder</button></div>`:''}`;
+  const g=$('#hGrid');g.className=H.view==='list'?'':'grid';$$('#hView button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===H.view)));
+  if(!list.length){g.innerHTML=`<div class="card blank" style="grid-column:1/-1"><h3>${all.length?'Nothing matches':'No documents yet'}</h3><p class="mute">${all.length?'Try other words, another folder, or clear the filters.':'Scan a page and it is saved here automatically — ready to file, search, share and track.'}</p>${all.length?'':'<button class="btn pri" data-go="scan">Scan your first page</button>'}</div>`;return}
+  g.innerHTML=H.view==='list'?`<div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack"><thead><tr><th>Document</th><th>Folder</th><th>Type</th><th>Tags</th><th>Checked out</th><th class="num">Updated</th></tr></thead><tbody>${list.slice(0,500).map(d=>docRow(d,toks)).join('')}</tbody></table></div></div>`:list.slice(0,500).map(d=>docCard(d,toks)).join('');
+}
+['#hEng','#hType','#hSort'].forEach(s=>$(s).onchange=renderHistory);
+let hqT;$('#hq').oninput=()=>{clearTimeout(hqT);hqT=setTimeout(renderHistory,120)};
+$('#hView').onclick=e=>{const b=e.target.closest('button');if(!b)return;H.view=b.dataset.v;try{localStorage.setItem('lipi.view',H.view)}catch(x){}renderHistory()};
+$('#hType').innerHTML='<option value="">All types</option>'+DOC_TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
+$('#fold').addEventListener('click',async e=>{
+  const b=e.target.closest('.fb');if(b){H.folder=b.dataset.f;renderHistory();return}
+  if(e.target.id==='newF'){modal(`<div class="hdr" style="margin-bottom:8px"><h3>New folder</h3><button class="btn sm" data-x>Cancel</button></div><form class="gform" id="nf"><label>Folder name<input type="text" name="n" maxlength="60" required placeholder="e.g. HR — Offer letters"></label><button class="btn pri" type="submit">Create folder</button></form>`);
+    $('#nf').n.focus();$('#nf').onsubmit=ev=>{ev.preventDefault();const n=$('#nf').n.value.trim().replace(/\s+/g,' ');if(!n)return;let f=[];try{f=JSON.parse(localStorage.getItem(FK)||'[]')}catch(x){}saveFolders([...f,n]);audit('folder','Created '+n);H.folder=n;closeModal();renderHistory()}}
+  if(e.target.id==='renF'){const old=H.folder;modal(`<div class="hdr" style="margin-bottom:8px"><h3>Rename folder</h3><button class="btn sm" data-x>Cancel</button></div><form class="gform" id="rf"><label>New name<input type="text" name="n" maxlength="60" required value="${esc(old)}"></label><button class="btn pri" type="submit">Rename</button></form>`);
+    $('#rf').onsubmit=async ev=>{ev.preventDefault();const n=$('#rf').n.value.trim();if(!n||n===old)return closeModal();for(const d of allMyDocs().filter(x=>x.folder===old))await docSave(act({...d,folder:n},`Moved to folder ${n}`)).catch(()=>{});let f=[];try{f=JSON.parse(localStorage.getItem(FK)||'[]')}catch(x){}saveFolders(f.map(x=>x===old?n:x));audit('folder',`Renamed ${old} → ${n}`);H.folder=n;closeModal();renderHistory()}}
+  if(e.target.id==='delF'){const old=H.folder,n=allMyDocs().filter(x=>x.folder===old).length;modal(`<h3>Remove folder “${esc(old)}”?</h3><p class="mute">${n?`Its ${n} document${n===1?'':'s'} will move to Unfiled. Nothing is deleted.`:'The folder is empty.'}</p><div class="tools"><button class="btn dang" id="dfY">Remove folder</button><button class="btn" data-x>Cancel</button></div>`);
+    $('#dfY').onclick=async()=>{for(const d of allMyDocs().filter(x=>x.folder===old))await docSave(act({...d,folder:''},'Removed from folder '+old)).catch(()=>{});let f=[];try{f=JSON.parse(localStorage.getItem(FK)||'[]')}catch(x){}saveFolders(f.filter(x=>x!==old));audit('folder','Removed '+old);H.folder='';closeModal();renderHistory()}}
+});
+const openFromEl=e=>{const c=e.target.closest('.doc');if(c)openDoc(findDoc(c.dataset.id),'mine')};
+$('#hGrid').addEventListener('click',openFromEl);$('#hGrid').addEventListener('keydown',e=>{if(e.key==='Enter')openFromEl(e)});
+
+/* backup and restore */
 const blobToData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(null);f.readAsDataURL(b)});
 $('#bkp').onclick=async()=>{const all=allMyDocs();if(!all.length){toast('No documents to back up yet');return}toast('Preparing backup…');
   const docs=[];for(const d of all){const x={...d};if(d.local&&d.limg){const b=await ldImgGet(d.id);if(b)x.image=await blobToData(b)}docs.push(x)}
-  let accounts=[];if(S.isAdmin&&!S.db){try{accounts=lAcc()}catch(e){}}
-  download(`Lipi backup ${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'lipi-ocr',version:1,exported:new Date().toISOString(),by:S.acct?.email||'',docs,accounts}),'application/json')};
+  let accounts=[],folders=[];if(S.isAdmin&&!S.db){try{accounts=lAcc()}catch(e){}}try{folders=JSON.parse(localStorage.getItem(FK)||'[]')}catch(e){}
+  audit('backup',`${docs.length} documents`);
+  download(`Lipi backup ${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'lipi-ocr',version:2,exported:new Date().toISOString(),by:meEmail(),docs,accounts,folders}),'application/json')};
 $('#rst').onclick=()=>$('#rstIn').click();
 $('#rstIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=='lipi-ocr'||!Array.isArray(j.docs))throw 0;let n=0;
@@ -774,36 +880,138 @@ $('#rstIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
       if(typeof image==='string'&&image.startsWith('data:image/')){const b=await (await fetch(image)).blob();await ldImgPut(r.id,b);r.limg=true}
       await ldPut(r);const i=localDocs.findIndex(x=>x.id===r.id);if(i>=0)localDocs[i]=r;else localDocs.push(r);n++}
     let a=0;if(S.isAdmin&&!S.db&&Array.isArray(j.accounts)){const L=lAcc();for(const x of j.accounts){if(x&&typeof x.id==='string'&&x.hash&&x.salt&&!L.some(y=>y.id===x.id)){L.push(x);a++}}sAcc(L)}
-    localDocs.sort((x,y)=>y.at-x.at);renderHistory();toast(`Restored ${n} document${n===1?'':'s'}${a?` and ${a} account${a===1?'':'s'}`:''}`)}
-  catch(x){toast('That is not a Lipi backup file')}};$('#hEng').onchange=renderHistory;
-$('#hGrid').addEventListener('click',e=>{const c=e.target.closest('.doc');if(c)openDoc(allMyDocs().find(d=>d.id===c.dataset.id),'mine')});
-$('#hGrid').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.doc');if(c)openDoc(allMyDocs().find(d=>d.id===c.dataset.id),'mine')}});
+    if(Array.isArray(j.folders)){let fo=[];try{fo=JSON.parse(localStorage.getItem(FK)||'[]')}catch(x){}saveFolders([...fo,...j.folders.filter(x=>typeof x==='string')])}
+    localDocs.sort((x,y)=>y.at-x.at);audit('restore',`${n} documents`);renderHistory();toast(`Restored ${n} document${n===1?'':'s'}${a?` and ${a} account${a===1?'':'s'}`:''}`)}
+  catch(x){toast('That is not a Lipi backup file')}};
 
 /* ---------- modal ---------- */
-function modal(html){$('#dlg').innerHTML=html;$('#modal').classList.remove('hide');$('#dlg').querySelector('button')?.focus()}
+function modal(html,wide){const d=$('#dlg');d.classList.toggle('wide',!!wide);d.innerHTML=html;$('#modal').classList.remove('hide');d.querySelector('button,input')?.focus()}
 const closeModal=()=>$('#modal').classList.add('hide');
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-x]'))closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){$('#runAll').click()}});
-async function openDoc(d,who){
-  if(!d)return;let owner='';if(who!=='mine'&&S.user&&d.uid){const ps=await S.user.profiles([d.uid]).catch(()=>({}));owner=d.acctName||ps?.[d.uid]?.name||'Someone'}
-  modal(`<div class="hdr" style="margin-bottom:12px"><div><h3>${esc(d.name)}</h3><p class="mute small" style="margin:4px 0 0">${owner?esc(owner)+' · ':''}${new Date(d.at).toLocaleString('en-GB')} · ${engLabel(d.engine)}${d.conf!=null?' · '+d.conf+'% confidence':''} · ${fmt(d.words)} words</p></div><button class="btn sm" data-x>Close</button></div>
-  <div style="display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:14px">${d.thumb?.startsWith('data:image/')?`<img src="${esc(d.thumb)}" alt="" style="width:100%;border-radius:8px;border:1px solid var(--line)">`:'<span></span>'}<pre id="mText"></pre></div>
-  <div class="tools" style="margin-top:12px"><button class="btn sm pri" id="mCopy">Copy text</button><button class="btn sm" id="mEdit">Open in editor</button><button class="btn sm dang" id="mDel" style="margin-left:auto">Delete</button></div>`);
-  $('#mText').textContent=d.text||'';
-  $('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(d.text);toast('Copied')}catch(e){toast('Select the text and press Ctrl+C')}};
-  $('#mEdit').onclick=()=>{$('#mEdit').textContent='Opening…';const c=document.createElement('canvas');const im=new Image();
-    const go=full=>{c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const adj=full?{...defAdj(),...(d.adj||{}),enh:true}:{...defAdj(),enh:false};const it={id:uidGen(),name:d.name,orig:c,thumb:d.thumb,adj,status:'done',prog:100,label:full?'Opened · full resolution':'Opened · preview only (older scan)',text:d.text,conf:d.conf,words:[],engine:d.engine,usedEngine:d.engine,lang:d.lang,psm:'3',saved:true,docId:who==='mine'?d.id:undefined,imgId:d.img,savedAt:d.at};it.proc=processImg(c,adj);S.items.push(it);closeModal();location.hash='scan';renderQueue();select(it.id)};
-    const okId=typeof d.img==='string'&&/^[\w-]+$/.test(d.img);let full=false;
-    im.onload=()=>go(full);im.onerror=()=>{if(full){full=false;im.src=d.thumb}else toast('Could not open this document')};
-    (async()=>{if(d.local&&d.limg){const b=await ldImgGet(d.id);if(b){full=true;im.src=URL.createObjectURL(b);return}}if(okId){full=true;im.src='/_blob/'+d.img;return}im.src=d.thumb||''})();};
-  $('#mDel').onclick=()=>{$('#mDel').outerHTML='<span class="small">Delete for good?</span><button class="btn sm dang" id="mDel2">Yes, delete</button>';$('#mDel2').onclick=()=>delDoc(d,who)};
+
+/* ---------- document details ---------- */
+let DD=null;
+async function openDoc(d,who,tab='text'){
+  if(!d)return;DD={id:d.id,who};audit('view',d.name);
+  const canEdit=S.isAdmin||!d.acct||d.acct===meEmail(),lockedByOther=d.lockedBy&&d.lockedBy!==meEmail();
+  const tabs=[['text','Text'],['details','Details'],['notes',`Notes${(d.notes||[]).length?' ('+d.notes.length+')':''}`],['versions',`Versions (${(d.versions||[]).length+1})`],['activity','Activity'],['share','Share']];
+  modal(`<div class="hdr" style="margin-bottom:10px"><div><h3>${esc(d.name)}</h3><p class="mute small" style="margin:4px 0 0">${d.acctName?esc(d.acctName)+' · ':''}created ${new Date(d.at).toLocaleString('en-GB')}${d.updated&&d.updated!==d.at?' · updated '+ago(d.updated):''} · ${engLabel(d.engine)}${d.conf!=null?' · '+d.conf+'% confidence':''} · ${fmt(d.words)} words</p><div class="meta" style="margin-top:6px">${chips(d)}</div></div><button class="btn sm" data-x>Close</button></div>
+    ${lockedByOther?`<div class="note" style="margin-bottom:10px">🔒 Checked out by <b>${esc(d.lockedByName||d.lockedBy)}</b> ${ago(d.lockedAt)}. You can read it, but only they can save changes until they check it in.${S.isAdmin?' As an admin you can force check-in from the Details tab.':''}</div>`:''}
+    <div class="dtabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div id="dBody"></div>`,true);
+  $('.dtabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){$$('.dtabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));drawTab(b.dataset.tab)}};
+  drawTab(tab);
+  function cur(){return findDoc(DD.id)||d}
+  async function update(fn,what,ev){try{const n=await docSave(act(fn({...cur()}),what));if(ev)audit(ev,`${n.name}: ${what}`);renderHistory();return n}catch(x){toast('Could not save the change');return null}}
+  function drawTab(t){
+    const x=cur(),B=$('#dBody');
+    if(t==='text'){B.innerHTML=`<div class="dsplit">${x.thumb?.startsWith('data:image/')?`<img src="${esc(x.thumb)}" alt="Page preview" class="dthumb">`:'<span></span>'}<pre id="mText"></pre></div>
+      <div class="tools" style="margin-top:12px"><button class="btn sm pri" id="mCopy">Copy text</button><button class="btn sm" id="mTxt">Download .txt</button>${canEdit?`<button class="btn sm" id="mEdit" ${lockedByOther?'disabled title="Checked out by someone else"':''}>Check out and edit</button>`:''}${canEdit?'<button class="btn sm dang" id="mDel" style="margin-left:auto">Delete</button>':''}</div>`;
+      $('#mText').textContent=x.text||'';
+      $('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(x.text);toast('Copied')}catch(e){toast('Select the text and press Ctrl+C')}};
+      $('#mTxt').onclick=()=>{audit('export',x.name+' (.txt)');download(safeName(x.name)+'.txt',x.text,'text/plain;charset=utf-8')};
+      if($('#mEdit'))$('#mEdit').onclick=()=>editDoc(x);
+      if($('#mDel'))$('#mDel').onclick=()=>{$('#mDel').outerHTML='<span class="small" style="margin-left:auto">Delete for good, with all versions?</span><button class="btn sm dang" id="mDel2">Yes, delete</button>';$('#mDel2').onclick=()=>delDoc(x,who)}}
+    if(t==='details'){const F=folderList();B.innerHTML=`<form class="gform dform" id="mf"><div class="row2"><label>Name<input type="text" name="name" maxlength="180" required value="${esc(x.name)}"></label><label>Reference no.<input type="text" name="ref" maxlength="60" value="${esc(x.ref||'')}" placeholder="e.g. HR-2026-014"></label></div>
+      <div class="row2"><label>Folder<input type="text" name="folder" list="fList" maxlength="60" value="${esc(x.folder||'')}" placeholder="Unfiled"><datalist id="fList">${F.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label><label>Document type<select name="type"><option value="">Not set</option>${DOC_TYPES.map(o=>`<option ${o===x.type?'selected':''}>${esc(o)}</option>`).join('')}</select></label></div>
+      <label>Tags<input type="text" name="tags" value="${esc((x.tags||[]).join(', '))}" placeholder="comma separated, e.g. offer, 2026, sales"></label>
+      ${canEdit?'<div class="tools"><button class="btn pri" type="submit">Save details</button></div>':''}</form>
+      <div class="model" style="margin-top:14px"><b style="margin-right:auto">${x.lockedBy?`🔒 Checked out by ${esc(x.lockedByName||x.lockedBy)} ${ago(x.lockedAt)}`:'Not checked out — anyone with access can edit'}</b>
+      ${!x.lockedBy&&canEdit?'<button class="btn sm" id="co">Check out</button>':''}${x.lockedBy&&(x.lockedBy===meEmail()||S.isAdmin)?`<button class="btn sm" id="ci">${x.lockedBy===meEmail()?'Check in':'Force check-in'}</button>`:''}</div>`;
+      if(!canEdit)$$('#mf input,#mf select').forEach(i=>i.disabled=true);
+      $('#mf').onsubmit=async e=>{e.preventDefault();const f=e.target,tags=[...new Set(f.tags.value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean))].slice(0,20);
+        const n=await update(o=>({...o,name:f.name.value.trim()||o.name,ref:f.ref.value.trim(),folder:f.folder.value.trim().replace(/\s+/g,' '),type:f.type.value,tags}),'Details updated','meta');if(n){toast('Details saved');openDoc(n,who,'details')}};
+      if($('#co'))$('#co').onclick=async()=>{const n=await update(o=>({...o,lockedBy:meEmail(),lockedByName:meName(),lockedAt:Date.now()}),'Checked out','checkout');if(n)openDoc(n,who,'details')};
+      if($('#ci'))$('#ci').onclick=async()=>{const n=await update(o=>({...o,lockedBy:null,lockedByName:null,lockedAt:null}),x.lockedBy===meEmail()?'Checked in':'Force checked in by admin','checkin');if(n)openDoc(n,who,'details')}}
+    if(t==='notes'){const N=(x.notes||[]).slice().reverse();B.innerHTML=`<p class="mute small" style="margin:0 0 10px">Notes sit beside the document and never change its text.</p>
+      <form class="gform" id="nf2" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Add a note<input type="text" name="t" maxlength="600" required placeholder="e.g. Signed copy received on 5 Dec"></label><button class="btn pri" type="submit">Add</button></form>
+      <div class="notes">${N.map(n=>`<div class="nt"><div><b>${esc(n.by)}</b> <span class="mute small">${new Date(n.at).toLocaleString('en-GB')}</span></div><p></p>${n.by===meName()||S.isAdmin?`<button class="btn sm" data-dn="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<p class="mute">No notes yet.</p>'}</div>`;
+      $$('.nt p').forEach((p,i)=>p.textContent=N[i].text);
+      $('#nf2').onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;const n=await update(o=>({...o,notes:[...(o.notes||[]),{id:uidGen(),at:Date.now(),by:meName(),text:t}].slice(-200)}),'Note added','note');if(n)openDoc(n,who,'notes')};
+      B.onclick=async e=>{const b=e.target.closest('[data-dn]');if(!b)return;const n=await update(o=>({...o,notes:(o.notes||[]).filter(z=>z.id!==b.dataset.dn)}),'Note removed');if(n)openDoc(n,who,'notes')}}
+    if(t==='versions'){const V=[{at:x.updated||x.at,by:x.editedBy||x.acctName||'',text:x.text,cur:true},...(x.versions||[]).slice().reverse()];
+      B.innerHTML=`<p class="mute small" style="margin:0 0 10px">Every save that changes the text keeps the previous version (last 20).</p><div class="vers">${V.map((v,i)=>`<div class="vr"><div><b>Version ${V.length-i}${v.cur?' · current':''}</b><span class="mute small"> · ${new Date(v.at).toLocaleString('en-GB')}${v.by?' · '+esc(v.by):''} · ${fmt((v.text||'').trim().split(/\s+/).filter(Boolean).length)} words</span></div><div class="tools"><button class="btn sm" data-vv="${i}">View</button>${!v.cur&&canEdit&&!lockedByOther?`<button class="btn sm" data-vr="${i}">Restore</button>`:''}</div></div>`).join('')}</div><pre id="vText" class="hide" style="margin-top:12px"></pre>`;
+      B.onclick=async e=>{const vv=e.target.closest('[data-vv]'),vr=e.target.closest('[data-vr]');
+        if(vv){const p=$('#vText');p.textContent=V[+vv.dataset.vv].text||'';p.classList.remove('hide')}
+        if(vr){const v=V[+vr.dataset.vr];const n=await update(o=>({...o,versions:[...(o.versions||[]),{at:o.updated||o.at,by:o.editedBy||o.acctName||'',text:o.text}].slice(-20),text:v.text,words:v.text.trim().split(/\s+/).filter(Boolean).length,chars:v.text.length,editedBy:meName()}),`Restored version from ${new Date(v.at).toLocaleString('en-GB')}`,'version_restore');if(n){toast('Version restored');openDoc(n,who,'versions')}}}}
+    if(t==='activity'){const A=(x.activity||[]).slice().reverse();B.innerHTML=A.length?`<div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${A.map(a=>`<tr><td class="num" style="text-align:left">${new Date(a.at).toLocaleString('en-GB')}</td><td>${esc(a.by)}</td><td>${esc(a.what)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No recorded activity yet. Changes from now on appear here.</p>'}
+    if(t==='share'){
+      if(S.sandboxed||!hasSubtle){B.innerHTML=`<p class="mute">Secure share links work on the hosted Lipi site (GitHub Pages or your own domain).${!hasSubtle?' Open the site over https:// to use them.':''}</p>`;return}
+      const sh=(x.shares||[]).slice().reverse();
+      B.innerHTML=`<p class="mute small" style="margin:0 0 10px">Creates a link that anyone can open <b>without a Lipi account</b>, but only with the password you set, and only until it expires. The text is encrypted inside the link itself (AES-256), so it never sits on a server. Send the password separately, e.g. by phone.</p>
+        <form class="gform" id="sf2"><div class="row2"><label>Password for the recipient<div class="pw"><input type="text" name="pw" required minlength="6" value="${genPw()}"><button type="button" id="sgen">New</button></div></label><label>Link expires after<select name="days"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label></div>
+        <div class="err" id="sErr" role="alert"></div><div class="tools"><button class="btn pri" type="submit">Create secure link</button></div></form><div id="sOut"></div>
+        ${sh.length?`<h3 style="margin:18px 0 8px;font-size:16px">Links created</h3><div class="scroll"><table><thead><tr><th>Created</th><th>By</th><th>Expires</th></tr></thead><tbody>${sh.map(s=>`<tr><td>${new Date(s.at).toLocaleString('en-GB')}</td><td>${esc(s.by)}</td><td>${s.exp<Date.now()?'<span class="role ro">Expired</span>':new Date(s.exp).toLocaleString('en-GB')}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+      $('#sgen').onclick=()=>{$('#sf2').pw.value=genPw()};
+      $('#sf2').onsubmit=async e=>{e.preventDefault();const f=e.target,pw=f.pw.value.trim();if(pw.length<6)return $('#sErr').textContent='Use at least 6 characters.';
+        const b=f.querySelector('[type=submit]');busyBtn(b,true,'Encrypting…');
+        try{const days=+f.days.value,exp=Date.now()+days*864e5,link=await makeShareLink({n:x.name,t:x.text,by:meName(),at:Date.now(),exp,ty:x.type||'',rf:x.ref||''},pw);
+          const n=await update(o=>({...o,shares:[...(o.shares||[]),{at:Date.now(),by:meName(),exp}].slice(-50)}),`Share link created (expires in ${days} day${days>1?'s':''})`,'share');
+          $('#sOut').innerHTML=`<div class="cred" style="margin-top:12px" id="sLink"></div><div class="tools" style="margin-top:8px"><button class="btn sm pri" id="sCopy">Copy link</button><button class="btn sm" id="sCopyAll">Copy link + password</button></div>${link.length>60000?'<p class="fine">This is a long document, so the link is long. Some chat apps cut long links — email works best.</p>':''}`;
+          $('#sLink').textContent=link;$('#sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copied')}catch(x){toast('Select the link and press Ctrl+C')}};
+          $('#sCopyAll').onclick=async()=>{try{await navigator.clipboard.writeText(`${link}\n\nPassword: ${pw}\nThe link expires on ${new Date(exp).toLocaleString('en-GB')}.`);toast('Copied')}catch(x){toast('Select the link and press Ctrl+C')}}}
+        catch(x){$('#sErr').textContent='Could not create the link.'}busyBtn(b,false,'Create secure link')}}
+  }
+}
+async function editDoc(d){
+  if(d.lockedBy&&d.lockedBy!==meEmail()){toast('Checked out by '+(d.lockedByName||d.lockedBy));return}
+  if(!d.lockedBy){try{d=await docSave(act({...d,lockedBy:meEmail(),lockedByName:meName(),lockedAt:Date.now()},'Checked out for editing'));audit('checkout',d.name)}catch(x){}}
+  const c=document.createElement('canvas'),im=new Image();let full=false;
+  const go=()=>{c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const adj=full?{...defAdj(),...(d.adj||{}),enh:true}:{...defAdj(),enh:false};
+    const it={id:uidGen(),name:d.name,orig:c,thumb:d.thumb,adj,status:'done',prog:100,label:full?'Checked out · full resolution':'Checked out · preview only (older scan)',text:d.text,conf:d.conf,words:[],engine:d.engine,usedEngine:d.engine,lang:d.lang,psm:'3',saved:true,docId:d.id,imgId:d.img,limgSaved:!!d.limg,savedAt:d.at};
+    it.proc=processImg(c,adj);S.items.push(it);closeModal();location.hash='scan';renderQueue();select(it.id);toast('Checked out — press Save to check it back in')};
+  const okId=typeof d.img==='string'&&/^[\w-]+$/.test(d.img);
+  im.onload=go;im.onerror=()=>{if(full){full=false;im.src=d.thumb}else toast('Could not open this document')};
+  if(d.local&&d.limg){const b=await ldImgGet(d.id);if(b){full=true;im.src=URL.createObjectURL(b);return}}
+  if(okId){full=true;im.src='/_blob/'+d.img;return}im.src=d.thumb||'';
 }
 async function delDoc(d,who){
   if(d.local){localDocs=localDocs.filter(x=>x.id!==d.id);await ldDel(d.id)}
-  else if(S.db){const uid=who==='mine'?S.uid:d.uid;try{await S.db.doc(`scans/${uid}/items/${d.id}`).delete()}catch(e){toast('Could not delete — you may not have permission');return}if(d.img&&S.assets)S.assets.delete(d.img).catch(()=>{})}
+  else if(S.db){const uid=d.uid||S.uid;try{await S.db.doc(`scans/${uid}/items/${d.id}`).delete()}catch(e){toast('Could not delete — you may not have permission');return}S.docs=S.docs.filter(x=>x.id!==d.id);if(d.img&&S.assets)S.assets.delete(d.img).catch(()=>{})}
   if(S.adminData){S.adminData.docs=S.adminData.docs.filter(x=>!(x.id===d.id&&x.uid===d.uid));renderAdmin()}
-  closeModal();toast('Deleted');renderHistory();
+  audit('delete',d.name);closeModal();toast('Deleted');renderHistory();
 }
+
+/* ---------- secure share links (AES-GCM inside the link; nothing stored on a server) ---------- */
+const b64u=u=>b64e(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),b64ud=t=>b64d(t.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((t.length+3)%4));
+async function shareKey(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function zip(u8,dir){if(!('CompressionStream' in window))return null;const s=new Blob([u8]).stream().pipeThrough(dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function makeShareLink(obj,pw){
+  let data=enc.encode(JSON.stringify(obj)),z=0;const c=await zip(data,true);if(c){data=c;z=1}
+  const salt=rnd(16),iv=rnd(12),key=await shareKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));
+  const out=new Uint8Array(2+16+12+ct.length);out[0]=1;out[1]=z;out.set(salt,2);out.set(iv,18);out.set(ct,30);
+  return location.origin+location.pathname+'#share-'+b64u(out);
+}
+async function openShareLink(code,pw){
+  const u=b64ud(code);if(u[0]!==1)throw new Error('This link is not valid.');
+  const key=await shareKey(pw,u.slice(2,18));let pt;try{pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(18,30)},key,u.slice(30)))}catch(e){throw new Error('Wrong password.')}
+  if(u[1]===1)pt=await zip(pt,false);return JSON.parse(new TextDecoder().decode(pt));
+}
+function renderShareView(code){
+  showGate();
+  g().innerHTML=`<h2 id="gTitle">A document was shared with you</h2><p class="mute" style="margin:0">Enter the password the sender gave you. You do not need a Lipi account.</p>
+    <form class="gform" id="shf" novalidate>${pwField('pw','Password','off')}<div class="err" id="gErr" role="alert"></div><button class="btn pri" type="submit">Open document</button></form><p class="fine">Shared securely with Lipi OCR by Mindnetik. The document is encrypted inside this link.</p>`;
+  const f=$('#shf');wireForm(f);f.pw.focus();let tries=0;
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');busyBtn(b,true,'Opening…');
+    try{if(!hasSubtle)throw new Error('Open this link over https:// in an up-to-date browser.');const o=await openShareLink(code,f.pw.value.trim());
+      if(o.exp<Date.now()){g().innerHTML=`<h2>This link has expired</h2><p class="mute">It expired on ${esc(new Date(o.exp).toLocaleString('en-GB'))}. Ask ${esc(o.by||'the sender')} to share the document again.</p>`;return}
+      $('#gate').classList.add('wideg');
+      g().innerHTML=`<div><h2 id="gTitle" style="font-size:22px"></h2><p class="mute small" style="margin:6px 0 0" id="shMeta"></p></div><pre id="shText" style="white-space:pre-wrap;font:16px/1.7 'Hind Siliguri',sans-serif;background:var(--bg);padding:14px;border-radius:10px;max-height:55vh;overflow:auto;margin:0"></pre><div class="tools"><button class="btn sm pri" id="shCopy">Copy text</button><button class="btn sm" id="shDl">Download .txt</button></div><p class="fine">Available until ${esc(new Date(o.exp).toLocaleString('en-GB'))}.</p>`;
+      $('#gTitle').textContent=o.n;$('#shMeta').textContent=`Shared by ${o.by||'a Lipi user'} on ${new Date(o.at).toLocaleString('en-GB')}${o.ty?' · '+o.ty:''}${o.rf?' · Ref '+o.rf:''}`;$('#shText').textContent=o.t;
+      $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(o.t);toast('Copied')}catch(x){toast('Select the text and press Ctrl+C')}};$('#shDl').onclick=()=>download(safeName(o.n)+'.txt',o.t,'text/plain;charset=utf-8');}
+    catch(x){tries++;$('#gErr').textContent=x.message+(tries>=3?' Check the password with the sender.':'');busyBtn(b,false,'Open document');if(tries>=5){await sleep(3000)}}};
+}
+
+/* ---------- audit trail (admin) ---------- */
+function renderAudit(){
+  const q=normQ($('#auq').value),ev=$('#auE').value,L=auditAll().slice().reverse().filter(a=>(!ev||a.event===ev)&&(!q||normQ(a.user+' '+a.name+' '+a.detail+' '+(EVT[a.event]||a.event)).includes(q)));
+  $('#auSub').textContent=`${fmt(auditAll().length)} events recorded on this computer · showing ${fmt(Math.min(L.length,500))}`;
+  $('#auT').innerHTML=L.length?`<thead><tr><th>When</th><th>User</th><th>Event</th><th>Detail</th></tr></thead><tbody>${L.slice(0,500).map(a=>`<tr><td style="white-space:nowrap">${new Date(a.at).toLocaleString('en-GB')}</td><td>${esc(a.name||a.user)}<div class="mute small">${esc(a.user)}</div></td><td><span class="role ${a.event==='signin_failed'||a.event==='delete'||a.event==='user_suspend'?'ro':''}">${esc(EVT[a.event]||a.event)}</span></td><td>${esc(a.detail)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="mute">No events match.</td></tr></tbody>';
+}
+$('#auE').innerHTML='<option value="">All events</option>'+Object.entries(EVT).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+$('#auq').oninput=renderAudit;$('#auE').onchange=renderAudit;
+$('#auCsv').onclick=()=>{const L=auditAll();const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;audit('export','Audit trail (.csv)');
+  download(`Lipi audit trail ${new Date().toISOString().slice(0,10)}.csv`,'\ufeff'+['Time,User,Name,Event,Detail',...L.map(a=>[new Date(a.at).toISOString(),a.user,a.name,EVT[a.event]||a.event,a.detail].map(q).join(','))].join('\r\n'),'text/csv;charset=utf-8')};
 
 /* ---------- admin ---------- */
 async function loadAdmin(){
@@ -864,7 +1072,7 @@ function fillCfg(){const f=$('#cfgForm');f.engine.value=cfg.engine;f.lang.value=
 $('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target;const n={engine:f.engine.value,lang:f.lang.value,thr:Math.min(99,Math.max(10,+f.thr.value||70)),maxFiles:Math.min(200,Math.max(1,+f.maxFiles.value||30)),allowClaude:f.allowClaude.checked,fixes:f.fixes.value.slice(0,20000),banner:f.banner.value.slice(0,300),idle:Math.min(1440,Math.max(0,Math.round(+f.idle.value||0)))};
   $('#cfgState').textContent='Saving…';
   if(!S.db){$('#cfgState').textContent='Shared storage is not available in this view.';return}
-  try{await saveCfg(n);$('#cfgState').textContent='Saved for everyone';toast('Settings saved')}catch(err){$('#cfgState').textContent='Could not save — only Editors can change settings.'}};
+  try{await saveCfg(n);audit('settings','App settings saved');$('#cfgState').textContent='Saved for everyone';toast('Settings saved')}catch(err){$('#cfgState').textContent='Could not save — only Editors can change settings.'}};
 function applyCfg(c,keepUser){cfg={...DEF,...c};if(S.adminData&&location.hash==='#admin-users')renderAdmin();const b=$('#banner');b.textContent=cfg.banner||'';b.classList.toggle('hide',!cfg.banner);if(!keepUser&&!localStorage.getItem('lipi.prefs')){S.engine=cfg.engine;S.lang=cfg.lang}syncSeg()}
 
 /* ---------- accounts: sign in / sign out ----------
@@ -958,14 +1166,15 @@ async function doLogin(email,pw,remember){
     if(email===BUILTIN.username){const now=Date.now();let lk={};try{lk=JSON.parse(localStorage.getItem('lipi.blk2')||'{}')}catch(e){}
       if((lk.until||0)>now)return fail(`Too many wrong attempts. Try again in ${Math.ceil((lk.until-now)/60000)} min.`);
       const h=await pwHash(pw,BUILTIN.salt,BUILTIN.iter);
-      if(h.hash!==BUILTIN.hash){const f=(lk.f||0)+1,lock=f>=LOCK_AFTER;try{localStorage.setItem('lipi.blk2',JSON.stringify(lock?{f:0,until:now+LOCK_MIN*60000}:{f}))}catch(e){}await sleep(500);return fail(lock?`Too many wrong attempts. Locked for ${LOCK_MIN} minutes.`:'Username or password is incorrect.')}
+      if(h.hash!==BUILTIN.hash){audit('signin_failed','username: mindnetik');const f=(lk.f||0)+1,lock=f>=LOCK_AFTER;try{localStorage.setItem('lipi.blk2',JSON.stringify(lock?{f:0,until:now+LOCK_MIN*60000}:{f}))}catch(e){}await sleep(500);return fail(lock?`Too many wrong attempts. Locked for ${LOCK_MIN} minutes.`:'Username or password is incorrect.')}
       try{localStorage.removeItem('lipi.blk2')}catch(e){}startSession(BUILTIN,remember);return}
+    
     if(!okEmail(email))return fail('Username or password is incorrect.');
     const id=await acctId(email),a=await ACC.get(id),now=Date.now();
-    if(!a){await sleep(700);return fail('Username or password is incorrect.')}
+    if(!a){audit('signin_failed',email+' (no such account)');await sleep(700);return fail('Username or password is incorrect.')}
     if(a.lockUntil>now)return fail(`Too many wrong attempts. Try again in ${Math.ceil((a.lockUntil-now)/60000)} min, or ask your admin to reset your password.`);
     const h=await pwHash(pw,a.salt,a.iter||PBKDF2_ITER);
-    if(h.hash!==a.hash){const fails=(a.fails||0)+1,lock=fails>=LOCK_AFTER;ACC.patch(id,{fails:lock?0:fails,lockUntil:lock?now+LOCK_MIN*60000:0}).catch(()=>{});await sleep(500);
+    if(h.hash!==a.hash){audit('signin_failed',email);const fails=(a.fails||0)+1,lock=fails>=LOCK_AFTER;ACC.patch(id,{fails:lock?0:fails,lockUntil:lock?now+LOCK_MIN*60000:0}).catch(()=>{});await sleep(500);
       return fail(lock?`Too many wrong attempts. This account is locked for ${LOCK_MIN} minutes.`:`Username or password is incorrect.${fails>=LOCK_AFTER-2?` ${LOCK_AFTER-fails} attempt${LOCK_AFTER-fails>1?'s':''} left before a ${LOCK_MIN}-minute lock.`:''}`)}
     if(a.disabled)return fail(MSG.disabled);
     await ACC.patch(id,{fails:0,lockUntil:0}).catch(()=>{});
@@ -990,7 +1199,7 @@ let acctUnsub=null;
 function startSession(a,remember,method='password'){
   const now=Date.now();writeSess({id:a.id,at:now,last:now,remember:!!remember,exp:now+(remember?7*864e5:12*36e5)});
   if(!a.builtin)ACC.patch(a.id,{lastLogin:now,lastMethod:method}).catch(()=>{});
-  S.acct=a;S.isAdmin=a.role==='admin';lastAct=now;hideGate();renderMe();watchAcct();
+  S.acct=a;S.isAdmin=a.role==='admin';lastAct=now;audit('signin',method==='password'?'':method);hideGate();renderMe();watchAcct();
   upsertMe({lastLogin:now,acct:a.email,acctName:a.name});
   if(!location.hash)location.hash='scan';route();toast(`Welcome, ${a.name.split(' ')[0]}`);
 }
@@ -1008,7 +1217,7 @@ function watchAcct(){
 }
 function signOut(state='signedout',wipe=false){
   if(acctUnsub){acctUnsub();acctUnsub=null}
-  writeSess(null);const email=S.acct?.email;S.acct=null;S.isAdmin=false;closeMenu();closeModal();
+  if(S.acct)audit('signout',state==='signedout'?'':state);writeSess(null);const email=S.acct?.email;S.acct=null;S.isAdmin=false;closeMenu();closeModal();
   S.items=[];S.cur=null;S.adminData=null;$('#txt').value='';$('#ws').classList.add('hide');$('#bed').classList.remove('hide');renderQueue();
   if(wipe){ldClear();try{localStorage.removeItem('lipi.prefs')}catch(e){}}
   history.replaceState(null,'',location.pathname+location.search+'#scan');route();
@@ -1053,7 +1262,7 @@ $('#addUser').onclick=()=>{let pw=genPw();
     if(!name)return err.textContent='Enter a name.';if(!okEmail(email))return err.textContent='Enter a valid email address.';const r=pwRule(p);if(r)return err.textContent=r;
     try{const id=await acctId(email);if(await ACC.get(id))return err.textContent='An account with this email already exists.';const now=Date.now();
       const a={id,email,name,role:f.role.value,...await pwHash(p),created:now,createdBy:S.acct.username||S.acct.email,pwAt:now,disabled:false,mustChange:true,fails:0,lockUntil:0,lastLogin:0};
-      await ACC.put(a);S.adminData&&(S.adminData.accounts=[...(S.adminData.accounts||[]).filter(x=>x.id!==id),pub(a)]);renderAccounts();credModal('Account created',a,p)}
+      await ACC.put(a);audit('user_add',`${name} <${email}> as ${f.role.value}`);S.adminData&&(S.adminData.accounts=[...(S.adminData.accounts||[]).filter(x=>x.id!==id),pub(a)]);renderAccounts();credModal('Account created',a,p)}
     catch(x){err.textContent='Could not create the account.'}}};
 function renderAccounts(){
   const A=S.adminData;if(!A)return;const L=[{...pub(BUILTIN),lastLogin:S.acct?.builtin?readSess()?.at:0},...(A.accounts||[])].sort((a,b)=>(b.role==='admin')-(a.role==='admin')||a.name.localeCompare(b.name));
@@ -1070,11 +1279,11 @@ $('#uT').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const A=S.adminData,a=(A.accounts||[]).find(x=>x.id===b.dataset.id);if(!a)return;const act=b.dataset.act;
   const upd=p=>{Object.assign(a,p);renderAccounts()};
   try{
-    if(act==='reset'){const pw=genPw(),now=Date.now(),h=await pwHash(pw);await ACC.patch(a.id,{...h,mustChange:true,pwAt:now,fails:0,lockUntil:0});upd({mustChange:true,pwAt:now,fails:0,lockUntil:0});credModal('Password reset',a,pw)}
-    if(act==='role'){const role=a.role==='admin'?'member':'admin';await ACC.patch(a.id,{role});upd({role});toast(`${a.name} is now ${role==='admin'?'an admin':'a member'}`)}
-    if(act==='toggle'){const disabled=!a.disabled;await ACC.patch(a.id,{disabled});upd({disabled});toast(disabled?`${a.name} is suspended and signed out`:`${a.name} can sign in again`)}
+    if(act==='reset'){const pw=genPw(),now=Date.now(),h=await pwHash(pw);await ACC.patch(a.id,{...h,mustChange:true,pwAt:now,fails:0,lockUntil:0});upd({mustChange:true,pwAt:now,fails:0,lockUntil:0});audit('user_reset',a.email);credModal('Password reset',a,pw)}
+    if(act==='role'){const role=a.role==='admin'?'member':'admin';await ACC.patch(a.id,{role});upd({role});audit('user_role',`${a.email} → ${role}`);toast(`${a.name} is now ${role==='admin'?'an admin':'a member'}`)}
+    if(act==='toggle'){const disabled=!a.disabled;await ACC.patch(a.id,{disabled});upd({disabled});audit(disabled?'user_suspend':'user_restore',a.email);toast(disabled?`${a.name} is suspended and signed out`:`${a.name} can sign in again`)}
     if(act==='del'){modal(`<h3>Delete ${esc(a.name)}'s account?</h3><p class="mute">They will be signed out and can no longer sign in. Documents they saved stay in the archive.</p><div class="tools"><button class="btn dang" id="delY">Delete account</button><button class="btn" data-x>Cancel</button></div>`);
-      $('#delY').onclick=async()=>{try{await ACC.del(a.id);A.accounts=A.accounts.filter(x=>x.id!==a.id);closeModal();renderAccounts();toast('Account deleted')}catch(x){toast('Could not delete the account')}}}
+      $('#delY').onclick=async()=>{try{await ACC.del(a.id);audit('user_delete',a.email);A.accounts=A.accounts.filter(x=>x.id!==a.id);closeModal();renderAccounts();toast('Account deleted')}catch(x){toast('Could not delete the account')}}}
   }catch(x){toast('Could not save the change')}
 });
 
@@ -1098,6 +1307,7 @@ syncSeg();renderQueue();route();
   }
   await ldLoad();
   S.ready=true;
+  if(location.hash.startsWith('#share-')){renderShareView(location.hash.slice(7));return}
   try{
     const s=readSess();
     if(s){const a=s.id===BUILTIN.id?BUILTIN:await ACC.get(s.id);const now=Date.now();
