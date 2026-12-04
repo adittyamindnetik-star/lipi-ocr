@@ -5,6 +5,20 @@
 Bangla (বাংলা) and English text recognition for photos, scans and PDFs — a Mindnetik product.
 The whole app is one file, `index.html`.
 
+## DPSL module — employee biodata and document vault (v3.0)
+
+Built for Dhaka Property Services Ltd (DPSL), shown in the app's sidebar above Lipi OCR.
+
+- **Employee directory** for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging; CSV export.
+- **জীবন বৃত্তান্ত (biodata) form** with every field of DPSL's paper form: personal details, permanent address, identity and physical details, education, experience, spouse, emergency contact, brothers and sisters, children, people who can identify the employee, declaration with on-screen signature, and recommender. Photo upload, autosave, checks on NID and mobile numbers, completion %.
+- **Exact form as PDF**: the filled form is drawn in the same A4 two-page layout as the paper form. *Download PDF* (direct download when online) or *Print* (Save as PDF). Approving a form also saves its PDF into the employee's documents.
+- **Workflow**: HR creates and edits any form; employees log in and fill their own; *Submit to HR* → *Approve* or *Return for changes* with a note.
+- **Documents per employee**: upload any number of files at any time (photos, scans, PDFs, Office files, up to 25 MB each), by category (NID copy, certificates, police verification, medical, contracts…), grouped by upload date, view, download, delete; *Read text* sends an image to Lipi OCR. A **Document vault** searches every employee's files.
+- **Roles**: Admin (everything), HR (DPSL + scanning), Lipi staff (scanning only), Employee (own biodata and documents only). Employee logins are created from each employee's page.
+- **Demo data**: *Load demo data* creates 4,000 clearly marked sample employees for presentations; *Clear demo data* removes them.
+
+**Storage.** For the demo everything is kept in the browser (IndexedDB). All DPSL reads and writes go through one object, `DP`, in `index.html` — to deploy on DPSL's server, replace its methods with calls to the server's API.
+
 ## Features
 
 - **Sign-in required.** No public sign-up. A built-in administrator account plus staff accounts that admins create.
