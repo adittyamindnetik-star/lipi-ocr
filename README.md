@@ -1,107 +1,53 @@
-<p align="center"><img src="assets/mindnetik-logo.png" alt="Mindnetik" width="220"></p>
+<p align="center"><img src="assets/dpsl-logo.png" alt="DPSL" width="96"></p>
 
-# Lipi OCR
+# DPSL — Employee & Document Management
 
-Bangla (বাংলা) and English text recognition for photos, scans and PDFs — a Mindnetik product.
-The whole app is one file, `index.html`.
+Employee biodata (জীবন বৃত্তান্ত) and document management for **Dhaka Property Services Limited** (ঢাকা প্রপার্টি সার্ভিসেস লিঃ).
+The whole application is one file, `index.html`.
 
-## DPSL module — employee biodata and document vault (v3.0)
+## What it does
 
-Built for Dhaka Property Services Ltd (DPSL), shown in the app's sidebar above Lipi OCR.
+**Employee management**
+- Directory built for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging; CSV export.
+- Biodata form with every field of DPSL's paper form — personal details, permanent address, identity and physical details, education, experience, spouse, emergency contact, brothers and sisters, children, people who can identify the employee, declaration with on-screen signature, and recommender. Photo upload, autosave, NID and mobile checks, completion %.
+- The filled form in the exact two-page A4 layout of the paper form: *Download PDF* or *Print*. Approving a form saves its PDF to the employee's documents.
+- Workflow: HR creates and edits any form; employees sign in and fill their own; *Submit to HR* → *Approve* or *Return for changes*.
 
-- **Employee directory** for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging; CSV export.
-- **জীবন বৃত্তান্ত (biodata) form** with every field of DPSL's paper form: personal details, permanent address, identity and physical details, education, experience, spouse, emergency contact, brothers and sisters, children, people who can identify the employee, declaration with on-screen signature, and recommender. Photo upload, autosave, checks on NID and mobile numbers, completion %.
-- **Exact form as PDF**: the filled form is drawn in the same A4 two-page layout as the paper form. *Download PDF* (direct download when online) or *Print* (Save as PDF). Approving a form also saves its PDF into the employee's documents.
-- **Workflow**: HR creates and edits any form; employees log in and fill their own; *Submit to HR* → *Approve* or *Return for changes* with a note.
-- **Documents per employee**: upload any number of files at any time (photos, scans, PDFs, Office files, up to 25 MB each), by category (NID copy, certificates, police verification, medical, contracts…), grouped by upload date, view, download, delete; *Read text* sends an image to Lipi OCR. A **Document vault** searches every employee's files.
-- **Roles**: Admin (everything), HR (DPSL + scanning), Lipi staff (scanning only), Employee (own biodata and documents only). Employee logins are created from each employee's page.
-- **Demo data**: *Load demo data* creates 4,000 clearly marked sample employees for presentations; *Clear demo data* removes them.
+**Documents**
+- Per-employee documents: any number of uploads at any time (photos, scans, PDFs, Office files, up to 25 MB each), by category, grouped by upload date; view, download, delete, extract text.
+- *Employee documents* searches every employee's files.
+- *Digitized documents*: folders, document types, tags, reference numbers, full-text search with highlights, notes, check-out / check-in, version history with restore, activity log, password-protected expiring share links (AES-256-GCM inside the link), backup and restore.
 
-**Storage.** For the demo everything is kept in the browser (IndexedDB). All DPSL reads and writes go through one object, `DP`, in `index.html` — to deploy on DPSL's server, replace its methods with calls to the server's API.
+**Capture & digitize**
+- Photos, scans and PDFs in Bangla and English; automatic straightening, crop, clean-up; text extraction with confidence per word; PDFs with built-in text are read directly.
 
-## Features
-
-- **Sign-in required.** No public sign-up. A built-in administrator account plus staff accounts that admins create.
-- **Scan workspace.** Drag and drop, file picker, phone camera, paste (Ctrl+V), multi-page PDFs, batch queue.
-- **Image clean-up.** Automatic straightening, fine-angle slider, crop, rotate, contrast, brightness, black-and-white, sharpen, invert.
-- **Two engines.**
-  - *Standard* — Tesseract running in the browser (needs the language files in `models/`).
-  - *Precision AI* — available when the app runs as a claude.ai artifact.
-  - *Smart* — Standard first; pages below a confidence threshold are re-read by Precision AI.
-- **Review tools.** Word boxes coloured by confidence, click a word to jump to it, text tools (Bangla ↔ English digits, join lines, tidy spaces, Unicode fix).
-- **PDFs.** Every page is imported. If a PDF already contains text (e.g. exported from Word), that text is used directly — exact and instant; press *Re-read this page* to OCR the image instead.
-- **Export.** Copy, `.txt`, `.md`, `.json` per page, or **Export** the whole batch as one `.txt`.
-- **My documents.** Saved scans with full-resolution page images, search, reopen and re-read. **Back up** downloads everything (with images) as one `.json`; **Restore** loads it on another computer.
-- **Document management** (v2.0):
-  - **Folders, document types, tags and reference numbers** on every document; folder rail with counts, rename and remove.
-  - **Full-text search** across text, names, tags, notes, folder and reference number, with highlighted snippets; card and list views; sort by date, name or confidence.
-  - **Notes** (annotations) that sit beside a document and never change its text.
-  - **Check-out / check-in**: a checked-out document can only be saved by the person who checked it out (admins can force check-in).
-  - **Version history**: every save that changes the text keeps the previous version (last 20) — view and restore.
-  - **Activity log** per document, and an admin **Audit trail** (sign-ins, failed sign-ins, views, edits, deletions, exports, sharing, user and settings changes) with CSV download.
-  - **Access control**: members see only their own documents; admins see everyone's.
-  - **Secure share links**: password-protected, expiring links that open without a Lipi account. The text is encrypted with AES-256-GCM inside the link itself (nothing is stored on a server).
-- **Admin panel.** Overview dashboard, all documents, users and access (add, reset password, change role, suspend, delete), app settings (default engine and language, Smart threshold, batch limit, auto-sign-out, auto-corrections, notice banner, language-file installer, engine health check).
+**Administration**
+- Analytics, all digitized documents, users and access (Admin, HR, Records staff, Employee), settings, and an audit trail with CSV export.
 
 ## Sign-in
 
-| Account | Username | Notes |
-|---|---|---|
-| Built-in admin | `mindnetik` | Password is set in `index.html` as a salted PBKDF2-SHA256 hash (`BUILTIN` constant). It cannot be changed from inside the app. |
-| Staff | their email | Created by an admin with a temporary password; they set their own on first sign-in. |
+- Built-in administrator: username `mindnetik` (the password is stored in `index.html` only as a salted PBKDF2-SHA256 hash, in the `BUILTIN` constant). To change it, generate a new salt and hash:
 
-Security behaviour: 5 wrong attempts lock sign-in for 10 minutes; "Keep me signed in" lasts 7 days, otherwise the session ends with the tab (max 12 h); automatic sign-out after inactivity (default 30 min, set in App settings); suspending, deleting or resetting a user signs them out.
+  ```bash
+  python3 -c "import hashlib,os,base64;p=input('New password: ').encode();s=os.urandom(16);print('salt:',base64.b64encode(s).decode());print('hash:',base64.b64encode(hashlib.pbkdf2_hmac('sha256',p,s,210000,32)).decode())"
+  ```
+- Staff and employee accounts are created by administrators; there is no public sign-up. Five wrong attempts lock sign-in for 10 minutes; automatic sign-out after inactivity is set in Settings.
 
-### Changing the built-in password
+## Hosting
 
-Generate a new salt and hash and replace `salt` and `hash` in the `BUILTIN` constant:
+**GitHub Pages:** Settings → Pages → *Deploy from a branch* → `main`, `/ (root)`. After each push, hard-refresh (Ctrl+Shift+R / Cmd+Shift+R); the sign-in page shows the version.
 
-```bash
-python3 -c "import hashlib,os,base64;p=input('New password: ').encode();s=os.urandom(16);print('salt:',base64.b64encode(s).decode());print('hash:',base64.b64encode(hashlib.pbkdf2_hmac('sha256',p,s,210000,32)).decode())"
-```
+**Storage.** On a static host there is no server, so data is kept in each browser (IndexedDB / localStorage) — use *Back up* / *Restore* to move it between computers. All employee reads and writes go through one object, `DP`, in `index.html`: to deploy on DPSL's own server, replace its methods with calls to the server's API.
 
-## Language files (Standard engine)
-
-Bangla and English are included in `models/`:
-
-- `ben.traineddata`, `eng.traineddata` — used when the site is hosted (GitHub Pages or any web server).
-- `ben.b64.txt`, `eng.b64.txt` — the same files in base64, used when the app runs as a claude.ai artifact.
-
-To swap in a different model (e.g. the larger [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) Bangla), replace `models/ben.traineddata` and regenerate the base64 copy:
-
-```bash
-base64 -w 0 models/ben.traineddata > models/ben.b64.txt
-```
-
-The engine program itself (tesseract.js 5.1.1) and the PDF reader (pdf.js 3.11.174) load from public CDNs (cdn.jsdelivr.net, cdnjs.cloudflare.com), so computers need internet access the first time.
-
-## Running it
-
-### GitHub Pages (how Mindnetik uses it)
-
-Repository → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, folder `/ (root)` → Save.
-The app is then at `https://<user>.github.io/lipi-ocr/`. Every push to `main` redeploys in a minute or two; hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) to get the new version — the sign-in screen shows the version number.
-
-On a static host there is no server, so:
-
-- documents, settings and staff accounts are stored **in each browser** (IndexedDB / localStorage) — they do not sync between computers;
-- use **Back up** / **Restore** in *My documents* to move documents (and, for admins, staff accounts) to another computer;
-- Precision AI and Smart are hidden (they only exist inside claude.ai);
-- the built-in `mindnetik` admin works on every computer.
-
-### claude.ai artifact
-
-Accounts, documents and settings are stored in the artifact's shared database and images in its asset store, so they are shared by everyone the artifact is shared with. Precision AI and Smart are available.
-
-> **Important:** sign-in checks run in the browser. For real client data on your own hosting, move accounts, password checks and document storage to a server.
+> Sign-in checks run in the browser. For production use with real employee data, move accounts, password checks and storage to DPSL's server.
 
 ## Files
 
 ```
-index.html               the app
-models/*.traineddata     Bangla and English language files (hosted sites)
-models/*.b64.txt         the same files in base64 (claude.ai artifact)
-assets/mindnetik-logo.*  brand logo
+index.html              the application
+models/*.traineddata    Bangla and English language files (hosted sites)
+models/*.b64.txt        the same files in base64
+assets/dpsl-logo.png    DPSL logo
 ```
 
-© Mindnetik
+Language files: Tesseract `tessdata_fast` (Apache License 2.0). Text engine: tesseract.js (Apache License 2.0). PDF reading: pdf.js (Apache License 2.0).
