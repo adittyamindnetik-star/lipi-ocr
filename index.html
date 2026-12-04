@@ -67,9 +67,9 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
     <div class="brand"><svg class="mk" aria-hidden="true"><use href="#mnkMark"/></svg><div><b>Lipi OCR</b><span>বাংলা ও English · by <svg class="wm" role="img" aria-label="Mindnetik"><use href="#mnkWord"/></svg></span></div></div>
     <h1>Turn Bangla and English papers into <em>text you can edit.</em></h1>
     <p>Photos, scans and PDFs — cleaned, straightened and read in your browser. Your team's documents stay in one place.</p>
-    <ul><li>Mixed বাংলা + English on one page</li><li>Precision AI for difficult and handwritten pages</li><li>Admin dashboard, user control, full history</li></ul>
+    <ul><li>Mixed বাংলা + English on one page</li><li data-ai>Precision AI for difficult and handwritten pages</li><li>Admin dashboard, user control, full history</li></ul>
     <svg class="sun" aria-hidden="true"><use href="#mnkMark"/></svg>
-    <div class="gfoot">A Mindnetik product · Lipi v1.5</div>
+    <div class="gfoot">A Mindnetik product · Lipi v1.6</div>
   </div>
   <div class="gr"><div class="card gcard" id="gcard"><div class="spin" aria-label="Loading"></div><p class="mute" style="margin:0">Loading…</p></div></div>
 </div>
@@ -348,15 +348,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
         <div class="hdr"><div><h2>App settings</h2><p class="mute" style="margin:6px 0 0">Defaults every user starts with. Saved for everyone.</p></div></div>
         <form class="card panel form" id="cfgForm">
           <div class="row2">
-            <label>Default engine<select name="engine"><option value="tess">Standard (on device)</option><option value="auto">Smart (Standard first, Precision AI if unsure)</option><option value="claude">Precision AI</option></select></label>
+            <label>Default engine<select name="engine"><option value="tess">Standard (on device)</option><option data-ai value="auto">Smart (Standard first, Precision AI if unsure)</option><option data-ai value="claude">Precision AI</option></select></label>
             <label>Default language<select name="lang"><option value="ben+eng">বাংলা + English</option><option value="ben">বাংলা</option><option value="eng">English</option></select></label>
           </div>
           <div class="row2">
-            <label>Smart mode threshold (%)<input type="number" name="thr" min="10" max="99"><span class="hint">Pages below this confidence are re-read by Precision AI.</span></label>
+            <label data-ai>Smart mode threshold (%)<input type="number" name="thr" min="10" max="99"><span class="hint">Pages below this confidence are re-read by Precision AI.</span></label>
             <label>Max files per batch<input type="number" name="maxFiles" min="1" max="200"></label>
           </div>
           <label>Sign out after inactivity (minutes)<input type="number" name="idle" min="0" max="1440"><span class="hint">0 keeps people signed in until they sign out themselves. Shared office computers: 15–30.</span></label>
-          <label><span><input type="checkbox" name="allowClaude"> Allow Precision AI</span><span class="hint">Turn off to keep every page on the device.</span></label>
+          <label data-ai><span><input type="checkbox" name="allowClaude"> Allow Precision AI</span><span class="hint">Turn off to keep every page on the device.</span></label>
           <label>Auto-corrections<textarea name="fixes" rows="5" placeholder="one per line:  wrong => right"></textarea><span class="hint">Applied after every scan — fix errors the engine keeps making, e.g. <code>ব্যাংক => ব্যাংক</code>, organisation names, office terms.</span></label>
           <label>Notice banner<input type="text" name="banner" placeholder="Shown at the top for all users (leave empty for none)"></label>
           <div class="tools"><button class="btn pri" type="submit">Save settings</button><span class="mute small" id="cfgState"></span></div>
@@ -397,8 +397,9 @@ const BN=/[ঀ-৿]/g,LAT=/[A-Za-z]/g;
 /* ---------- state ---------- */
 const DEF={models:{},engine:'tess',lang:'ben+eng',thr:70,maxFiles:30,allowClaude:true,fixes:'',banner:'',idle:30,blocked:[]};
 let cfg={...DEF};
-const S={acct:null,claudeAdmin:false,sandboxed:false,tessBroken:false,adPage:50,me:null,ready:false,cropMode:false,assets:null,engine:'tess',lang:'ben+eng',psm:'3',items:[],cur:null,busy:false,docs:[],uid:null,isAdmin:false,canWrite:null,db:null,user:null,sample:null,downloads:null,adminData:null,showOrig:false,showBoxes:true,undo:[]};
+const S={acct:null,claudeAdmin:false,sandboxed:!!window.claude,tessBroken:false,adPage:50,me:null,ready:false,cropMode:false,assets:null,engine:'tess',lang:'ben+eng',psm:'3',items:[],cur:null,busy:false,docs:[],uid:null,isAdmin:false,canWrite:null,db:null,user:null,sample:null,downloads:null,adminData:null,showOrig:false,showBoxes:true,undo:[]};
 try{const p=JSON.parse(localStorage.getItem('lipi.prefs')||'{}');Object.assign(S,{engine:p.engine||S.engine,lang:p.lang||S.lang,psm:p.psm||S.psm});if(p.enh===false)$('#chkEnh').checked=false;if(p.save===false)$('#chkSave').checked=false}catch(e){}
+const aiOn=()=>S.sandboxed&&cfg.allowClaude;
 const savePrefs=()=>{try{localStorage.setItem('lipi.prefs',JSON.stringify({engine:S.engine,lang:S.lang,psm:S.psm,enh:$('#chkEnh').checked,save:$('#chkSave').checked}))}catch(e){}};
 
 /* ---------- routing ---------- */
@@ -424,8 +425,9 @@ function syncSeg(){
   $$('#segEngine button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.engine)));
   $$('#segLang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.lang)));
   $('#selPsm').value=S.psm;
-  const noC=!cfg.allowClaude;
-  $$('#segEngine button').forEach(b=>{if(b.dataset.v!=='tess')b.disabled=noC});
+  const noC=!aiOn();
+  $$('#segEngine button').forEach(b=>{if(b.dataset.v!=='tess'){b.disabled=noC;b.classList.toggle('hide',!S.sandboxed)}});
+  document.querySelectorAll('[data-ai]').forEach(x=>x.classList.toggle('hide',!S.sandboxed));
   if(noC&&S.engine!=='tess')S.engine='tess';
   $('#setSum').textContent=({tess:'Standard',auto:'Smart',claude:'Precision AI'})[S.engine]+' · '+({'ben+eng':'বাংলা+Eng','ben':'বাংলা','eng':'English'})[S.lang];
   $('#engHelp').textContent={tess:'Reads on this device. Fast and private, nothing is uploaded.',auto:`Standard first; pages under ${cfg.thr}% confidence are re-read by Precision AI.`,claude:'Highest accuracy on hard Bangla, handwriting and photos. Best for photos, handwriting and difficult pages.'}[S.engine];
@@ -484,10 +486,18 @@ async function tessWorker(lang){
   if(tw&&twKey===lang)return tw;
   if(tw){await tw.terminate().catch(()=>{});tw=null}
   setEng('Loading engine…');await loadScript(TESS);
-  const langs=[];for(const c of lang.split('+')){setEng('Loading '+(c==='ben'?'Bangla':'English')+' files…');const d=await getModel(c);langs.push(d?{code:c,data:d}:c)}
-  if(S.sandboxed&&langs.some(x=>typeof x==='string'))throw new Error('The Standard engine needs its language files installed. An admin can install them once under Admin → App settings.');
-  tw=await Promise.race([Tesseract.createWorker(langs,1,{logger:m=>onProg&&onProg(m),errorHandler:()=>{}}),new Promise((_,no)=>setTimeout(()=>no(new Error('The Standard engine took too long to load its language files.')),60000))]);
+  let missing=[];for(const c of lang.split('+')){setEng('Loading '+(c==='ben'?'Bangla':'English')+' files…');const d=await getModel(c);if(!d||!(await seedTessCache(c,d)))missing.push(c)}
+  if(S.sandboxed&&missing.length)throw new Error('The Standard engine needs its language files installed. An admin can install them once under Admin → App settings.');
+  tw=await Promise.race([Tesseract.createWorker(lang,1,{logger:m=>onProg&&onProg(m),errorHandler:()=>{}}),new Promise((_,no)=>setTimeout(()=>no(new Error('The Standard engine took too long to load its language files.')),60000))]);
   twKey=lang;setEng('Engine ready');return tw;
+}
+/* The engine keeps language files in its own browser cache (IndexedDB "keyval-store"). Putting our copy there first
+   means it never has to download them — required on claude.ai, faster everywhere. */
+async function seedTessCache(code,u8){
+  try{const db=await new Promise((ok,no)=>{const r=indexedDB.open('keyval-store');r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('keyval'))r.result.createObjectStore('keyval')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+    if(!db.objectStoreNames.contains('keyval')){db.close();return false}
+    await new Promise((ok,no)=>{const t=db.transaction('keyval','readwrite');const st=t.objectStore('keyval');st.put(u8,`./${code}.traineddata`);t.oncomplete=ok;t.onerror=()=>no(t.error)});db.close();return true}
+  catch(e){return false}
 }
 function flatWords(d){if(d.words&&d.words.length)return d.words;const out=[];(d.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(w=>out.push(w)))));return out}
 async function runTess(it,canvas){
@@ -613,9 +623,9 @@ async function runItem(it){
     let r,eng=it.engine;
     if(eng==='claude'){r=await runClaude(it,cv)}
     else{
-      if(S.tessBroken&&cfg.allowClaude){r=await runClaude(it,cv);r.note='Read with Precision AI because the Standard engine cannot start on this network.';eng='claude'}
-      else{try{r=await runTess(it,cv)}catch(e){if(!cfg.allowClaude)throw e;S.tessBroken=true;onProg=null;if(tw){tw.terminate().catch(()=>{});tw=null}setProg(it,25,'Switching to Precision AI…');r=await runClaude(it,cv);r.note='The Standard engine could not start on this network, so Precision AI read this page. Ask an admin to run the engine health check.';eng='claude'}}
-      if(eng==='auto'&&r.conf!=null&&cfg.allowClaude&&r.conf<cfg.thr){setProg(it,20,`${r.conf}% — Precision AI re-reading…`);try{const c2=await runClaude(it,cv);r={...c2,fallback:r.conf};eng='claude'}catch(e){r.note='Precision AI was unavailable, so the Standard result was kept.'}}
+      if(S.tessBroken&&aiOn()){r=await runClaude(it,cv);r.note='Read with Precision AI because the Standard engine cannot start on this network.';eng='claude'}
+      else{try{r=await runTess(it,cv)}catch(e){if(!aiOn())throw e;S.tessBroken=true;onProg=null;if(tw){tw.terminate().catch(()=>{});tw=null}setProg(it,25,'Switching to Precision AI…');r=await runClaude(it,cv);r.note='The Standard engine could not start on this network, so Precision AI read this page. Ask an admin to run the engine health check.';eng='claude'}}
+      if(eng==='auto'&&r.conf!=null&&aiOn()&&r.conf<cfg.thr){setProg(it,20,`${r.conf}% — Precision AI re-reading…`);try{const c2=await runClaude(it,cv);r={...c2,fallback:r.conf};eng='claude'}catch(e){r.note='Precision AI was unavailable, so the Standard result was kept.'}}
       else if(eng==='auto')eng='tess';
     }
     it.text=postFix(r.text);it.conf=r.conf;it.words=r.words;it.usedEngine=eng;it.fallback=r.fallback;it.note=r.note;it.ms=Math.round(performance.now()-t0);
@@ -635,10 +645,10 @@ function showItem(){
   if(!it.proc)it.proc=processImg(it.orig,it.adj);drawStage();
   $('#txt').value=it.text;stats();
   const n=$('#wsNote');n.innerHTML='';
-  if(it.status==='err'){n.innerHTML=`<div class="note"><b>This page could not be read.</b> ${esc(it.err)}${it.netFail?'<br>The Standard engine is not set up yet: an admin can install its language files once under Admin → App settings.':''}<br><button class="btn sm" id="useClaude">Read it with Precision AI</button></div>`;const b=$('#useClaude');b.disabled=!cfg.allowClaude;b.onclick=()=>{it.engine='claude';it.status='queued';renderQueue();runQueue()}}
+  if(it.status==='err'){n.innerHTML=`<div class="note"><b>This page could not be read.</b> ${esc(it.err)}${it.netFail?(S.sandboxed?'<br>The Standard engine is not set up yet: an admin can install its language files once under Admin → App settings.':'<br>The Standard engine loads its program from cdn.jsdelivr.net: check that this computer can reach it, then press Re-read this page.'):''}<br><button class="btn sm" id="useClaude">Read it with Precision AI</button></div>`;const b=$('#useClaude');b.disabled=!aiOn();b.classList.toggle('hide',!S.sandboxed);b.onclick=()=>{it.engine='claude';it.status='queued';renderQueue();runQueue()}}
   else if(it.fallback!=null)n.innerHTML=`<div class="note" style="background:var(--g2);color:var(--gink)">Standard was only ${it.fallback}% sure, so Precision AI re-read this page.</div>`;
   else if(it.note)n.innerHTML=`<div class="note">${esc(it.note)}</div>`;
-  else if(it.status==='done'&&it.conf!=null&&it.conf<60)n.innerHTML=`<div class="note">Low confidence (${it.conf}%). Try <b>Auto B&amp;W</b> or straighten the photo under Image clean-up${cfg.allowClaude?', or re-read with Precision AI':''}. Red boxes mark doubtful words.</div>`;
+  else if(it.status==='done'&&it.conf!=null&&it.conf<60)n.innerHTML=`<div class="note">Low confidence (${it.conf}%). Try <b>Auto B&amp;W</b> or straighten the photo under Image clean-up${aiOn()?', or re-read with Precision AI':''}. Red boxes mark doubtful words.</div>`;
 }
 function drawStage(){
   const it=curItem();if(!it||S.cropMode)return;const src=S.showOrig?it.orig:it.proc;const st=$('#stage');
