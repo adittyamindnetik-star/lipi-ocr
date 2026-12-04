@@ -8,30 +8,32 @@ The whole application is one file, `index.html`.
 ## What it does
 
 **Employee management**
-- Directory built for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging; CSV export.
+- Directory built for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging.
+- *Bulk upload* from CSV or Excel (.xlsx): download the template (every form field except photo and documents), fill it, upload, check the preview, import. Rows are matched by employee no. — new ones are created, existing ones updated (empty cells never erase data). *Download list* uses the same columns.
 - Biodata form with every field of DPSL's paper form — personal details, permanent address, identity and physical details, education, experience, spouse, emergency contact, brothers and sisters, children, people who can identify the employee, declaration with on-screen signature, and recommender. Photo upload, autosave, NID and mobile checks, completion %.
 - The filled form in the exact two-page A4 layout of the paper form: *Download PDF* or *Print*. Approving a form saves its PDF to the employee's documents.
-- Workflow: HR creates and edits any form; employees sign in and fill their own; *Submit to HR* → *Approve* or *Return for changes*.
+- Workflow: *Submit for review* → *Approve* or *Return for changes*.
 
 **Documents**
 - Per-employee documents: any number of uploads at any time (photos, scans, PDFs, Office files, up to 25 MB each), by category, grouped by upload date; view, download, delete, extract text.
-- *Employee documents* searches every employee's files.
+- *Employee documents*: one row per employee; click to see what is uploaded and which required documents are still missing (the list is set in Settings). Download one employee's documents as a zip, or switch on *Bulk download*, tick employees on the left (search to find them) and download one zip with a folder per employee plus a summary sheet.
 - *Digitized documents*: folders, document types, tags, reference numbers, full-text search with highlights, notes, check-out / check-in, version history with restore, activity log, password-protected expiring share links (AES-256-GCM inside the link), backup and restore.
 
 **Capture & digitize**
 - Photos, scans and PDFs in Bangla and English; automatic straightening, crop, clean-up; text extraction with confidence per word; PDFs with built-in text are read directly.
 
 **Administration**
-- Analytics, all digitized documents, users and access (Admin, HR, Records staff, Employee), settings, and an audit trail with CSV export.
+- Analytics, all digitized documents, users and roles, settings, and an audit trail with CSV export (with *Add sample activity* for demos).
+- Roles: tick what each role can see and do (view / edit / import / approve / delete employees; view / upload / download / delete documents; capture, edit, share and delete digitized documents; administration pages). Add your own roles. Employees do not sign in.
 
 ## Sign-in
 
-- Built-in administrator: username `mindnetik` (the password is stored in `index.html` only as a salted PBKDF2-SHA256 hash, in the `BUILTIN` constant). To change it, generate a new salt and hash:
+- Built-in accounts: `mindnetik` (Super Admin — sees and can do everything), `admin1` and `admin2` (Admin — upload and edit, cannot delete or manage users and settings). Their password is stored in `index.html` only as a salted PBKDF2-SHA256 hash (`PWH` constant). To change it, generate a new salt and hash:
 
   ```bash
   python3 -c "import hashlib,os,base64;p=input('New password: ').encode();s=os.urandom(16);print('salt:',base64.b64encode(s).decode());print('hash:',base64.b64encode(hashlib.pbkdf2_hmac('sha256',p,s,210000,32)).decode())"
   ```
-- Staff and employee accounts are created by administrators; there is no public sign-up. Five wrong attempts lock sign-in for 10 minutes; automatic sign-out after inactivity is set in Settings.
+- Other staff accounts are created by the Super Admin; there is no public sign-up. Five wrong attempts lock sign-in for 10 minutes; automatic sign-out after inactivity is set in Settings.
 
 ## Hosting
 
