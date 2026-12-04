@@ -45,8 +45,8 @@ The Standard engine looks for its language files in this order:
 3. files an admin installed from **Admin → App settings → Install language files** (claude.ai only),
 4. the internet (only when self-hosted).
 
-`models/eng.b64.txt` (English) is included. To build in Bangla, download
-[`ben.traineddata`](https://github.com/tesseract-ocr/tessdata_fast/raw/main/ben.traineddata) and run:
+`models/ben.b64.txt` (Bangla) and `models/eng.b64.txt` (English) are included. To replace one, for example with the larger
+[tessdata_best](https://github.com/tesseract-ocr/tessdata_best) Bangla model, run:
 
 ```bash
 base64 -w 0 ben.traineddata > models/ben.b64.txt
@@ -63,6 +63,7 @@ base64 -w 0 ben.traineddata > models/ben.b64.txt
 
 ```
 index.html               the app
+models/ben.b64.txt       Bangla language file for the Standard engine
 models/eng.b64.txt       English language file for the Standard engine
 assets/mindnetik-logo.*  brand logo
 ```
