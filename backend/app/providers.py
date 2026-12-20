@@ -12,8 +12,10 @@ class MockDocumentVerifier:
 
 class MockPADProvider:
     def assess(self, body: dict[str, Any]) -> dict[str, Any]:
-        failed = body.get("mock_result") == "fail"
-        return {"status": "fail" if failed else "passed", "score": 12 if failed else 94, "decision": "synthetic_mock_fail" if failed else "synthetic_mock_pass", "attack_species": "not_tested", "nonce_bound": bool(body.get("challenge_id") and body.get("nonce")), "provider": "synthetic mock"}
+        attack = str(body.get("mock_result", "")).casefold()
+        species = {"photo_attack": "printed_photo", "replay_attack": "screen_replay", "mask_attack": "mask"}.get(attack, "not_tested")
+        failed = attack in {"fail", "photo_attack", "replay_attack", "mask_attack"}
+        return {"status": "fail" if failed else "passed", "score": 12 if failed else 94, "decision": "synthetic_mock_fail" if failed else "synthetic_mock_pass", "attack_species": species, "nonce_bound": bool(body.get("challenge_id") and body.get("nonce")), "provider": "synthetic mock"}
 
 
 class MockFaceVerifier:

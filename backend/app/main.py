@@ -31,6 +31,7 @@ from .recognition import OpenAIResponsesRecognizer, Recognizer, image_bytes, val
 from .security import account_id, hash_password, issue_token, read_token, verify_password
 from .storage import BlobStore
 from .providers import MockDocumentVerifier, MockFaceVerifier, MockIntegrationProvider, MockPADProvider
+from .fraud import DEFAULT_FRAUD_RULES, MockFraudSignalProvider, evaluate_fraud, validate_rules
 
 logger = logging.getLogger("lipi.api")
 logger.setLevel(logging.INFO)
@@ -40,13 +41,14 @@ PERMISSIONS = [
     "docs.view", "docs.upload", "docs.download", "docs.delete", "dig.view", "dig.edit",
     "dig.all", "dig.share", "dig.delete", "adm.analytics", "adm.audit", "adm.users", "adm.settings",
     "bio.verify", "wallet.view", "wallet.manage", "kyc.create", "kyc.review", "kyc.report",
+    "fraud.check", "fraud.view", "fraud.review", "fraud.rules",
 ]
 ALL = set(PERMISSIONS)
 DEFAULT_ROLES: dict[str, dict[str, Any]] = {
     "superadmin": {"name": "Super Admin", "perms": sorted(ALL)},
     "admin": {"name": "Admin", "perms": sorted(p for p in ALL if not p.endswith(".delete") and p not in {"adm.users", "adm.settings"})},
-    "hr": {"name": "HR", "perms": ["dash.view", "emp.view", "emp.edit", "emp.import", "emp.approve", "docs.view", "docs.upload", "docs.download", "dig.view", "dig.edit", "bio.verify", "wallet.view", "kyc.create"]},
-    "member": {"name": "Records staff", "perms": ["dig.view", "dig.edit", "dig.share", "bio.verify", "wallet.view", "wallet.manage", "kyc.create"]},
+    "hr": {"name": "HR", "perms": ["dash.view", "emp.view", "emp.edit", "emp.import", "emp.approve", "docs.view", "docs.upload", "docs.download", "dig.view", "dig.edit", "bio.verify", "wallet.view", "kyc.create", "fraud.check"]},
+    "member": {"name": "Records staff", "perms": ["dig.view", "dig.edit", "dig.share", "bio.verify", "wallet.view", "wallet.manage", "kyc.create", "fraud.check"]},
     "viewer": {"name": "Viewer", "perms": ["dash.view", "emp.view", "docs.view", "docs.download", "dig.view", "wallet.view", "kyc.report"]},
 }
 
@@ -70,7 +72,7 @@ TEMPLATES = [
     {"id": "cheque", "name": "Cheque", "fields": [
         {"key": "payee", "label": "Payee", "type": "name"}, {"key": "date", "label": "Date", "type": "date"},
         {"key": "amount_figures", "label": "Amount (figures)", "type": "amount_figures"}, {"key": "amount_words", "label": "Amount (words)", "type": "amount_words"},
-        {"key": "account_no", "label": "Account number", "type": "account"}, {"key": "signature_present", "label": "Signature present", "type": "checkbox"}]},
+        {"key": "account_no", "label": "Account number", "type": "account"}, {"key": "cheque_serial", "label": "Cheque serial", "type": "text"}, {"key": "signature_present", "label": "Signature present", "type": "checkbox"}]},
     {"id": "kyc_identity_document", "name": "Identity document extraction", "fields": [
         {"key": "name_bn", "label": "Name (Bangla)", "type": "name"}, {"key": "name_en", "label": "Name (English)", "type": "name"},
         {"key": "nid", "label": "NID number", "type": "nid"}, {"key": "dob", "label": "Date of birth", "type": "date"},
@@ -94,8 +96,12 @@ kyc_sessions = Table("kyc_sessions", md, Column("id", String, primary_key=True),
 kyc_steps = Table("kyc_steps", md, Column("id", String, primary_key=True), Column("session_id", String, nullable=False), Column("step", String, nullable=False), Column("status", String, nullable=False), Column("score", String), Column("evidence_json", Text, nullable=False), Column("reviewer_id", String), Column("created_at", Integer, nullable=False))
 kyc_decisions = Table("kyc_decisions", md, Column("id", String, primary_key=True), Column("session_id", String, nullable=False), Column("maker_id", String, nullable=False), Column("checker_id", String), Column("decision", String, nullable=False), Column("reason", Text, nullable=False), Column("created_at", Integer, nullable=False))
 kyc_challenges = Table("kyc_challenges", md, Column("id", String, primary_key=True), Column("session_id", String, nullable=False), Column("nonce_hash", String, nullable=False), Column("challenge", String, nullable=False), Column("expires_at", Integer, nullable=False), Column("used_at", Integer))
+fraud_rules = Table("fraud_rules", md, Column("id", String, primary_key=True), Column("version", Integer, nullable=False), Column("rules_json", Text, nullable=False), Column("created_by", String), Column("created_at", Integer, nullable=False))
+fraud_checks = Table("fraud_checks", md, Column("id", String, primary_key=True), Column("domain", String, nullable=False), Column("score", Integer, nullable=False), Column("decision", String, nullable=False), Column("severity", String, nullable=False), Column("reasons_json", Text, nullable=False), Column("evidence_json", Text, nullable=False), Column("signals_json", Text, nullable=False), Column("model_scores_json", Text, nullable=False), Column("link_hashes_json", Text, nullable=False), Column("user_id", String, nullable=False), Column("alert_id", String), Column("rule_version", Integer, nullable=False), Column("created_at", Integer, nullable=False))
+fraud_alerts = Table("fraud_alerts", md, Column("id", String, primary_key=True), Column("check_id", String, nullable=False, unique=True), Column("domain", String, nullable=False), Column("alert_type", String, nullable=False), Column("severity", String, nullable=False), Column("score", Integer, nullable=False), Column("decision", String, nullable=False), Column("status", String, nullable=False), Column("reasons_json", Text, nullable=False), Column("evidence_json", Text, nullable=False), Column("link_hashes_json", Text, nullable=False), Column("created_by", String, nullable=False), Column("assigned_to", String), Column("disposition", String), Column("feedback_label", String), Column("disposition_by", String), Column("created_at", Integer, nullable=False), Column("updated_at", Integer, nullable=False), Column("sla_due", Integer, nullable=False))
+fraud_events = Table("fraud_events", md, Column("id", String, primary_key=True), Column("alert_id", String, nullable=False), Column("actor_id", String), Column("event", String, nullable=False), Column("detail_json", Text, nullable=False), Column("at", Integer, nullable=False))
 
-DEFAULT_CONFIG = {"engine": "tess", "lang": "ben+eng", "thr": 70, "maxFiles": 30, "allowAI": True, "reqDocs": ["NID copy", "Photo", "Educational certificate", "Police verification"], "roles": DEFAULT_ROLES, "idle": 30, "banner": "", "kyc": {"session_minutes": 30, "raw_image_retention_days": 90, "min_age": 18, "tier_limits": {"simplified": {"attempts": 3, "transaction_ceiling": None}, "regular": {"attempts": 5, "transaction_ceiling": None}}, "face_match_threshold": 80, "face_manual_margin": 8, "pad_threshold": 70, "quality_min_score": 60}}
+DEFAULT_CONFIG = {"engine": "tess", "lang": "ben+eng", "thr": 70, "maxFiles": 30, "allowAI": True, "reqDocs": ["NID copy", "Photo", "Educational certificate", "Police verification"], "roles": DEFAULT_ROLES, "idle": 30, "banner": "", "fraud": {"bulk_access_threshold": 10}, "kyc": {"session_minutes": 30, "raw_image_retention_days": 90, "min_age": 18, "tier_limits": {"simplified": {"attempts": 3, "transaction_ceiling": None}, "regular": {"attempts": 5, "transaction_ceiling": None}}, "face_match_threshold": 80, "face_manual_margin": 8, "pad_threshold": 70, "quality_min_score": 60}}
 
 
 class LoginIn(BaseModel):
@@ -143,6 +149,19 @@ class KycStartIn(BaseModel):
     consent: bool
     declared_address: str | None = Field(default=None, max_length=500)
     device: dict[str, Any] = Field(default_factory=dict)
+
+
+class FraudCheckIn(BaseModel):
+    domain: str = Field(min_length=3, max_length=40)
+    signals: dict[str, bool | int | float] = Field(default_factory=dict)
+    evidence_refs: list[str] = Field(default_factory=list, max_length=100)
+    link_values: dict[str, str] = Field(default_factory=dict)
+    model_scores: dict[str, float] = Field(default_factory=dict)
+    case_type: str | None = Field(default=None, max_length=80)
+
+
+class FraudRulesIn(BaseModel):
+    rules: dict[str, Any]
 
 
 def _json(value: Any) -> str:
@@ -227,6 +246,67 @@ def _open_json(value: str, purpose: bytes) -> Any:
     return json.loads(_decrypt_data(base64.b64decode(value), purpose))
 
 
+def _active_fraud_rules(conn: Connection) -> tuple[int, dict[str, Any]]:
+    row = conn.execute(text("SELECT version,rules_json FROM fraud_rules ORDER BY version DESC LIMIT 1")).first()
+    if not row:
+        return 1, DEFAULT_FRAUD_RULES
+    return int(row._mapping["version"]), _loads(row._mapping["rules_json"], DEFAULT_FRAUD_RULES)
+
+
+def _fraud_link_hashes(link_values: dict[str, str]) -> dict[str, str]:
+    encoded = os.getenv("DATA_ENCRYPTION_KEY", "")
+    key = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+    if len(key) != 32:
+        raise RuntimeError("DATA_ENCRYPTION_KEY must decode to 32 bytes")
+    return {str(kind)[:40]: hmac.new(key, str(value).strip().casefold().encode(), hashlib.sha256).hexdigest()
+            for kind, value in link_values.items() if str(value).strip()}
+
+
+def _record_fraud_check(conn: Connection, user: dict[str, Any], domain: str, signals: dict[str, Any],
+                        evidence_refs: list[str], model_scores: dict[str, float] | None = None,
+                        link_values: dict[str, str] | None = None, case_type: str | None = None) -> dict[str, Any]:
+    version, rules = _active_fraud_rules(conn)
+    unknown = set(signals) - set(rules.get("signals", {}))
+    if unknown:
+        raise ValueError("Unknown fraud signals: " + ", ".join(sorted(unknown)))
+    hashes = _fraud_link_hashes(link_values or {})
+    if hashes:
+        counts = {key: 0 for key in hashes}
+        matching_cheque = False
+        for prior in conn.execute(text("SELECT domain,link_hashes_json FROM fraud_checks WHERE created_at>=:since ORDER BY created_at DESC LIMIT 2000"), {"since": _now() - 365 * 86400}).all():
+            prior_hashes = _loads(prior._mapping["link_hashes_json"], {})
+            same_session = bool(hashes.get("session") and prior_hashes.get("session") == hashes.get("session"))
+            for key, digest in hashes.items():
+                if not same_session and prior_hashes.get(key) == digest: counts[key] += 1
+            if domain == "cheque" and prior._mapping["domain"] == "cheque" and all(k in hashes and prior_hashes.get(k) == hashes[k] for k in ("cheque_serial", "account", "amount")):
+                matching_cheque = True
+        if domain in {"document", "identity", "biometric", "kyc"}:
+            for key, signal in (("nid", "duplicate_nid"), ("face", "duplicate_face"), ("phone", "duplicate_phone"), ("device", "duplicate_device")):
+                if counts.get(key, 0): signals[signal] = True
+            if counts.get("device", 0) >= 2: signals["device_velocity"] = True
+            if counts.get("phone", 0) >= 2: signals["phone_velocity"] = True
+        if matching_cheque: signals["duplicate_cheque"] = True
+    result = evaluate_fraud(domain, signals, evidence_refs, model_scores or {}, rules)
+    check_id = str(uuid.uuid4()); alert_id = str(uuid.uuid4()) if result["decision"] != "pass" else None; now = _now()
+    result.update({"check_id": check_id, "alert_id": alert_id, "rule_version": version})
+    conn.execute(fraud_checks.insert().values(id=check_id, domain=domain, score=result["score"], decision=result["decision"], severity=result["severity"], reasons_json=_json(result["reasons"]), evidence_json=_json(result["evidence_refs"]), signals_json=_json(signals), model_scores_json=_json(result["model_scores"]), link_hashes_json=_json(hashes), user_id=user["id"], alert_id=alert_id, rule_version=version, created_at=now))
+    if alert_id:
+        matched = result["matched_signals"]
+        alert_type = case_type or (matched[0] if matched else domain)
+        sla_hours = 4 if result["severity"] == "critical" else 24 if result["severity"] == "high" else 72
+        conn.execute(fraud_alerts.insert().values(id=alert_id, check_id=check_id, domain=domain, alert_type=alert_type, severity=result["severity"], score=result["score"], decision=result["decision"], status="open", reasons_json=_json(result["reasons"]), evidence_json=_json(result["evidence_refs"]), link_hashes_json=_json(hashes), created_by=user["id"], assigned_to=None, disposition=None, feedback_label=None, disposition_by=None, created_at=now, updated_at=now, sla_due=now + sla_hours * 3600))
+        conn.execute(fraud_events.insert().values(id=str(uuid.uuid4()), alert_id=alert_id, actor_id=user["id"], event="created", detail_json=_json({"check_id": check_id, "domain": domain, "rule_version": version}), at=now))
+    _append_audit(conn, user, "fraud_check", f"domain={domain}; decision={result['decision']}; score={result['score']}; check_id={check_id}; alert_id={alert_id or ''}")
+    return result
+
+
+def _fraud_alert_public(row: dict[str, Any]) -> dict[str, Any]:
+    value = dict(row)
+    return {**{k: v for k, v in value.items() if k not in {"reasons_json", "evidence_json", "link_hashes_json"}},
+            "reasons": _loads(value.get("reasons_json"), []), "evidence_refs": _loads(value.get("evidence_json"), []),
+            "link_hashes": _loads(value.get("link_hashes_json"), {})}
+
+
 def _strict_recognition(mode: str, body: dict[str, Any], template: dict[str, Any] | None) -> dict[str, Any]:
     if mode == "ocr":
         if set(body) != {"text"} or not isinstance(body.get("text"), str):
@@ -290,6 +370,8 @@ def _init_db(engine: Engine) -> None:
         for template in TEMPLATES:
             if not conn.execute(text("SELECT id FROM templates WHERE id=:id"), {"id": template["id"]}).first():
                 conn.execute(templates.insert().values(id=template["id"], payload=_json(template)))
+        if not conn.execute(text("SELECT id FROM fraud_rules WHERE version=1")).first():
+            conn.execute(fraud_rules.insert().values(id=str(uuid.uuid4()), version=1, rules_json=_json(DEFAULT_FRAUD_RULES), created_by=None, created_at=_now()))
         _seed_accounts(conn)
         if engine.dialect.name == "sqlite":
             conn.exec_driver_sql("CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END")
@@ -457,6 +539,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     app.state.screening_provider = None
     app.state.nid_provider = None
     app.state.core_banking_provider = None
+    app.state.fraud_signal_provider = None
     if os.getenv("LIPI_MOCK_PROVIDERS", "").lower() == "true":
         app.state.document_verifier = MockDocumentVerifier()
         app.state.face_verifier = MockFaceVerifier()
@@ -464,6 +547,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         app.state.screening_provider = MockIntegrationProvider("synthetic screening hook")
         app.state.nid_provider = MockIntegrationProvider("synthetic NID hook")
         app.state.core_banking_provider = MockIntegrationProvider("synthetic core-banking hook")
+        app.state.fraud_signal_provider = MockFraudSignalProvider()
     origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
     if origins:
         app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
@@ -486,7 +570,12 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
 
     def need(permission: str):
         def dependency(user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
-            _require(conn, user, permission)
+            try:
+                _require(conn, user, permission)
+            except HTTPException as exc:
+                if exc.status_code == 403:
+                    _record_fraud_check(conn, user, "dms", {"role_escalation_attempt": True}, [], {}, {}, "role_escalation_attempt")
+                raise
             return user
         return dependency
 
@@ -623,6 +712,116 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     def get_templates(user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
         return [_loads(r._mapping["payload"], {}) for r in conn.execute(text("SELECT payload FROM templates ORDER BY id")).all()]
 
+    @app.post("/api/fraud/check")
+    def fraud_check(body: FraudCheckIn, user: dict[str, Any] = Depends(need("fraud.check")), conn: Connection = Depends(db_dep)):
+        if body.domain not in {"document", "identity", "biometric", "cheque", "payment", "dms", "kyc", "icr"}:
+            raise HTTPException(422, "Unsupported fraud domain")
+        if len(body.link_values) > 20 or any(len(str(v)) > 500 for v in body.link_values.values()):
+            raise HTTPException(422, "Link values exceed the configured limit")
+        try:
+            signals = body.signals
+            if app.state.fraud_signal_provider:
+                signals = app.state.fraud_signal_provider.signals({"synthetic_signals": signals})
+            return _record_fraud_check(conn, user, body.domain, signals, body.evidence_refs, body.model_scores, body.link_values, body.case_type)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/api/fraud/rules")
+    def fraud_rules_get(user: dict[str, Any] = Depends(need("fraud.rules")), conn: Connection = Depends(db_dep)):
+        version, rules = _active_fraud_rules(conn)
+        return {"version": version, "rules": rules}
+
+    @app.put("/api/fraud/rules")
+    def fraud_rules_put(body: FraudRulesIn, user: dict[str, Any] = Depends(need("fraud.rules")), conn: Connection = Depends(db_dep)):
+        try: rules = validate_rules(body.rules)
+        except ValueError as exc: raise HTTPException(422, str(exc)) from exc
+        old_version, _old_rules = _active_fraud_rules(conn); version = old_version + 1
+        conn.execute(fraud_rules.insert().values(id=str(uuid.uuid4()), version=version, rules_json=_json(rules), created_by=user["id"], created_at=_now()))
+        _append_audit(conn, user, "fraud_rules_update", f"version={version}")
+        return {"version": version, "rules": rules}
+
+    @app.get("/api/fraud/alerts")
+    def fraud_alert_list(user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep), status: str = "open", domain: str | None = None, limit: int = 200):
+        if status not in {"open", "investigating", "closed", "all"}: raise HTTPException(422, "Unsupported alert status")
+        clauses: list[str] = []; params: dict[str, Any] = {"n": max(1, min(limit, 1000))}
+        if status != "all": clauses.append("status=:status"); params["status"] = status
+        if domain: clauses.append("domain=:domain"); params["domain"] = domain
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = conn.execute(text("SELECT * FROM fraud_alerts" + where + " ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,created_at DESC LIMIT :n"), params).all()
+        return [_fraud_alert_public(dict(row._mapping)) for row in rows]
+
+    @app.get("/api/fraud/alerts/{alert_id}")
+    def fraud_alert_get(alert_id: str, user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
+        row = conn.execute(text("SELECT * FROM fraud_alerts WHERE id=:id"), {"id": alert_id}).first()
+        if not row: raise HTTPException(404, "Fraud alert not found")
+        alert = _fraud_alert_public(dict(row._mapping))
+        check = conn.execute(text("SELECT * FROM fraud_checks WHERE id=:id"), {"id": row._mapping["check_id"]}).first()
+        events = conn.execute(text("SELECT * FROM fraud_events WHERE alert_id=:id ORDER BY at"), {"id": alert_id}).all()
+        _append_audit(conn, user, "fraud_alert_view", f"alert_id={alert_id}")
+        return {"alert": alert, "check": dict(check._mapping) if check else None, "events": [dict(x._mapping) for x in events]}
+
+    @app.post("/api/fraud/alerts/{alert_id}/assign")
+    def fraud_alert_assign(alert_id: str, body: dict[str, str], user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
+        assignee = str(body.get("assignee_id", ""))
+        row = conn.execute(text("SELECT id,status FROM fraud_alerts WHERE id=:id"), {"id": alert_id}).first()
+        account = conn.execute(text("SELECT id FROM accounts WHERE id=:id AND disabled=0"), {"id": assignee}).first()
+        if not row: raise HTTPException(404, "Fraud alert not found")
+        if not account: raise HTTPException(422, "Active assignee was not found")
+        if row._mapping["status"] == "closed": raise HTTPException(409, "Closed alert cannot be assigned")
+        conn.execute(fraud_alerts.update().where(fraud_alerts.c.id == alert_id).values(assigned_to=assignee, status="investigating", updated_at=_now()))
+        conn.execute(fraud_events.insert().values(id=str(uuid.uuid4()), alert_id=alert_id, actor_id=user["id"], event="assigned", detail_json=_json({"assignee_id": assignee}), at=_now()))
+        _append_audit(conn, user, "fraud_alert_assign", f"alert_id={alert_id}; assignee={assignee}")
+        return {"id": alert_id, "assigned_to": assignee, "status": "investigating"}
+
+    @app.post("/api/fraud/alerts/{alert_id}/disposition")
+    def fraud_alert_disposition(alert_id: str, body: dict[str, str], user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
+        disposition = body.get("disposition", ""); feedback = body.get("feedback_label", "").strip(); note = body.get("note", "").strip()
+        if disposition not in {"confirmed", "false_positive", "inconclusive"} or not feedback or len(feedback) > 120 or len(note) > 1000:
+            raise HTTPException(422, "Choose a disposition and a feedback label")
+        row = conn.execute(text("SELECT * FROM fraud_alerts WHERE id=:id"), {"id": alert_id}).first()
+        if not row: raise HTTPException(404, "Fraud alert not found")
+        if row._mapping["created_by"] == user["id"]: raise HTTPException(403, "Alert maker cannot disposition their own alert")
+        if row._mapping["status"] == "closed": raise HTTPException(409, "Alert is already closed")
+        now = _now()
+        conn.execute(fraud_alerts.update().where(fraud_alerts.c.id == alert_id).values(status="closed", disposition=disposition, feedback_label=feedback, disposition_by=user["id"], updated_at=now))
+        detail = {"disposition": disposition, "feedback_label": feedback, "note": note[:1000], "check_id": row._mapping["check_id"]}
+        conn.execute(fraud_events.insert().values(id=str(uuid.uuid4()), alert_id=alert_id, actor_id=user["id"], event="disposition", detail_json=_json(detail), at=now))
+        _append_audit(conn, user, "fraud_alert_disposition", f"alert_id={alert_id}; disposition={disposition}; feedback={feedback}")
+        return {"id": alert_id, "status": "closed", **detail, "reviewer_id": user["id"]}
+
+    @app.get("/api/fraud/alerts/{alert_id}/links")
+    def fraud_alert_links(alert_id: str, user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
+        row = conn.execute(text("SELECT * FROM fraud_alerts WHERE id=:id"), {"id": alert_id}).first()
+        if not row: raise HTTPException(404, "Fraud alert not found")
+        hashes = _loads(row._mapping["link_hashes_json"], {})
+        matches = []
+        if hashes:
+            for candidate in conn.execute(text("SELECT id,domain,alert_type,status,created_at,link_hashes_json FROM fraud_alerts WHERE id<>:id ORDER BY created_at DESC LIMIT 500"), {"id": alert_id}).all():
+                other = _loads(candidate._mapping["link_hashes_json"], {})
+                shared = sorted(set(hashes) & {k for k, v in other.items() if hashes.get(k) == v})
+                if shared: matches.append({"id": candidate._mapping["id"], "domain": candidate._mapping["domain"], "alert_type": candidate._mapping["alert_type"], "status": candidate._mapping["status"], "created_at": candidate._mapping["created_at"], "shared_keys": shared})
+        _append_audit(conn, user, "fraud_link_analysis", f"alert_id={alert_id}; links={len(matches)}")
+        return {"alert_id": alert_id, "links": matches}
+
+    @app.get("/api/fraud/alerts/{alert_id}/evidence")
+    def fraud_alert_evidence(alert_id: str, user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
+        data = fraud_alert_get(alert_id, user, conn)
+        audit_rows = conn.execute(text("SELECT id,at,actor_id,event,detail FROM audit_log WHERE detail LIKE :needle ORDER BY at"), {"needle": f"%{alert_id}%"}).all()
+        _append_audit(conn, user, "fraud_evidence_export", f"alert_id={alert_id}")
+        return {"format": "lipi-fraud-evidence-json-v1", **data, "audit": [dict(x._mapping) for x in audit_rows]}
+
+    @app.get("/api/fraud/stats")
+    def fraud_stats(user: dict[str, Any] = Depends(need("fraud.view")), conn: Connection = Depends(db_dep)):
+        rows = conn.execute(text("SELECT domain,alert_type,severity,status,disposition,created_at,updated_at,reasons_json FROM fraud_alerts")).all()
+        by_type: dict[str, int] = {}; by_domain: dict[str, int] = {}; reasons: dict[str, int] = {}; resolved: list[dict[str, Any]] = []
+        for result in rows:
+            item = result._mapping; by_type[item["alert_type"]] = by_type.get(item["alert_type"], 0) + 1; by_domain[item["domain"]] = by_domain.get(item["domain"], 0) + 1
+            if item["disposition"]: resolved.append(dict(item))
+            for reason in _loads(item["reasons_json"], []): reasons[reason.get("signal", "unknown")] = reasons.get(reason.get("signal", "unknown"), 0) + 1
+        fp_rate = sum(1 for x in resolved if x["disposition"] == "false_positive") / len(resolved) if resolved else None
+        tat = sum(max(0, x["updated_at"] - x["created_at"]) for x in resolved) / len(resolved) if resolved else None
+        return {"total_alerts": len(rows), "open": sum(1 for x in rows if x._mapping["status"] != "closed"), "by_type": by_type, "by_domain": by_domain, "false_positive_rate": fp_rate, "average_tat_seconds": tat, "top_reasons": sorted(reasons.items(), key=lambda x: (-x[1], x[0]))[:10]}
+
     @app.post("/api/recognize")
     async def recognize(body: RecognitionIn, request: Request, user: dict[str, Any] = Depends(need("dig.view")), conn: Connection = Depends(db_dep)):
         cfg = _config(conn)
@@ -665,6 +864,18 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
                 if line["confidence"] < int(cfg.get("thr", 70)):
                     review_id = str(uuid.uuid4()); pending.append(review_id); line["review_id"] = review_id
                     conn.execute(review_items.insert().values(id=review_id, recognition_id=rid, user_id=user["id"], field_key=f"line-{i+1}", label=f"Line {i+1}", value=_seal_json(line["text"], b"review-value:"+review_id.encode()), raw_text=_seal_json(line["text"], b"review-raw:"+review_id.encode()), confidence=str(line["confidence"]), flags=_json(["low_confidence"]), zone=None, status="open", corrected_value=None, reviewer_id=None, created_at=now, updated_at=now))
+        fraud = None
+        if body.mode == "form":
+            fields = {f["key"]: f for f in result["fields"]}
+            flags = {flag for f in fields.values() for flag in f.get("flags", [])}
+            signals = {"amount_mismatch": "amount_mismatch" in flags}
+            if body.template_id == "cheque":
+                signals.update({"stale_cheque": "stale_date" in flags, "postdated_cheque": "post_dated" in flags,
+                                "signature_absent": fields.get("signature_present", {}).get("value", "").strip().lower() in {"false", "no", "না", "absent"}})
+            fraud = _record_fraud_check(conn, user, "cheque" if body.template_id == "cheque" else "icr", signals,
+                                        [rid], {}, {**{k: fields.get(k, {}).get("value", "") for k in ("nid", "mobile", "account_no")},
+                                                    **({"cheque_serial": fields.get("cheque_serial", {}).get("value", ""), "account": fields.get("account_no", {}).get("value", ""), "amount": fields.get("amount_figures", {}).get("value", "")} if body.template_id == "cheque" else {})})
+            result["fraud"] = fraud
         _append_audit(conn, user, "recognize", f"mode={body.mode}; review_fields={len(pending)}")
         return {**result, "recognition_id": rid, "review_ids": pending, "usage": {"input_tokens": int(usage.get("input_tokens", 0)), "output_tokens": int(usage.get("output_tokens", 0)), "estimated_cost_usd": cost}}
 
@@ -892,6 +1103,9 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         if data is None: raise HTTPException(404, "Document image not found")
         try: data = _decrypt_data(data, b"document-blob:" + document_id.encode())
         except Exception as exc: raise HTTPException(503, "Document image encryption key is unavailable") from exc
+        recent = int(conn.execute(text("SELECT COUNT(*) FROM audit_log WHERE actor_id=:uid AND event='document_blob_view' AND at>=:since"), {"uid": user["id"], "since": _now() - 300}).scalar_one())
+        threshold = int(_config(conn).get("fraud", {}).get("bulk_access_threshold", 10))
+        if recent >= threshold: _record_fraud_check(conn, user, "dms", {"bulk_export_anomaly": True}, [document_id], {}, {})
         _append_audit(conn, user, "document_blob_view", f"document_id={document_id}")
         try: payload = _open_json(row._mapping["payload"], b"document:" + document_id.encode())
         except Exception as exc: raise HTTPException(503, "Document record encryption key is unavailable") from exc
@@ -912,7 +1126,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         passphrase = body.get("passphrase", "")
         if len(passphrase) < 12: raise HTTPException(422, "Use a backup passphrase with at least 12 characters")
         def rows(table: str) -> list[dict[str, Any]]: return [dict(x._mapping) for x in conn.execute(text(f"SELECT * FROM {table}" )).all()]
-        bundle = {"format": "lipi-encrypted-backup-v1", "created_at": _now(), "employees": rows("employees"), "documents": rows("documents"), "employee_files": rows("employee_files"), "accounts": rows("accounts"), "user_settings": rows("user_settings"), "settings": rows("settings"), "wallet_items": rows("wallet_items"), "wallet_shares": rows("wallet_shares"), "kyc_sessions": rows("kyc_sessions"), "kyc_steps": rows("kyc_steps"), "kyc_decisions": rows("kyc_decisions"), "kyc_challenges": rows("kyc_challenges"), "blobs": {}}
+        bundle = {"format": "lipi-encrypted-backup-v1", "created_at": _now(), "employees": rows("employees"), "documents": rows("documents"), "employee_files": rows("employee_files"), "accounts": rows("accounts"), "user_settings": rows("user_settings"), "settings": rows("settings"), "wallet_items": rows("wallet_items"), "wallet_shares": rows("wallet_shares"), "kyc_sessions": rows("kyc_sessions"), "kyc_steps": rows("kyc_steps"), "kyc_decisions": rows("kyc_decisions"), "kyc_challenges": rows("kyc_challenges"), "fraud_rules": rows("fraud_rules"), "fraud_checks": rows("fraud_checks"), "fraud_alerts": rows("fraud_alerts"), "fraud_events": rows("fraud_events"), "blobs": {}}
         keys = [x["storage_key"] for x in bundle["employee_files"]] + [x["storage_key"] for x in bundle["documents"] if x.get("storage_key")]
         for key in keys:
             data = app.state.blobs.get(key)
@@ -934,15 +1148,15 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             bundle = json.loads(AESGCM(key).decrypt(nonce, cipher, b"lipi-backup-v1"))
         except Exception as exc: raise HTTPException(422, "Backup could not be decrypted") from exc
         if bundle.get("format") != "lipi-encrypted-backup-v1" or not all(isinstance(bundle.get(k), list) for k in ("employees", "documents", "employee_files", "accounts")): raise HTTPException(422, "Backup contents are invalid")
-        tables = ("kyc_challenges", "kyc_decisions", "kyc_steps", "kyc_sessions", "wallet_shares", "wallet_items", "employee_files", "documents", "employees", "user_settings", "accounts", "settings")
+        tables = ("fraud_events", "fraud_alerts", "fraud_checks", "fraud_rules", "kyc_challenges", "kyc_decisions", "kyc_steps", "kyc_sessions", "wallet_shares", "wallet_items", "employee_files", "documents", "employees", "user_settings", "accounts", "settings")
         for table in tables:
             conn.execute(text(f"DELETE FROM {table}"))
-        table_objects = {"accounts": accounts, "employees": employees, "documents": documents, "employee_files": employee_files, "user_settings": user_settings, "settings": settings, "wallet_items": wallet_items, "wallet_shares": wallet_shares, "kyc_sessions": kyc_sessions, "kyc_steps": kyc_steps, "kyc_decisions": kyc_decisions, "kyc_challenges": kyc_challenges}
+        table_objects = {"accounts": accounts, "employees": employees, "documents": documents, "employee_files": employee_files, "user_settings": user_settings, "settings": settings, "wallet_items": wallet_items, "wallet_shares": wallet_shares, "kyc_sessions": kyc_sessions, "kyc_steps": kyc_steps, "kyc_decisions": kyc_decisions, "kyc_challenges": kyc_challenges, "fraud_rules": fraud_rules, "fraud_checks": fraud_checks, "fraud_alerts": fraud_alerts, "fraud_events": fraud_events}
         for table in tables:
             for item in bundle.get(table, []): conn.execute(table_objects[table].insert().values(**item))
         for key_name, encoded in bundle.get("blobs", {}).items(): app.state.blobs.put(key_name, base64.b64decode(encoded), "application/octet-stream")
         _append_audit(conn, user, "backup_restore", f"employees={len(bundle['employees'])}; documents={len(bundle['documents'])}; accounts={len(bundle['accounts'])}")
-        return {"employees": len(bundle["employees"]), "documents": len(bundle["documents"]), "accounts": len(bundle["accounts"]), "employee_files": len(bundle["employee_files"]), "wallet_items": len(bundle.get("wallet_items", [])), "kyc_sessions": len(bundle.get("kyc_sessions", []))}
+        return {"employees": len(bundle["employees"]), "documents": len(bundle["documents"]), "accounts": len(bundle["accounts"]), "employee_files": len(bundle["employee_files"]), "wallet_items": len(bundle.get("wallet_items", [])), "kyc_sessions": len(bundle.get("kyc_sessions", [])), "fraud_alerts": len(bundle.get("fraud_alerts", []))}
 
     @app.post("/api/wallet")
     def wallet_create(body: WalletIn, user: dict[str, Any] = Depends(need("wallet.manage")), conn: Connection = Depends(db_dep)):
@@ -1118,11 +1332,26 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         if risk["reasons"]: flags.extend(risk["reasons"])
         if mrz.get("status") == "parsed" and not mrz.get("all_valid"): flags.append("mrz_check_digit_failed")
         status = "fail" if risk["route"] == "reject" else "passed" if doc_provider.get("status") == "passed" and not flags else "manual_review"
-        step_data = {"evidence_id": evidence_id, "blob_key": blob_key, "document_type": document_type, "side": side, "content_type": ext, "bytes": len(data), "quality": quality, "classification": doc_provider.get("classification", {"label": document_type, "source": "user_selected"}), "tamper": doc_provider.get("tamper", "not_configured"), "flags": sorted(set(flags)), "extraction": extraction, "mrz": mrz, "barcode_qr": "not_configured", "risk": risk}
+        lower_flags = [x.lower() for x in flags]
+        fraud_signals = {
+            "tampered_document": any(x in lower_flags for x in ("tampered_document", "tamper_detected", "altered_document")) or str(doc_provider.get("tamper", "")).lower() in {"suspect", "tampered", "high_risk"},
+            "expired_document": expired,
+            "mrz_mismatch": mrz.get("status") == "parsed" and not mrz.get("all_valid"),
+            "duplicate_nid": any("duplicate_nid" in x for x in lower_flags),
+            "printed_photo_document": any("printed_photo" in x for x in lower_flags),
+            "screen_photo_moire": any(any(y in x for y in ("moire", "screen_photo", "screen_capture")) for x in lower_flags),
+            "forged_indicator": any("forg" in x for x in lower_flags),
+        }
+        fraud = _record_fraud_check(conn, user, "document", fraud_signals, [evidence_id], {},
+                                    {"nid": str(extracted.get("nid", "")), "phone": str(extracted.get("mobile", "")),
+                                     "device": str((session.get("device") or {}).get("device_id", "")), "session": session_id})
+        if fraud["decision"] == "block": status = "fail"
+        elif fraud["decision"] == "review" and status == "passed": status = "manual_review"
+        step_data = {"evidence_id": evidence_id, "blob_key": blob_key, "document_type": document_type, "side": side, "content_type": ext, "bytes": len(data), "quality": quality, "classification": doc_provider.get("classification", {"label": document_type, "source": "user_selected"}), "tamper": doc_provider.get("tamper", "not_configured"), "flags": sorted(set(flags)), "extraction": extraction, "mrz": mrz, "barcode_qr": "not_configured", "risk": risk, "fraud_check": fraud}
         _step(conn, session_id, "document_capture", status, step_data, doc_provider.get("score"))
         conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(status="in_progress" if status == "passed" else "review", version=session["version"] + 1))
         _append_audit(conn, user, "kyc_document_capture", f"session_id={session_id}; type={document_type}; side={side}; evidence_id={evidence_id}; status={status}")
-        return {"evidence_id": evidence_id, "status": status, "flags": sorted(set(flags)), "extraction": extraction, "mrz": mrz, "risk": risk, "session_status": "in_progress" if status == "passed" else "review"}
+        return {"evidence_id": evidence_id, "status": status, "flags": sorted(set(flags)), "extraction": extraction, "mrz": mrz, "risk": risk, "fraud": fraud, "session_status": "in_progress" if status == "passed" else "review"}
 
     @app.post("/api/kyc/sessions/{session_id}/face")
     def kyc_face(session_id: str, body: dict[str, Any], user: dict[str, Any] = Depends(need("bio.verify")), conn: Connection = Depends(db_dep)):
@@ -1157,10 +1386,13 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         if duplicate_exact_capture: reasons.append("exact_face_capture_reuse")
         if duplicate_exact_capture: status = "manual_review"
         evidence = {"quality_source": "client_metrics", "metrics": {k: metrics.get(k) for k in ("width", "height", "brightness", "sharpness", "face_box_ratio", "yaw", "pitch")}, "checks": {"pose": "not_measured" if metrics.get("yaw") is None else "client_estimate", "occlusion": "not_measured", "illumination": "client_metric", "sharpness": "client_metric"}, "recapture_reasons": reasons, "flags": ["exact_face_capture_reuse"] if duplicate_exact_capture else [], "exact_capture_digest": exact_digest, "nonce_id": body.get("challenge_id"), "camera_source": body.get("camera_source", "unavailable"), "blob_key": blob_key, "content_type": face_content_type, "image_retention_days": int(_config(conn).get("kyc", {}).get("raw_image_retention_days", 90)) if blob_key else 0}
+        fraud = _record_fraud_check(conn, user, "biometric", {"duplicate_face": duplicate_exact_capture}, [blob_key] if blob_key else [session_id], {}, {"face": exact_digest or "", "device": str((session.get("device") or {}).get("device_id", "")), "session": session_id})
+        evidence["fraud_check"] = fraud
+        if fraud["decision"] == "review": status = "manual_review"
         _step(conn, session_id, "face_quality", status, evidence, score)
         conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(status="in_progress" if status == "passed" else "review", version=session["version"] + 1))
         _append_audit(conn, user, "kyc_face_quality", f"session_id={session_id}; status={status}; score={score}")
-        return {"status": status, "score": score, "recapture_reasons": reasons, "flags": evidence["flags"], "image_retained": bool(blob_key)}
+        return {"status": status, "score": score, "recapture_reasons": reasons, "flags": evidence["flags"], "fraud": fraud, "image_retained": bool(blob_key)}
 
     @app.post("/api/kyc/sessions/{session_id}/liveness")
     def kyc_liveness(session_id: str, body: dict[str, Any], user: dict[str, Any] = Depends(need("bio.verify")), conn: Connection = Depends(db_dep)):
@@ -1175,10 +1407,19 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             status = result.get("status", "manual_review"); score = result.get("score"); evidence = result
         else:
             status = "manual_review"; score = None; evidence = {"decision": status, "reason": "PAD provider not configured", "challenge": row._mapping["challenge"], "nonce_bound": True, "replay_window_seconds": 120, "camera_attestation": "not_available", "virtual_camera_detection": "not_available", "depth_signal": "not_available", "texture_moire_reflection": "not_measured", "image_retained": False}
+        species = str(evidence.get("attack_species", "")).casefold()
+        fraud_signals = {"pad_photo_attack": species in {"printed_photo", "photo", "photo_attack"},
+                         "pad_replay_attack": species in {"screen_replay", "video_replay", "replay"},
+                         "pad_mask_attack": species in {"mask", "mask_attack"},
+                         "session_replay": not bool(evidence.get("nonce_bound", True))}
+        fraud = _record_fraud_check(conn, user, "biometric", fraud_signals, [session_id, challenge_id], {}, {"device": str((session.get("device") or {}).get("device_id", "")), "session": session_id})
+        evidence["fraud_check"] = fraud
+        if fraud["decision"] == "block": status = "fail"
+        elif fraud["decision"] == "review" and status == "passed": status = "manual_review"
         _step(conn, session_id, "liveness_pad", status, evidence, score)
         conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(status="review", version=session["version"] + 1))
         _append_audit(conn, user, "kyc_liveness", f"session_id={session_id}; status={status}")
-        return {"status": status, "score": score, "evidence": evidence}
+        return {"status": status, "score": score, "evidence": evidence, "fraud": fraud}
 
     @app.post("/api/kyc/sessions/{session_id}/challenge")
     def kyc_challenge(session_id: str, user: dict[str, Any] = Depends(need("bio.verify")), conn: Connection = Depends(db_dep)):
@@ -1201,17 +1442,22 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         score = float(result.get("score", 0)); cfg = _config(conn).get("kyc", {}); threshold = float(cfg.get("face_match_threshold", 80)); margin = float(cfg.get("face_manual_margin", 8))
         status = "passed" if score >= threshold else "manual_review"
         evidence = {"score": score, "threshold": threshold, "manual_margin": margin, "decision": status, "provider": result.get("provider", "configured"), "raw_images_retained": False, "near_threshold": abs(score - threshold) <= margin}
+        fraud = _record_fraud_check(conn, user, "biometric", {"document_face_mismatch": score < threshold}, [session_id], {"face_match": score}, {"session": session_id})
+        evidence["fraud_check"] = fraud
+        if fraud["decision"] == "block": status = "manual_review"
         _step(conn, session_id, "face_match", status, evidence, score)
         conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(status="in_progress" if status == "passed" else "review", version=session["version"] + 1))
         _append_audit(conn, user, "kyc_face_match", f"session_id={session_id}; status={status}; score={score}")
-        return {"status": status, "score": score, "threshold": threshold, "manual_review": status != "passed", "evidence": evidence}
+        return {"status": status, "score": score, "threshold": threshold, "manual_review": status != "passed", "evidence": evidence, "fraud": fraud}
 
     @app.post("/api/kyc/sessions/{session_id}/decision")
     def kyc_decision(session_id: str, body: dict[str, str], user: dict[str, Any] = Depends(need("kyc.review")), conn: Connection = Depends(db_dep)):
         session = _session(conn, session_id, user, allow_all=True)
         maker = session["owner_id"]; decision = body.get("decision"); reason = str(body.get("reason", "")).strip()
         if decision not in {"approve", "manual_review", "reject"} or len(reason) < 5: raise HTTPException(422, "Decision and reason are required")
-        if maker == user["id"]: raise HTTPException(403, "Maker cannot approve or reject their own application")
+        if maker == user["id"]:
+            _record_fraud_check(conn, user, "dms", {"maker_checker_attempt": True}, [session_id], {}, {}, "maker_checker_attempt")
+            raise HTTPException(403, "Maker cannot approve or reject their own application")
         if decision == "approve":
             steps = _steps(conn, session_id)
             blocked = [s for s in steps if s["status"] in {"fail", "recapture", "rejected"}]

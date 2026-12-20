@@ -69,11 +69,12 @@ class LipiApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db_path = str(Path(self.temp.name) / "test.sqlite3")
-        self.passwords = {name: secrets.token_urlsafe(20) for name in ("owner", "member", "viewer")}
+        self.passwords = {name: secrets.token_urlsafe(20) for name in ("owner", "member", "viewer", "reviewer")}
         users = [
             {"username": "owner", "name": "Test Owner", "role": "superadmin", "password": self.passwords["owner"]},
             {"username": "member", "name": "Test Maker", "role": "member", "password": self.passwords["member"]},
             {"username": "viewer", "name": "Test Viewer", "role": "viewer", "password": self.passwords["viewer"]},
+            {"username": "reviewer", "name": "Test Fraud Reviewer", "role": "admin", "password": self.passwords["reviewer"]},
         ]
         self.env = {"JWT_SECRET": secrets.token_urlsafe(48), "DATA_ENCRYPTION_KEY": base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(), "LIPI_BOOTSTRAP_USERS": json.dumps(users), "LIPI_MOCK_PROVIDERS": "true", "OPENAI_MODEL": "test-model"}
         self.saved_env = {key: os.environ.get(key) for key in self.env}
@@ -98,7 +99,7 @@ class LipiApiTests(unittest.TestCase):
     def headers(self, user="owner") -> dict[str, str]: return {"Authorization": f"Bearer {self.tokens[user]}"}
 
     def start_kyc(self, user="member") -> str:
-        response = self.client.post("/api/kyc/sessions", headers=self.headers(user), json={"purpose": "Synthetic onboarding validation", "language": "ben+eng", "tier": "regular", "consent": True, "device": {"device_id": "synthetic-device-" + user}})
+        response = self.client.post("/api/kyc/sessions", headers=self.headers(user), json={"purpose": "Synthetic onboarding validation", "language": "ben+eng", "tier": "regular", "consent": True, "device": {"device_id": "synthetic-device-" + secrets.token_urlsafe(8)}})
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["id"]
 
@@ -119,6 +120,8 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(form.status_code, 200, form.text)
         fields = {x["key"]: x for x in form.json()["fields"]}
         self.assertIn("amount_mismatch", fields["amount_figures"]["flags"])
+        self.assertEqual(form.json()["fraud"]["decision"], "review")
+        self.assertTrue(form.json()["fraud"]["alert_id"])
         self.assertIn("nid_length", fields["nid"]["flags"]); self.assertIn("mobile_length", fields["mobile"]["flags"])
         self.assertIn("stale_date", fields["date"]["flags"])
         queue = self.client.get("/api/reviews", headers=self.headers("member")).json()
@@ -141,9 +144,9 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(doc.status_code, 200, doc.text); self.assertEqual(doc.json()["status"], "passed", doc.json())
         duplicate = self.start_kyc()
         dup_doc = self.client.post(f"/api/kyc/sessions/{duplicate}/document", headers=self.headers("member"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "nid", "side": "front"})
-        self.assertEqual(dup_doc.status_code, 200); self.assertIn("possible_duplicate_nid", dup_doc.json()["flags"])
+        self.assertEqual(dup_doc.status_code, 200); self.assertIn("possible_duplicate_nid", dup_doc.json()["flags"]); self.assertTrue(dup_doc.json()["fraud"]["alert_id"])
         face = self.client.post(f"/api/kyc/sessions/{sid}/face", headers=self.headers("member"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
-        self.assertEqual(face.status_code, 200); self.assertEqual(face.json()["status"], "passed")
+        self.assertEqual(face.status_code, 200); self.assertEqual(face.json()["status"], "passed", face.json())
         self.assertTrue(face.json()["image_retained"])
         duplicate_face_sid = self.start_kyc()
         duplicate_face = self.client.post(f"/api/kyc/sessions/{duplicate_face_sid}/face", headers=self.headers("member"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
@@ -180,11 +183,49 @@ class LipiApiTests(unittest.TestCase):
         challenge2 = self.client.post(f"/api/kyc/sessions/{expired_sid}/challenge", headers=self.headers("member")).json()
         pad_fail = self.client.post(f"/api/kyc/sessions/{expired_sid}/liveness", headers=self.headers("member"), json={"challenge_id": challenge2["challenge_id"], "nonce": challenge2["nonce"], "mock_result": "fail"})
         self.assertEqual(pad_fail.json()["status"], "fail")
+        attack_sid = self.start_kyc()
+        challenge3 = self.client.post(f"/api/kyc/sessions/{attack_sid}/challenge", headers=self.headers("member")).json()
+        photo_attack = self.client.post(f"/api/kyc/sessions/{attack_sid}/liveness", headers=self.headers("member"), json={"challenge_id": challenge3["challenge_id"], "nonce": challenge3["nonce"], "mock_result": "photo_attack"})
+        self.assertEqual(photo_attack.status_code, 200); self.assertEqual(photo_attack.json()["status"], "fail"); self.assertEqual(photo_attack.json()["fraud"]["decision"], "block")
         timed_sid = self.start_kyc()
         with self.app.state.engine.begin() as conn: conn.execute(text("UPDATE kyc_sessions SET expires_at=1 WHERE id=:id"), {"id": timed_sid})
         self.assertEqual(self.client.get(f"/api/kyc/sessions/{timed_sid}", headers=self.headers("member")).json()["status"], "expired")
         events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
         self.assertTrue(any(row["event"] == "kyc_session_expired" and timed_sid in row["detail"] for row in events))
+
+    def test_fraud_domains_rules_alert_disposition_and_link_analysis(self):
+        cases = [
+            ("document", "tampered_document", "block", {"nid": "1234567890"}),
+            ("identity", "duplicate_nid", "review", {"nid": "1234567890"}),
+            ("cheque", "amount_mismatch", "review", {"account": "A-11"}),
+            ("biometric", "pad_photo_attack", "block", {"device": "device-z"}),
+            ("dms", "bulk_export_anomaly", "review", {"device": "device-z"}),
+        ]
+        alerts = []
+        for domain, signal, expected, links in cases:
+            response = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json={"domain": domain, "signals": {signal: True}, "evidence_refs": ["synthetic-evidence-" + signal], "link_values": links, "model_scores": {"synthetic-model": 12}})
+            self.assertEqual(response.status_code, 200, response.text)
+            item = response.json(); self.assertEqual(item["decision"], expected); self.assertGreater(item["score"], 0); self.assertTrue(item["evidence_refs"]); self.assertTrue(item["reasons"][0]["en"]); self.assertTrue(item["reasons"][0]["bn"])
+            self.assertTrue(item["alert_id"]); alerts.append(item["alert_id"])
+        denied = self.client.get("/api/fraud/rules", headers=self.headers("member"))
+        self.assertEqual(denied.status_code, 403)
+        own = self.client.post(f"/api/fraud/alerts/{alerts[0]}/disposition", headers=self.headers("reviewer"), json={"disposition": "confirmed", "feedback_label": "tamper_confirmed"})
+        self.assertEqual(own.status_code, 403)
+        assigned = self.client.post(f"/api/fraud/alerts/{alerts[0]}/assign", headers=self.headers(), json={"assignee_id": self.client.get("/api/auth/me", headers=self.headers("member")).json()["id"]})
+        self.assertEqual(assigned.status_code, 200); self.assertEqual(assigned.json()["status"], "investigating")
+        false_positive = self.client.post(f"/api/fraud/alerts/{alerts[1]}/disposition", headers=self.headers(), json={"disposition": "false_positive", "feedback_label": "duplicate_not_same_person", "note": "Synthetic reviewer feedback"})
+        self.assertEqual(false_positive.status_code, 200); self.assertEqual(false_positive.json()["feedback_label"], "duplicate_not_same_person")
+        links = self.client.get(f"/api/fraud/alerts/{alerts[4]}/links", headers=self.headers())
+        self.assertEqual(links.status_code, 200); self.assertTrue(any(x["id"] == alerts[3] for x in links.json()["links"]))
+        rules = self.client.get("/api/fraud/rules", headers=self.headers()).json(); rules["rules"]["signals"]["amount_mismatch"]["points"] = 60
+        saved = self.client.put("/api/fraud/rules", headers=self.headers(), json=rules)
+        self.assertEqual(saved.status_code, 200); self.assertEqual(saved.json()["version"], rules["version"] + 1)
+        stats = self.client.get("/api/fraud/stats", headers=self.headers()).json()
+        self.assertEqual(stats["false_positive_rate"], 1.0); self.assertGreaterEqual(stats["by_domain"]["document"], 1)
+        evidence = self.client.get(f"/api/fraud/alerts/{alerts[1]}/evidence", headers=self.headers())
+        self.assertEqual(evidence.status_code, 200); self.assertEqual(evidence.json()["format"], "lipi-fraud-evidence-json-v1")
+        events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
+        self.assertTrue(any(x["event"] == "fraud_rules_update" for x in events)); self.assertTrue(any(x["event"] == "fraud_alert_disposition" for x in events))
 
     def test_backup_restore_roundtrip_employees_files_documents_and_wallet(self):
         employee = self.client.put("/api/employees/E-1", headers=self.headers(), json={"id": "E-1", "name": "Synthetic Employee"})
@@ -206,8 +247,8 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/employees", headers=self.headers()).json()[0]["name"], "Synthetic Employee")
         self.assertEqual(self.client.get("/api/employees/E-1/files", headers=self.headers()).json()[0]["name"], "form.txt")
         self.assertEqual(self.client.get("/api/documents/D-1/blob", headers=self.headers()).content, b"synthetic document blob")
-        self.assertEqual(restored.json()["accounts"], 3)
-        self.assertEqual(len(self.client.get("/api/accounts", headers=self.headers()).json()), 3)
+        self.assertEqual(restored.json()["accounts"], 4)
+        self.assertEqual(len(self.client.get("/api/accounts", headers=self.headers()).json()), 4)
         self.assertTrue(all("pw_hash" not in account and "salt" not in account for account in self.client.get("/api/accounts", headers=self.headers()).json()))
 
     def test_validation_rules_and_openai_responses_mock_transport(self):

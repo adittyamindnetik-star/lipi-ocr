@@ -13,6 +13,7 @@ The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack eva
 - OCR studio with Standard (on-device Tesseract), Smart (Tesseract then server-side Lipi AI below the configured threshold), and Lipi AI (server-side OpenAI Responses API) engines.
 - Banking form extraction templates for account opening, loan application, deposit slip, withdrawal slip and cheque. Field validation flags route uncertain records to a human correction queue.
 - Digital KYC Engine sessions for consent, document capture/extraction, face quality, PAD challenge, 1:1 match, manual decisions, wallet credentials, provider hooks, paper fallback and reporting.
+- Fraud Detection Engine for explainable bilingual rule scores, alert assignment/disposition, HMAC-linked references, case export and versioned rules shared with OCR/forms, KYC and DMS.
 - Server-side accounts, roles, permissions, settings, append-only audit, encrypted backup/restore and encrypted blob storage.
 
 ## Local setup
@@ -51,6 +52,7 @@ The tests use synthetic images, ephemeral test credentials and mock providers. T
 
 - Bangla handwriting accuracy is **UNMEASURED** until a representative POC with consented forms is run. Model-reported confidence is not calibrated accuracy.
 - No production face matcher or PAD provider is configured. Face quality uses basic client-supplied metrics; pose, occlusion, depth, camera attestation and injection detection are not demonstrated.
+- Fraud rules accept synthetic/provider signal inputs and determine routing, but thresholds have no measured detection or false-positive performance. Production document, PAD, signature-specimen, device-graph and core-banking providers are not connected.
 - Government NID, sanctions/PEP/adverse-media and core-banking adapters are interfaces only. No external screening result is fabricated.
 - The local video KYC workflow is a labelled state mock; WebRTC agent capture is not configured.
 - PDF/A evidence export, automated retention purging, transaction ceiling enforcement, complete periodic review scheduling, and branch/agent productivity data are not implemented.

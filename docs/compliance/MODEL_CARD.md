@@ -4,6 +4,7 @@ The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack eva
 
 | Component | Version / source | Intended role | Evidence and limits |
 |---|---|---|---|
+| Fraud Detection Engine | Deterministic versioned rules in `backend/app/fraud.py`; optional score inputs from provider adapters | Explainable pass/review/block routing across document, identity, biometric, cheque, ICR and DMS signals | Synthetic unit/API inputs verify alert creation, bilingual reasons, case disposition and rule versioning. No production provider or dataset is connected. Scores and rules have **NO MEASURED FRAUD-CATCH OR FALSE-POSITIVE PERFORMANCE**; no rule output is proof of fraud. |
 | Lipi AI | OpenAI Responses API; model chosen by server environment `OPENAI_MODEL` | Bangla/English OCR, handwriting ICR and banking form extraction | Mock HTTP response and endpoint schema tests only. Bangla handwriting accuracy is **UNMEASURED** pending a consented representative POC. Confidence is model-reported, not calibrated probability. |
 | Standard OCR | Tesseract.js 5.1.1; bundled Bangla and English data files | On-device OCR | Existing local OCR path remains in the UI. This branch has not measured its Bangla or English accuracy. |
 | Smart routing | Tesseract first; threshold from server settings; Lipi AI fallback | Reduce server calls when local confidence is adequate | Routing logic is present; a browser run is required to verify the fallback path. It inherits both engine limits. |

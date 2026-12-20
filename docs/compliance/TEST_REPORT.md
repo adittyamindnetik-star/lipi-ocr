@@ -6,13 +6,14 @@ Build target: `lipi/openai-icr`. Test date: 20 December 2026 (Asia/Dhaka). Tests
 
 | Check | Result | Evidence |
 |---|---|---|
-| Backend automated suite | **PASS — 5 test cases** | `python -m unittest discover -s backend/tests -v` |
+| Backend automated suite | **PASS — 6 test cases** | `python -m unittest discover -s backend/tests -v` |
 | Authentication, separate per-account salts and RBAC deny cases | **PASS** | Auth/RBAC test: member session accepted; viewer denied account-list and backup export; audit update rejected by append-only trigger |
 | OCR/form recognition, strict-schema failure and field correction audit | **PASS** | Stub recognition result accepted; malformed response returned 502; correction stored and `field_correction` event observed |
 | Amount mismatch, NID length, mobile length, stale-date validation | **PASS** | Unit validation and form endpoint tests |
 | KYC routing | **PASS in mock scope** | Expired document blocked; duplicate NID flagged; exact duplicate image-reuse signal routed to manual review; mock PAD fail and face mismatch routed safely; maker/checker self-approval denied |
+| Fraud domains and case management | **PASS in synthetic signal scope** | Tampered document, duplicate NID, amount mismatch, PAD photo attack and bulk-export signals created routed alerts with bilingual reasons; link relation, assignment, maker self-disposition denial, false-positive feedback, admin-only rule version and audit were exercised |
 | Evidence export, wallet photo/share/revocation, and KYC audit trail | **PASS in mock scope** | JSON evidence manifest returned; encrypted photo served only to wallet owner or password-protected share; photo-view and share-access events recorded |
-| Backup/restore round trip | **PASS** | Restored employee, employee file blob, digitized document blob, 3 accounts and wallet item; account API omitted salt/hash fields |
+| Backup/restore round trip | **PASS** | Restored employee, employee file blob, digitized document blob, 4 accounts and wallet item; account API omitted salt/hash fields |
 | OpenAI Responses API request | **PASS with mocked HTTP transport** | Request carried runtime model and strict JSON schema; mocked response parsed without any live API key |
 | Python compilation | **PASS** | `python -m py_compile backend/app/*.py backend/tests/*.py backend/tools/*.py` |
 | Inline frontend JavaScript parse | **PASS** | Extracted inline script; `node --check /tmp/lipi-inline.js` |

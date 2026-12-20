@@ -1,6 +1,6 @@
 # Lipi API
 
-FastAPI backend for DPSL employee and document records, server-side accounts/RBAC, OCR/ICR, review, encrypted backup, the identity wallet and the Digital KYC Engine.
+FastAPI backend for DPSL employee and document records, server-side accounts/RBAC, OCR/ICR, review, encrypted backup, the identity wallet, Digital KYC Engine and Fraud Detection Engine.
 
 The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. Its live PAD and face providers are not included; mock adapters are synthetic plumbing checks only.
 
@@ -17,6 +17,10 @@ Set `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, and a JSON array in `LIPI_BOOTSTRAP_USE
 Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Lipi AI. The model identifier is read from configuration. `DATABASE_URL` accepts SQLite and PostgreSQL URLs. SQLite is the local-development default. Set `S3_BUCKET` and server-side S3/MinIO values for object storage; without it, local blobs are written below `BLOB_DIR`.
 
 The interface expects `/api` on the same origin. For a separate frontend host, set `CORS_ORIGINS` to exact origin names and put TLS, ingress request limits and operational monitoring in front of the API.
+
+## Fraud Detection Engine
+
+`POST /api/fraud/check` accepts typed signals, evidence references, link values and optional model scores. Signal rules produce bilingual reasons, a 0–100 score and final pass/review/block route. Only hashed link values are stored for case linkage. Alerts support list/detail, assignment, false-positive/confirmed/inconclusive disposition, evidence JSON and summary statistics. `/api/fraud/rules` is admin-only; each accepted update adds a version and audit event. OCR form recognition, KYC document/PAD/face checks and repeated DMS downloads feed the shared rule engine. Inputs and thresholds are not measured fraud detection; provider and institutional baselines are required for production tuning.
 
 ## KYC provider state
 
