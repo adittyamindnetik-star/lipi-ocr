@@ -1,59 +1,71 @@
 <p align="center"><img src="assets/dpsl-logo.png" alt="DPSL" width="96"></p>
 
-# DPSL — Employee & Document Management
+# Lipi / DPSL
 
-Employee biodata (জীবন বৃত্তান্ত) and document management for **Dhaka Property Services Limited** (ঢাকা প্রপার্টি সার্ভিসেস লিঃ).
-The whole application is one file, `index.html`.
+Lipi is the DPSL employee and document management workspace with a bilingual OCR/ICR studio and a named **Digital KYC Engine**. The interface remains a single `index.html`; employee, document, account, audit and KYC records are held by the FastAPI backend. IndexedDB is used only for local OCR model caching.
 
-## What it does
+The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. This is a design target. No independent lab evaluation, bank approval, or biometric performance figure is represented.
 
-**DPSL Digital Workplace — Employee & Document Intelligence.** Manrope typography, DPSL Signature design (split-screen sign-in, executive overview with an action center, review center, Ctrl/⌘ K search-and-jump). Signing in always opens the Overview.
+## Product areas
 
+- Employee biodata, review, required files, bulk upload, bulk ZIP download and employee backup/restore.
+- Digitized document vault with metadata, text search, tags, sharing, file blobs and audit events.
+- OCR studio with Standard (on-device Tesseract), Smart (Tesseract then server-side Lipi AI below the configured threshold), and Lipi AI (server-side OpenAI Responses API) engines.
+- Banking form extraction templates for account opening, loan application, deposit slip, withdrawal slip and cheque. Field validation flags route uncertain records to a human correction queue.
+- Digital KYC Engine sessions for consent, document capture/extraction, face quality, PAD challenge, 1:1 match, manual decisions, wallet credentials, provider hooks, paper fallback and reporting.
+- Server-side accounts, roles, permissions, settings, append-only audit, encrypted backup/restore and encrypted blob storage.
 
-**Employee management**
-- Directory built for thousands of employees (tested with 4,000): search by name, employee no., NID, mobile or district; filter by designation, site and status; paging.
-- *Bulk upload* from CSV or Excel (.xlsx): download the *Bulk upload form* (Excel, next to the Bulk upload button: every form field except photo and documents, drop-down lists, Bangla labels and instructions), fill it, upload, check the preview, import. Rows are matched by employee no. — new ones are created, existing ones updated (empty cells never erase data). *Download list* uses the same columns.
-- Biodata form with every field of DPSL's paper form — personal details, permanent address, identity and physical details, education, experience, spouse, emergency contact, brothers and sisters, children, people who can identify the employee, declaration with on-screen signature, and recommender. Photo upload, autosave, NID and mobile checks, completion %.
-- The filled form in the exact two-page A4 layout of the paper form: *Download PDF* or *Print*. Approving a form saves its PDF to the employee's documents.
-- Workflow: *Submit for review* → *Approve* or *Return for changes*.
+## Local setup
 
-**Documents**
-- Per-employee documents: any number of uploads at any time (photos, scans, PDFs, Office files, up to 25 MB each), by category, grouped by upload date; view, download, delete, extract text.
-- *Employee documents*: one row per employee; click to see what is uploaded and which required documents are still missing (the list is set in Settings). Download one employee's documents as a zip, or switch on *Bulk download*, tick employees on the left (search to find them) and download one zip with a folder per employee plus a summary sheet.
-- *Digitized documents*: folders, document types, tags, reference numbers, full-text search with highlights, notes, check-out / check-in, version history with restore, activity log, password-protected expiring share links (AES-256-GCM inside the link), backup and restore.
+Use Python 3.11+ and Node.js only if you want to check the inline browser script. From the repository root:
 
-**Capture & digitize**
-- Photos, scans and PDFs in Bangla and English; automatic straightening, crop, clean-up; text extraction with confidence per word; PDFs with built-in text are read directly.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+```
 
-**Administration**
-- Capture also holds Analytics and All digitized documents.
-- Users and roles, settings, and an audit trail with CSV export (with *Add sample activity* for demos).
-- Roles: tick what each role can see and do (view / edit / import / approve / delete employees; view / upload / download / delete documents; capture, edit, share and delete digitized documents; administration pages). Add your own roles. Employees do not sign in.
+Set environment variables in the server process. `backend/.env.example` lists all supported names. Generate a JWT signing secret, data encryption key and distinct password for each bootstrap user locally; do not put generated values in this repository. `LIPI_BOOTSTRAP_USERS` accepts a JSON array with `username`, `name`, `role` and `password` per account. Duplicate account passwords are rejected. No default account is shipped.
 
-## Sign-in
+For a local SQLite and filesystem run, configure `JWT_SECRET`, `DATA_ENCRYPTION_KEY` and `LIPI_BOOTSTRAP_USERS`, then start:
 
-- Built-in accounts: `mindnetik` (Super Admin — sees and can do everything), `admin1` and `admin2` (Admin — upload and edit, cannot delete or manage users and settings). Their password is stored in `index.html` only as a salted PBKDF2-SHA256 hash (`PWH` constant). To change it, generate a new salt and hash:
+```bash
+uvicorn backend.app.main:create_app --factory --reload
+```
 
-  ```bash
-  python3 -c "import hashlib,os,base64;p=input('New password: ').encode();s=os.urandom(16);print('salt:',base64.b64encode(s).decode());print('hash:',base64.b64encode(hashlib.pbkdf2_hmac('sha256',p,s,210000,32)).decode())"
-  ```
-- Other staff accounts are created by the Super Admin; there is no public sign-up. Five wrong attempts lock sign-in for 10 minutes; automatic sign-out after inactivity is set in Settings.
+The FastAPI app serves the repository's `index.html` and assets on the same origin by default (`LIPI_SERVE_FRONTEND=true`), so the page can call `/api`; a production reverse proxy can serve the static files separately. For separate origins, set `CORS_ORIGINS` to an exact list of allowed frontend origins. Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Lipi AI. The application does not include a model name or key. PostgreSQL is supported with `DATABASE_URL`; SQLite is intended for local development. S3/MinIO is selected with `S3_BUCKET` and its server-side connection settings.
 
-## Hosting
+`LIPI_MOCK_PROVIDERS=true` enables explicitly synthetic KYC adapters for local tests. Keep it unset for normal operation. It does not provide real document, face, PAD, NID, screening or core-banking decisions.
 
-**GitHub Pages:** Settings → Pages → *Deploy from a branch* → `main`, `/ (root)`. After each push, hard-refresh (Ctrl+Shift+R / Cmd+Shift+R); the sign-in page shows the version.
+## Verification
 
-**Storage.** On a static host there is no server, so data is kept in each browser (IndexedDB / localStorage) — use *Back up* / *Restore* to move it between computers. All employee reads and writes go through one object, `DP`, in `index.html`: to deploy on DPSL's own server, replace its methods with calls to the server's API.
+Run the backend acceptance tests with:
 
-> Sign-in checks run in the browser. For production use with real employee data, move accounts, password checks and storage to DPSL's server.
+```bash
+python -m unittest discover -s backend/tests -v
+```
+
+The tests use synthetic images, ephemeral test credentials and mock providers. They do not call a live OpenAI account. The standards and deployment evidence pack is in [`docs/compliance/`](docs/compliance/TRACEABILITY.md).
+
+## Known limits
+
+- Bangla handwriting accuracy is **UNMEASURED** until a representative POC with consented forms is run. Model-reported confidence is not calibrated accuracy.
+- No production face matcher or PAD provider is configured. Face quality uses basic client-supplied metrics; pose, occlusion, depth, camera attestation and injection detection are not demonstrated.
+- Government NID, sanctions/PEP/adverse-media and core-banking adapters are interfaces only. No external screening result is fabricated.
+- The local video KYC workflow is a labelled state mock; WebRTC agent capture is not configured.
+- PDF/A evidence export, automated retention purging, transaction ceiling enforcement, complete periodic review scheduling, and branch/agent productivity data are not implemented.
+- Bangladesh Bank BRPD-1 Circular No. 08 (11 March 2026; effective 1 September 2026) and its payment-system/BACPS reference page were checked on 20 December 2026 and are linked in the deployment evidence. Lipi is not assessed against the circular, does not enforce product ceilings, and has no institution approval claim.
 
 ## Files
 
-```
-index.html              the application
-models/*.traineddata    Bangla and English language files (hosted sites)
-models/*.b64.txt        the same files in base64
-assets/dpsl-logo.png    DPSL logo
+```text
+index.html                  DPSL interface and Tesseract OCR
+backend/app/                FastAPI, auth/RBAC, data, recognition and KYC
+backend/tests/              Synthetic API and validation checks
+backend/tools/              Internal PAD metric harness
+docs/compliance/            Traceability, security, privacy and test evidence
+models/                     Bangla and English Tesseract data
+assets/dpsl-logo.png        DPSL logo
 ```
 
-Language files: Tesseract `tessdata_fast` (Apache License 2.0). Text engine: tesseract.js (Apache License 2.0). PDF reading: pdf.js (Apache License 2.0).
+Migration note: this repository replaces the original Claude artifact runtime with the Lipi backend and OpenAI Responses API.

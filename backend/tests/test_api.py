@@ -1,0 +1,239 @@
+"""API and security checks using synthetic images and mock providers only."""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import os
+import secrets
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+import httpx
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw
+from sqlalchemy import text
+from sqlalchemy.exc import DatabaseError
+
+from backend.app.main import create_app
+from backend.app.recognition import OpenAIResponsesRecognizer, validate_fields
+from backend.app.storage import BlobStore
+
+
+class MemoryBlobs:
+    def __init__(self): self.values: dict[str, bytes] = {}
+    def put(self, key: str, body: bytes, content_type: str) -> None: self.values[key] = body
+    def get(self, key: str) -> bytes | None: return self.values.get(key)
+    def delete(self, key: str) -> None: self.values.pop(key, None)
+
+
+class StubRecognizer:
+    def __init__(self): self.invalid = False; self.kyc_expired = False; self.bad_form = False
+    async def recognize(self, image, mode, lang, template=None):
+        if self.invalid: return {"unexpected": True}, {"input_tokens": 1, "output_tokens": 1}
+        if mode == "ocr": return {"text": "বাংলা ১২৩\nEnglish line"}, {"input_tokens": 12, "output_tokens": 7}
+        if mode == "icr": return {"text": "হাতে লেখা লাইন", "lines": [{"text": "হাতে লেখা লাইন", "confidence": 52, "is_handwritten": True}]}, {"input_tokens": 13, "output_tokens": 8}
+        fields = []
+        for definition in template["fields"]:
+            key, kind = definition["key"], definition["type"]
+            value, confidence = "", 92
+            if key == "name": value = "Amina Akter"
+            elif key == "name_bn": value = "আমিনা আক্তার"
+            elif key == "name_en": value = "Amina Akter"
+            elif key == "nid": value = "1234567890" if not self.bad_form else "123"
+            elif key == "mobile": value = "01712345678" if not self.bad_form else "123"
+            elif key == "dob": value = "1990-01-02"
+            elif key == "expiry": value = "2020-01-01" if self.kyc_expired else "2035-01-01"
+            elif key == "address": value = "Dhaka"
+            elif key == "amount_figures": value = "1000"
+            elif key == "amount_words": value = "two thousand"
+            elif key == "date": value = "2020-01-01" if self.bad_form else "2035-01-01"
+            elif kind == "checkbox": value = "yes"
+            elif kind in {"account", "digits"}: value = "12345678"
+            else: value = "Synthetic value"
+            if self.bad_form and key == "amount_words": confidence = 55
+            fields.append({"key": key, "value": value, "raw_text": value, "confidence": confidence, "zone": None})
+        return {"fields": fields}, {"input_tokens": 20, "output_tokens": 12}
+
+
+def synthetic_png() -> bytes:
+    image = Image.effect_noise((900, 900), 70).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    for y in range(0, 900, 90): draw.line((0, y, 899, y), fill=(25, 25, 25), width=2)
+    out = io.BytesIO(); image.save(out, "PNG"); return out.getvalue()
+
+
+class LipiApiTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db_path = str(Path(self.temp.name) / "test.sqlite3")
+        self.passwords = {name: secrets.token_urlsafe(20) for name in ("owner", "member", "viewer")}
+        users = [
+            {"username": "owner", "name": "Test Owner", "role": "superadmin", "password": self.passwords["owner"]},
+            {"username": "member", "name": "Test Maker", "role": "member", "password": self.passwords["member"]},
+            {"username": "viewer", "name": "Test Viewer", "role": "viewer", "password": self.passwords["viewer"]},
+        ]
+        self.env = {"JWT_SECRET": secrets.token_urlsafe(48), "DATA_ENCRYPTION_KEY": base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(), "LIPI_BOOTSTRAP_USERS": json.dumps(users), "LIPI_MOCK_PROVIDERS": "true", "OPENAI_MODEL": "test-model"}
+        self.saved_env = {key: os.environ.get(key) for key in self.env}
+        os.environ.update(self.env)
+        self.recognizer = StubRecognizer(); self.blobs = MemoryBlobs()
+        self.app = create_app(f"sqlite:///{self.db_path}", self.recognizer, self.blobs)
+        self.client = TestClient(self.app)
+        self.tokens = {name: self.login(name) for name in self.passwords}
+
+    def tearDown(self):
+        self.client.close(); self.app.state.engine.dispose()
+        for key, value in self.saved_env.items():
+            if value is None: os.environ.pop(key, None)
+            else: os.environ[key] = value
+        self.temp.cleanup()
+
+    def login(self, username: str) -> str:
+        response = self.client.post("/api/auth/login", json={"username": username, "password": self.passwords[username]})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()["access_token"]
+
+    def headers(self, user="owner") -> dict[str, str]: return {"Authorization": f"Bearer {self.tokens[user]}"}
+
+    def start_kyc(self, user="member") -> str:
+        response = self.client.post("/api/kyc/sessions", headers=self.headers(user), json={"purpose": "Synthetic onboarding validation", "language": "ben+eng", "tier": "regular", "consent": True, "device": {"device_id": "synthetic-device-" + user}})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()["id"]
+
+    def test_login_rbac_and_append_only_audit(self):
+        self.assertEqual(self.client.get("/api/auth/me", headers=self.headers("member")).status_code, 200)
+        self.assertEqual(self.client.get("/api/accounts", headers=self.headers("viewer")).status_code, 403)
+        self.assertEqual(self.client.post("/api/backup/export", headers=self.headers("viewer"), json={"passphrase": secrets.token_urlsafe(20)}).status_code, 403)
+        with self.app.state.engine.begin() as conn:
+            with self.assertRaises(DatabaseError): conn.execute(text("UPDATE audit_log SET detail='changed'"))
+
+    def test_recognize_mock_response_schema_failure_and_correction_audit(self):
+        image = "data:image/png;base64," + base64.b64encode(synthetic_png()).decode()
+        response = self.client.post("/api/recognize", headers=self.headers("member"), json={"image": image, "mode": "ocr", "lang": "ben+eng"})
+        self.assertEqual(response.status_code, 200, response.text); self.assertIn("বাংলা ১২৩", response.json()["text"])
+        self.recognizer.bad_form = True
+        form = self.client.post("/api/recognize", headers=self.headers("member"), json={"image": image, "mode": "form", "lang": "ben+eng", "template_id": "loan_application"})
+        self.recognizer.bad_form = False
+        self.assertEqual(form.status_code, 200, form.text)
+        fields = {x["key"]: x for x in form.json()["fields"]}
+        self.assertIn("amount_mismatch", fields["amount_figures"]["flags"])
+        self.assertIn("nid_length", fields["nid"]["flags"]); self.assertIn("mobile_length", fields["mobile"]["flags"])
+        self.assertIn("stale_date", fields["date"]["flags"])
+        queue = self.client.get("/api/reviews", headers=self.headers("member")).json()
+        self.assertTrue(queue)
+        correction = self.client.post(f"/api/reviews/{queue[0]['id']}/correction", headers=self.headers("member"), json={"corrected_value": "Human reviewed value"})
+        self.assertEqual(correction.status_code, 200, correction.text)
+        events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
+        self.assertTrue(any(row["event"] == "field_correction" for row in events))
+        self.recognizer.invalid = True
+        bad = self.client.post("/api/recognize", headers=self.headers("member"), json={"image": image, "mode": "ocr", "lang": "ben"})
+        self.assertEqual(bad.status_code, 502)
+
+    def test_kyc_happy_path_duplicate_expiry_mismatch_and_checker(self):
+        image = synthetic_png()
+        own_sid = self.start_kyc("owner")
+        own_decision = self.client.post(f"/api/kyc/sessions/{own_sid}/decision", headers=self.headers("owner"), json={"decision": "approve", "reason": "Owner cannot check this"})
+        self.assertEqual(own_decision.status_code, 403)
+        sid = self.start_kyc()
+        doc = self.client.post(f"/api/kyc/sessions/{sid}/document", headers=self.headers("member"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "nid", "side": "front"})
+        self.assertEqual(doc.status_code, 200, doc.text); self.assertEqual(doc.json()["status"], "passed", doc.json())
+        duplicate = self.start_kyc()
+        dup_doc = self.client.post(f"/api/kyc/sessions/{duplicate}/document", headers=self.headers("member"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "nid", "side": "front"})
+        self.assertEqual(dup_doc.status_code, 200); self.assertIn("possible_duplicate_nid", dup_doc.json()["flags"])
+        face = self.client.post(f"/api/kyc/sessions/{sid}/face", headers=self.headers("member"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
+        self.assertEqual(face.status_code, 200); self.assertEqual(face.json()["status"], "passed")
+        self.assertTrue(face.json()["image_retained"])
+        duplicate_face_sid = self.start_kyc()
+        duplicate_face = self.client.post(f"/api/kyc/sessions/{duplicate_face_sid}/face", headers=self.headers("member"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
+        self.assertEqual(duplicate_face.status_code, 200); self.assertEqual(duplicate_face.json()["status"], "manual_review"); self.assertIn("exact_face_capture_reuse", duplicate_face.json()["flags"])
+        challenge = self.client.post(f"/api/kyc/sessions/{sid}/challenge", headers=self.headers("member")).json()
+        pad = self.client.post(f"/api/kyc/sessions/{sid}/liveness", headers=self.headers("member"), json={"challenge_id": challenge["challenge_id"], "nonce": challenge["nonce"]})
+        self.assertEqual(pad.status_code, 200); self.assertEqual(pad.json()["status"], "passed")
+        mismatch = self.client.post(f"/api/kyc/sessions/{sid}/match", headers=self.headers("member"), json={"probe_image": "synthetic-face-a", "reference_image": "synthetic-face-b"})
+        self.assertEqual(mismatch.status_code, 200); self.assertEqual(mismatch.json()["status"], "manual_review")
+        # A different account acts as checker for the member's application.
+        decision = self.client.post(f"/api/kyc/sessions/{sid}/decision", headers=self.headers("owner"), json={"decision": "approve", "reason": "Synthetic checks reviewed"})
+        self.assertEqual(decision.status_code, 200, decision.text)
+        wallet = self.client.post("/api/kyc/wallet/issue", headers=self.headers("owner"), json={"session_id": sid, "expires_at": 2145916800, "issuer": "Synthetic test issuer"})
+        self.assertEqual(wallet.status_code, 200, wallet.text)
+        wallet_list = self.client.get("/api/wallet", headers=self.headers("member"))
+        self.assertEqual(wallet_list.status_code, 200); self.assertTrue(wallet_list.json()[0]["credential"]["photo_ref"])
+        photo = self.client.get(f"/api/kyc/wallet/{wallet.json()['id']}/photo", headers=self.headers("member"))
+        self.assertEqual(photo.status_code, 200); self.assertEqual(photo.content, image)
+        share_password = secrets.token_urlsafe(20)
+        share = self.client.post(f"/api/wallet/{wallet.json()['id']}/share", headers=self.headers("member"), json={"consent": True, "password": share_password, "expires_at": int(time.time()) + 86400})
+        self.assertEqual(share.status_code, 200)
+        shared = self.client.post(f"/api/wallet/share/{share.json()['share_token']}", json={"password": share_password})
+        self.assertEqual(shared.status_code, 200); self.assertTrue(shared.json()["photo_data_url"].startswith("data:image/png;base64,"))
+        revoked = self.client.post(f"/api/kyc/wallet/{wallet.json()['id']}/revoke", headers=self.headers("member"))
+        self.assertEqual(revoked.status_code, 200)
+        self.assertEqual(self.client.post(f"/api/wallet/share/{share.json()['share_token']}", json={"password": share_password}).status_code, 404)
+        events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
+        self.assertTrue(any(row["event"] == "wallet_photo_view" for row in events)); self.assertTrue(any(row["event"] == "wallet_share_access" for row in events))
+        self.assertTrue(self.client.get(f"/api/kyc/sessions/{sid}/evidence", headers=self.headers("owner")).json()["audit"])
+        self.recognizer.kyc_expired = True
+        expired_sid = self.start_kyc()
+        expired = self.client.post(f"/api/kyc/sessions/{expired_sid}/document", headers=self.headers("member"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "passport", "side": "single"})
+        self.assertEqual(expired.status_code, 200); self.assertIn("document_expired", expired.json()["flags"]); self.assertEqual(expired.json()["status"], "fail")
+        challenge2 = self.client.post(f"/api/kyc/sessions/{expired_sid}/challenge", headers=self.headers("member")).json()
+        pad_fail = self.client.post(f"/api/kyc/sessions/{expired_sid}/liveness", headers=self.headers("member"), json={"challenge_id": challenge2["challenge_id"], "nonce": challenge2["nonce"], "mock_result": "fail"})
+        self.assertEqual(pad_fail.json()["status"], "fail")
+        timed_sid = self.start_kyc()
+        with self.app.state.engine.begin() as conn: conn.execute(text("UPDATE kyc_sessions SET expires_at=1 WHERE id=:id"), {"id": timed_sid})
+        self.assertEqual(self.client.get(f"/api/kyc/sessions/{timed_sid}", headers=self.headers("member")).json()["status"], "expired")
+        events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
+        self.assertTrue(any(row["event"] == "kyc_session_expired" and timed_sid in row["detail"] for row in events))
+
+    def test_backup_restore_roundtrip_employees_files_documents_and_wallet(self):
+        employee = self.client.put("/api/employees/E-1", headers=self.headers(), json={"id": "E-1", "name": "Synthetic Employee"})
+        self.assertEqual(employee.status_code, 200)
+        uploaded = self.client.post("/api/employees/E-1/files", headers=self.headers(), data={"category": "Form"}, files={"file": ("form.txt", b"synthetic employee file", "text/plain")})
+        self.assertEqual(uploaded.status_code, 200)
+        document = self.client.put("/api/documents/D-1", headers=self.headers(), json={"title": "Synthetic document", "type": "form"})
+        self.assertEqual(document.status_code, 200)
+        self.assertEqual(self.client.post("/api/documents/D-1/blob", headers=self.headers(), files={"file": ("doc.txt", b"synthetic document blob", "text/plain")}).status_code, 200)
+        wallet = self.client.post("/api/wallet", headers=self.headers(), json={"name": "Synthetic User", "nid_ref_masked": "******1234", "verification_level": "simplified", "expires_at": 2145916800, "issuer": "Synthetic", "purpose": "Test backup round trip", "consent": True})
+        self.assertEqual(wallet.status_code, 200)
+        passphrase = secrets.token_urlsafe(24)
+        bundle = self.client.post("/api/backup/export", headers=self.headers(), json={"passphrase": passphrase})
+        self.assertEqual(bundle.status_code, 200)
+        self.client.delete("/api/employees/E-1", headers=self.headers())
+        restored = self.client.post("/api/backup/restore", headers=self.headers(), params={"passphrase": passphrase}, files={"file": ("backup.enc", bundle.content, "application/octet-stream")})
+        self.assertEqual(restored.status_code, 200, restored.text)
+        self.assertEqual(restored.json()["employees"], 1); self.assertEqual(restored.json()["employee_files"], 1); self.assertEqual(restored.json()["documents"], 1); self.assertEqual(restored.json()["wallet_items"], 1)
+        self.assertEqual(self.client.get("/api/employees", headers=self.headers()).json()[0]["name"], "Synthetic Employee")
+        self.assertEqual(self.client.get("/api/employees/E-1/files", headers=self.headers()).json()[0]["name"], "form.txt")
+        self.assertEqual(self.client.get("/api/documents/D-1/blob", headers=self.headers()).content, b"synthetic document blob")
+        self.assertEqual(restored.json()["accounts"], 3)
+        self.assertEqual(len(self.client.get("/api/accounts", headers=self.headers()).json()), 3)
+        self.assertTrue(all("pw_hash" not in account and "salt" not in account for account in self.client.get("/api/accounts", headers=self.headers()).json()))
+
+    def test_validation_rules_and_openai_responses_mock_transport(self):
+        template = {"fields": [{"key": "nid", "label": "NID", "type": "nid"}, {"key": "mobile", "label": "Mobile", "type": "mobile"}, {"key": "date", "label": "Date", "type": "date"}, {"key": "amount_figures", "label": "Figures", "type": "amount_figures"}, {"key": "amount_words", "label": "Words", "type": "amount_words"}]}
+        fields = [{"key": "nid", "value": "১২৩", "raw_text": "১২৩", "confidence": 95}, {"key": "mobile", "value": "০১৭১২", "raw_text": "০১৭১২", "confidence": 90}, {"key": "date", "value": "2020-01-01", "raw_text": "2020-01-01", "confidence": 95}, {"key": "amount_figures", "value": "1,000", "raw_text": "1,000", "confidence": 90}, {"key": "amount_words", "value": "two thousand", "raw_text": "two thousand", "confidence": 90}]
+        result = validate_fields(fields, template)
+        flags = {item["key"]: item["flags"] for item in result}
+        self.assertIn("nid_length", flags["nid"]); self.assertIn("mobile_length", flags["mobile"]); self.assertIn("stale_date", flags["date"]); self.assertIn("amount_mismatch", flags["amount_figures"])
+        image = "data:image/png;base64," + base64.b64encode(synthetic_png()).decode()
+        seen = {}
+        async def handler(request):
+            seen["body"] = json.loads(request.content)
+            return httpx.Response(200, json={"output_text": json.dumps({"text": "mock response"}), "usage": {"input_tokens": 4, "output_tokens": 2}})
+        old_key, old_model = os.environ.get("OPENAI_API_KEY"), os.environ.get("OPENAI_MODEL")
+        try:
+            os.environ["OPENAI_API_KEY"] = secrets.token_urlsafe(32); os.environ["OPENAI_MODEL"] = "test-model"
+            import asyncio
+            data, usage = asyncio.run(OpenAIResponsesRecognizer(httpx.MockTransport(handler)).recognize(image, "ocr", "ben"))
+        finally:
+            if old_key is None: os.environ.pop("OPENAI_API_KEY", None)
+            else: os.environ["OPENAI_API_KEY"] = old_key
+            if old_model is None: os.environ.pop("OPENAI_MODEL", None)
+            else: os.environ["OPENAI_MODEL"] = old_model
+        self.assertEqual(data["text"], "mock response"); self.assertEqual(usage["input_tokens"], 4)
+        self.assertTrue(seen["body"]["text"]["format"]["strict"])
+        self.assertEqual(seen["body"]["model"], "test-model")
+
+
+if __name__ == "__main__": unittest.main()

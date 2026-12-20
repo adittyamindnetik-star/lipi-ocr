@@ -1,0 +1,34 @@
+# Lipi API
+
+FastAPI backend for DPSL employee and document records, server-side accounts/RBAC, OCR/ICR, review, encrypted backup, the identity wallet and the Digital KYC Engine.
+
+The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. Its live PAD and face providers are not included; mock adapters are synthetic plumbing checks only.
+
+## Start locally
+
+Install `backend/requirements.txt`, set process environment variables from `backend/.env.example`, and run from the repository root:
+
+```bash
+uvicorn backend.app.main:create_app --factory --reload
+```
+
+Set `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, and a JSON array in `LIPI_BOOTSTRAP_USERS`. Each account must have its own password. Account passwords are independently salted and hashed while seeding. No default account or shared password is shipped. Keep generated values outside the repository.
+
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Lipi AI. The model identifier is read from configuration. `DATABASE_URL` accepts SQLite and PostgreSQL URLs. SQLite is the local-development default. Set `S3_BUCKET` and server-side S3/MinIO values for object storage; without it, local blobs are written below `BLOB_DIR`.
+
+The interface expects `/api` on the same origin. For a separate frontend host, set `CORS_ORIGINS` to exact origin names and put TLS, ingress request limits and operational monitoring in front of the API.
+
+## KYC provider state
+
+Session, consent, document evidence, face quality metadata, challenge, decision and wallet records have API workflows. KYC document and submitted face images are encrypted with `DATA_ENCRYPTION_KEY` before blob storage. Their configured retention value is not a scheduled deletion job. The face quality values are basic client metrics, and the mock face/PAD providers make no identity or attack-detection claim. NID, sanctions/PEP/adverse-media and core-banking provider hooks return no real results. Video KYC is a workflow mock.
+
+Current e-KYC design reference: Bangladesh Bank BRPD-1 Circular No. 08, “Guidelines on Electronic Know-Your-Customer (e-KYC),” dated 11 March 2026 and effective 1 September 2026: <https://www.bb.org.bd/mediaroom/circulars/brpd/mar112026brpd-108.pdf>. The app has not been assessed against the circular. Tier labels, paper fallback and workflow steps do not establish that assessment. See `../docs/compliance/DEPLOYMENT_BANK.md`.
+
+## Tests
+
+```bash
+python -m unittest discover -s backend/tests -v
+python backend/tools/pad_evaluate.py backend/tests/fixtures/pad_synthetic.csv
+```
+
+These checks use synthetic data and mock adapters. They do not call a live OpenAI account or measure production biometric/document performance.

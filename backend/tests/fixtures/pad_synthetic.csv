@@ -1,0 +1,10 @@
+species,presentation,decision
+internal_sample,bona_fide,accept
+internal_sample,bona_fide,accept
+internal_sample,bona_fide,review
+printed_photo,attack,reject
+printed_photo,attack,reject
+printed_photo,attack,review
+screen_replay,attack,accept
+screen_replay,attack,reject
+screen_replay,attack,review
