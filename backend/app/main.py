@@ -20,10 +20,10 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import Column, Integer, MetaData, String, Table, Text, create_engine, text
+from sqlalchemy import Column, Integer, MetaData, String, Table, Text, create_engine, inspect, text
 from sqlalchemy.engine import Connection, Engine
 from PIL import Image, ImageFilter, ImageStat
 
@@ -87,7 +87,11 @@ documents = Table("documents", md, Column("id", String, primary_key=True), Colum
 settings = Table("settings", md, Column("key", String, primary_key=True), Column("value", Text, nullable=False))
 user_settings = Table("user_settings", md, Column("user_id", String, primary_key=True), Column("key", String, primary_key=True), Column("value", Text, nullable=False))
 templates = Table("templates", md, Column("id", String, primary_key=True), Column("payload", Text, nullable=False))
-audit_log = Table("audit_log", md, Column("id", String, primary_key=True), Column("at", Integer, nullable=False), Column("actor_id", String), Column("actor_email", String), Column("actor_name", String), Column("event", String, nullable=False), Column("detail", Text, nullable=False))
+audit_log = Table("audit_log", md, Column("id", String, primary_key=True), Column("at", Integer, nullable=False), Column("actor_id", String), Column("actor_email", String), Column("actor_name", String), Column("event", String, nullable=False), Column("detail", Text, nullable=False), Column("sequence_no", Integer), Column("prev_hash", String), Column("entry_hash", String))
+audit_chain_state = Table("audit_chain_state", md, Column("id", String, primary_key=True), Column("sequence_no", Integer, nullable=False), Column("last_hash", String, nullable=False))
+auth_rate_limits = Table("auth_rate_limits", md, Column("username_hash", String, primary_key=True), Column("attempts_json", Text, nullable=False), Column("updated_at", Integer, nullable=False))
+refresh_tokens = Table("refresh_tokens", md, Column("id", String, primary_key=True), Column("token_hash", String, nullable=False, unique=True), Column("user_id", String, nullable=False), Column("created_at", Integer, nullable=False), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer), Column("rotated_to", String))
+revoked_access_tokens = Table("revoked_access_tokens", md, Column("jti", String, primary_key=True), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer, nullable=False))
 recognition_usage = Table("recognition_usage", md, Column("id", String, primary_key=True), Column("at", Integer, nullable=False), Column("user_id", String, nullable=False), Column("mode", String, nullable=False), Column("model", String), Column("input_tokens", Integer, nullable=False), Column("output_tokens", Integer, nullable=False), Column("estimated_cost_usd", String))
 review_items = Table("review_items", md, Column("id", String, primary_key=True), Column("recognition_id", String, nullable=False), Column("user_id", String, nullable=False), Column("field_key", String, nullable=False), Column("label", String, nullable=False), Column("value", Text, nullable=False), Column("raw_text", Text, nullable=False), Column("confidence", String, nullable=False), Column("flags", Text, nullable=False), Column("zone", Text), Column("status", String, nullable=False), Column("corrected_value", Text), Column("reviewer_id", String), Column("created_at", Integer, nullable=False), Column("updated_at", Integer, nullable=False))
 wallet_items = Table("wallet_items", md, Column("id", String, primary_key=True), Column("owner_id", String, nullable=False), Column("encrypted_payload", Text, nullable=False), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer), Column("created_at", Integer, nullable=False))
@@ -107,6 +111,10 @@ DEFAULT_CONFIG = {"engine": "tess", "lang": "ben+eng", "thr": 70, "maxFiles": 30
 class LoginIn(BaseModel):
     username: str = Field(min_length=1, max_length=200)
     password: str = Field(min_length=1, max_length=1024)
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(min_length=20, max_length=256)
 
 
 class AccountIn(BaseModel):
@@ -175,6 +183,14 @@ def _loads(value: str | None, fallback: Any = None) -> Any:
         return fallback
 
 
+def _save_login_attempts(conn: Connection, username_hash: str, attempts: list[int], now: int) -> None:
+    exists = conn.execute(text("SELECT 1 FROM auth_rate_limits WHERE username_hash=:hash"), {"hash": username_hash}).first()
+    if exists:
+        conn.execute(auth_rate_limits.update().where(auth_rate_limits.c.username_hash == username_hash).values(attempts_json=_json(attempts), updated_at=now))
+    else:
+        conn.execute(auth_rate_limits.insert().values(username_hash=username_hash, attempts_json=_json(attempts), updated_at=now))
+
+
 def _row(row: Any) -> dict[str, Any] | None:
     return dict(row._mapping) if row is not None else None
 
@@ -195,7 +211,39 @@ def _config(conn: Connection) -> dict[str, Any]:
 
 
 def _append_audit(conn: Connection, actor: dict[str, Any] | None, event: str, detail: str = "") -> None:
-    conn.execute(audit_log.insert().values(id=str(uuid.uuid4()), at=_now(), actor_id=(actor or {}).get("id"), actor_email=(actor or {}).get("email"), actor_name=(actor or {}).get("name"), event=event[:80], detail=str(detail)[:1000]))
+    if conn.dialect.name == "sqlite":
+        conn.execute(text("UPDATE audit_chain_state SET sequence_no=sequence_no WHERE id='main'"))
+    else:
+        conn.execute(text("SELECT sequence_no FROM audit_chain_state WHERE id='main' FOR UPDATE")).first()
+    state = conn.execute(text("SELECT sequence_no,last_hash FROM audit_chain_state WHERE id='main'")).first()
+    sequence_no = (int(state._mapping["sequence_no"]) if state else 0) + 1
+    previous = str(state._mapping["last_hash"]) if state else "0" * 64
+    item = {"id": str(uuid.uuid4()), "at": _now(), "actor_id": (actor or {}).get("id"),
+            "actor_email": (actor or {}).get("email"), "actor_name": (actor or {}).get("name"),
+            "event": event[:80], "detail": str(detail)[:1000], "sequence_no": sequence_no, "prev_hash": previous}
+    item["entry_hash"] = hashlib.sha256(_json(item).encode("utf-8")).hexdigest()
+    conn.execute(audit_log.insert().values(**item))
+    if state:
+        conn.execute(audit_chain_state.update().where(audit_chain_state.c.id == "main").values(sequence_no=sequence_no, last_hash=item["entry_hash"]))
+    else:
+        conn.execute(audit_chain_state.insert().values(id="main", sequence_no=sequence_no, last_hash=item["entry_hash"]))
+
+
+def _verify_audit_chain(conn: Connection) -> dict[str, Any]:
+    rows = conn.execute(text("SELECT * FROM audit_log ORDER BY sequence_no,id")).all()
+    previous = "0" * 64
+    expected_sequence = 1
+    for row in rows:
+        item = dict(row._mapping)
+        canonical = {key: item[key] for key in ("id", "at", "actor_id", "actor_email", "actor_name", "event", "detail", "sequence_no", "prev_hash")}
+        digest = hashlib.sha256(_json(canonical).encode("utf-8")).hexdigest()
+        if item.get("sequence_no") != expected_sequence or item.get("prev_hash") != previous or not hmac.compare_digest(str(item.get("entry_hash") or ""), digest):
+            return {"valid": False, "checked_entries": expected_sequence - 1, "first_invalid_id": item["id"], "last_hash": previous}
+        previous = digest; expected_sequence += 1
+    state = conn.execute(text("SELECT sequence_no,last_hash FROM audit_chain_state WHERE id='main'")).first()
+    if state and (int(state._mapping["sequence_no"]) != len(rows) or state._mapping["last_hash"] != previous):
+        return {"valid": False, "checked_entries": len(rows), "first_invalid_id": None, "last_hash": previous, "state_mismatch": True}
+    return {"valid": True, "checked_entries": len(rows), "first_invalid_id": None, "last_hash": previous}
 
 
 def _perm(conn: Connection, user: dict[str, Any], permission: str) -> bool:
@@ -365,6 +413,30 @@ def _seed_accounts(conn: Connection) -> None:
 def _init_db(engine: Engine) -> None:
     md.create_all(engine)
     with engine.begin() as conn:
+        if engine.dialect.name == "sqlite":
+            conn.exec_driver_sql("DROP TRIGGER IF EXISTS audit_no_update")
+            conn.exec_driver_sql("DROP TRIGGER IF EXISTS audit_no_delete")
+        elif engine.dialect.name == "postgresql":
+            conn.exec_driver_sql("DROP TRIGGER IF EXISTS lipi_audit_immutable_trg ON audit_log")
+        audit_columns = {column["name"] for column in inspect(engine).get_columns("audit_log")}
+        for name, sql_type in (("sequence_no", "INTEGER"), ("prev_hash", "VARCHAR(64)"), ("entry_hash", "VARCHAR(64)")):
+            if name not in audit_columns:
+                conn.exec_driver_sql(f"ALTER TABLE audit_log ADD COLUMN {name} {sql_type}")
+        legacy_rows = conn.execute(text("SELECT id,at,actor_id,actor_email,actor_name,event,detail,sequence_no,prev_hash,entry_hash FROM audit_log WHERE entry_hash IS NULL ORDER BY at,id")).all()
+        if legacy_rows:
+            conn.execute(text("DELETE FROM audit_chain_state WHERE id='main'"))
+            previous = "0" * 64
+            for sequence_no, row in enumerate(legacy_rows, 1):
+                item = dict(row._mapping)
+                canonical = {key: item[key] for key in ("id", "at", "actor_id", "actor_email", "actor_name", "event", "detail")}
+                canonical.update({"sequence_no": sequence_no, "prev_hash": previous})
+                entry_hash = hashlib.sha256(_json(canonical).encode("utf-8")).hexdigest()
+                conn.execute(text("UPDATE audit_log SET sequence_no=:seq,prev_hash=:prev,entry_hash=:hash WHERE id=:id"), {"seq": sequence_no, "prev": previous, "hash": entry_hash, "id": item["id"]})
+                previous = entry_hash
+            conn.execute(audit_chain_state.insert().values(id="main", sequence_no=len(legacy_rows), last_hash=previous))
+        elif not conn.execute(text("SELECT id FROM audit_chain_state WHERE id='main'")).first():
+            tail = conn.execute(text("SELECT sequence_no,entry_hash FROM audit_log ORDER BY sequence_no DESC LIMIT 1")).first()
+            conn.execute(audit_chain_state.insert().values(id="main", sequence_no=int(tail._mapping["sequence_no"]) if tail else 0, last_hash=str(tail._mapping["entry_hash"]) if tail else "0" * 64))
         if not conn.execute(text("SELECT key FROM settings WHERE key='app'")).first():
             conn.execute(settings.insert().values(key="app", value=_json(DEFAULT_CONFIG)))
         for template in TEMPLATES:
@@ -422,6 +494,43 @@ def _steps(conn: Connection, session_id: str) -> list[dict[str, Any]]:
         except Exception as exc: raise HTTPException(503, "KYC evidence encryption key is unavailable") from exc
         result.append({**item, "score": float(item["score"]) if item["score"] else None, "evidence": evidence})
     return result
+
+
+def _run_kyc_retention_sweep(conn: Connection, app: FastAPI, actor: dict[str, Any], now: int | None = None, session_id: str | None = None) -> dict[str, Any]:
+    now = now or _now(); days = max(0, min(3650, int(_config(conn).get("kyc", {}).get("raw_image_retention_days", 90))))
+    cutoff = now - days * 86400; expired_refs: list[tuple[str, str, str, bool]] = []
+    query = "SELECT * FROM kyc_steps"; params: dict[str, Any] = {}
+    if session_id:
+        query += " WHERE session_id=:sid"; params["sid"] = session_id
+    for row in conn.execute(text(query + " ORDER BY created_at,id"), params).all():
+        item = dict(row._mapping)
+        if not session_id and int(item["created_at"]) > cutoff: continue
+        try: evidence = _open_json(item["evidence_json"], b"kyc-step:" + item["session_id"].encode() + b":" + item["id"].encode())
+        except Exception: continue
+        key = evidence.get("blob_key") if isinstance(evidence, dict) else None
+        if not key: continue
+        existed = app.state.blobs.get(key) is not None
+        if existed: app.state.blobs.delete(key)
+        expired_refs.append((item["session_id"], item["id"], key, existed))
+        evidence["blob_key"] = None; evidence["raw_image_deleted"] = True; evidence["retention_deleted_at"] = now
+        conn.execute(kyc_steps.update().where(kyc_steps.c.id == item["id"]).values(evidence_json=_seal_json(evidence, b"kyc-step:" + item["session_id"].encode() + b":" + item["id"].encode())))
+    sessions_touched = set()
+    for sid, _step_id, key, _existed in expired_refs:
+        sessions_touched.add(sid)
+        for row in conn.execute(text("SELECT * FROM wallet_items")).all():
+            wallet = dict(row._mapping)
+            try: credential = json.loads(_decrypt_data(base64.b64decode(wallet["encrypted_payload"]), b"wallet:" + wallet["owner_id"].encode()))
+            except Exception: continue
+            if credential.get("photo_ref") == key:
+                credential.pop("photo_ref", None); credential["photo_retention_deleted"] = True
+                encrypted = _encrypt_data(_json(credential).encode(), b"wallet:" + wallet["owner_id"].encode())
+                conn.execute(wallet_items.update().where(wallet_items.c.id == wallet["id"]).values(encrypted_payload=base64.b64encode(encrypted).decode()))
+    for sid in sorted(sessions_touched):
+        _step(conn, sid, "retention_deletion", "completed", {"deleted_image_blobs": sum(1 for item in expired_refs if item[0] == sid and item[3]), "retention_days": days, "at": now}, None, actor["id"])
+        conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == sid).values(version=kyc_sessions.c.version + 1))
+    deleted_count = sum(1 for item in expired_refs if item[3])
+    _append_audit(conn, actor, "kyc_retention_sweep", f"sessions={len(sessions_touched)}; blobs={deleted_count}; retention_days={days}")
+    return {"deleted_image_blobs": deleted_count, "sessions_updated": len(sessions_touched), "retention_days": days, "cutoff": cutoff}
 
 
 def _risk(conn: Connection, session: dict[str, Any], extracted: dict[str, Any], doc_expired: bool = False) -> dict[str, Any]:
@@ -556,16 +665,20 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         with request.app.state.engine.begin() as conn:
             yield conn
 
-    def auth_dep(authorization: str | None = Header(default=None), conn: Connection = Depends(db_dep)):
+    def auth_dep(request: Request, authorization: str | None = Header(default=None), conn: Connection = Depends(db_dep)):
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(401, "Sign-in required")
         try:
             claims = read_token(authorization[7:])
         except (ValueError, RuntimeError):
             raise HTTPException(401, "Session expired; sign in again")
+        jti = str(claims.get("jti", ""))
+        if not jti or conn.execute(text("SELECT 1 FROM revoked_access_tokens WHERE jti=:jti"), {"jti": jti}).first():
+            raise HTTPException(401, "Session revoked; sign in again")
         row = conn.execute(text("SELECT * FROM accounts WHERE id=:id"), {"id": claims.get("sub")}).first()
         if not row or row._mapping["disabled"]:
             raise HTTPException(401, "Account is unavailable")
+        request.state.jwt_claims = claims
         return _public_account(dict(row._mapping))
 
     def need(permission: str):
@@ -588,18 +701,59 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
 
     @app.post("/api/auth/login")
     def login(body: LoginIn, request: Request, conn: Connection = Depends(db_dep)):
-        now = _now(); key = body.username.strip().lower(); bucket = request.app.state.rate.setdefault("login:" + key, [])
-        bucket[:] = [t for t in bucket if now - t < 600]
+        now = _now(); key = body.username.strip().lower(); username_hash = hashlib.sha256(key.encode()).hexdigest()
+        rate_row = conn.execute(text("SELECT attempts_json FROM auth_rate_limits WHERE username_hash=:hash"), {"hash": username_hash}).first()
+        bucket = [int(t) for t in (_loads(rate_row._mapping["attempts_json"], []) if rate_row else []) if now - int(t) < 600]
         if len(bucket) >= 10:
-            raise HTTPException(429, "Too many attempts. Try again later.")
+            return JSONResponse({"detail": "Too many attempts. Try again later."}, status_code=429)
         row = conn.execute(text("SELECT * FROM accounts WHERE username=:username OR email=:username"), {"username": key}).first()
         if not row:
-            bucket.append(now); _append_audit(conn, None, "signin_failed", "unknown account"); raise HTTPException(401, "Username or password is incorrect")
+            bucket.append(now); _save_login_attempts(conn, username_hash, bucket, now); _append_audit(conn, None, "signin_failed", "unknown account")
+            return JSONResponse({"detail": "Username or password is incorrect"}, status_code=401)
         acc = dict(row._mapping)
         if acc["disabled"] or not verify_password(body.password, acc["salt"], acc["pw_hash"], acc["iterations"]):
-            bucket.append(now); _append_audit(conn, {"id": acc["id"], "email": acc["email"], "name": acc["name"]}, "signin_failed", "invalid credential or disabled account"); raise HTTPException(401, "Username or password is incorrect")
-        bucket.clear(); user = _public_account(acc); _append_audit(conn, user, "signin", "")
-        return {"access_token": issue_token(acc["id"], acc["role"], 7 * 86400), "token_type": "bearer", "user": user}
+            bucket.append(now); _save_login_attempts(conn, username_hash, bucket, now); _append_audit(conn, {"id": acc["id"], "email": acc["email"], "name": acc["name"]}, "signin_failed", "invalid credential or disabled account")
+            return JSONResponse({"detail": "Username or password is incorrect"}, status_code=401)
+        conn.execute(auth_rate_limits.delete().where(auth_rate_limits.c.username_hash == username_hash))
+        user = _public_account(acc); _append_audit(conn, user, "signin", "")
+        access = issue_token(acc["id"], acc["role"])
+        refresh = secrets.token_urlsafe(48); refresh_id = str(uuid.uuid4())
+        conn.execute(refresh_tokens.insert().values(id=refresh_id, token_hash=hashlib.sha256(refresh.encode()).hexdigest(), user_id=acc["id"], created_at=now, expires_at=now + 7 * 86400, revoked_at=None, rotated_to=None))
+        return {"access_token": access, "refresh_token": refresh, "expires_in": 900, "token_type": "bearer", "user": user}
+
+    @app.post("/api/auth/refresh")
+    def refresh(body: RefreshIn, conn: Connection = Depends(db_dep)):
+        digest = hashlib.sha256(body.refresh_token.encode()).hexdigest(); now = _now()
+        row = conn.execute(text("SELECT r.*,a.role,a.disabled FROM refresh_tokens r JOIN accounts a ON a.id=r.user_id WHERE r.token_hash=:hash"), {"hash": digest}).first()
+        if not row or row._mapping["revoked_at"] or int(row._mapping["expires_at"]) <= now or row._mapping["disabled"]:
+            return JSONResponse({"detail": "Refresh session is unavailable; sign in again"}, status_code=401)
+        old = dict(row._mapping); new_refresh = secrets.token_urlsafe(48); new_id = str(uuid.uuid4())
+        changed = conn.execute(refresh_tokens.update().where(refresh_tokens.c.id == old["id"]).where(refresh_tokens.c.revoked_at.is_(None)).where(refresh_tokens.c.expires_at > now).values(revoked_at=now, rotated_to=new_id))
+        if changed.rowcount != 1:
+            return JSONResponse({"detail": "Refresh session is unavailable; sign in again"}, status_code=401)
+        conn.execute(refresh_tokens.insert().values(id=new_id, token_hash=hashlib.sha256(new_refresh.encode()).hexdigest(), user_id=old["user_id"], created_at=now, expires_at=now + 7 * 86400, revoked_at=None, rotated_to=None))
+        access = issue_token(old["user_id"], old["role"])
+        _append_audit(conn, {"id": old["user_id"]}, "token_refresh", "rotating refresh token")
+        return {"access_token": access, "refresh_token": new_refresh, "expires_in": 900, "token_type": "bearer"}
+
+    @app.post("/api/auth/logout")
+    def logout(body: RefreshIn, request: Request, conn: Connection = Depends(db_dep)):
+        now = _now(); digest = hashlib.sha256(body.refresh_token.encode()).hexdigest()
+        row = conn.execute(text("SELECT * FROM refresh_tokens WHERE token_hash=:hash"), {"hash": digest}).first()
+        actor = None
+        if row:
+            item = dict(row._mapping); actor_row = conn.execute(text("SELECT id,email,name FROM accounts WHERE id=:id"), {"id": item["user_id"]}).first()
+            if actor_row: actor = dict(actor_row._mapping)
+            conn.execute(refresh_tokens.update().where(refresh_tokens.c.id == item["id"]).values(revoked_at=item["revoked_at"] or now))
+        auth = request.headers.get("authorization", "")
+        if auth.startswith("Bearer "):
+            try:
+                claims = read_token(auth[7:]); exp = int(claims.get("exp", 0)); jti = str(claims.get("jti", ""))
+                if jti and exp > now and not conn.execute(text("SELECT 1 FROM revoked_access_tokens WHERE jti=:jti"), {"jti": jti}).first():
+                    conn.execute(revoked_access_tokens.insert().values(jti=jti, expires_at=exp, revoked_at=now))
+            except (ValueError, RuntimeError): pass
+        if actor: _append_audit(conn, actor, "signout", "refresh and current access token revoked")
+        return {"ok": True}
 
     @app.get("/api/auth/me")
     def me(user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
@@ -607,7 +761,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         return {**user, "permissions": roles.get(user["role"], {}).get("perms", [])}
 
     @app.post("/api/auth/change-password")
-    def change_password(body: dict[str, str], user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
+    def change_password(body: dict[str, str], request: Request, user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
         current, new = body.get("current_password", ""), body.get("new_password", "")
         row = conn.execute(text("SELECT * FROM accounts WHERE id=:id"), {"id": user["id"]}).first(); acc = dict(row._mapping)
         if not verify_password(current, acc["salt"], acc["pw_hash"], acc["iterations"]):
@@ -616,6 +770,11 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             raise HTTPException(422, "Use at least eight characters, including letters and numbers")
         salt, digest, iters = hash_password(new)
         conn.execute(accounts.update().where(accounts.c.id == user["id"]).values(salt=salt, pw_hash=digest, iterations=iters, must_change=0))
+        conn.execute(refresh_tokens.update().where(refresh_tokens.c.user_id == user["id"]).where(refresh_tokens.c.revoked_at.is_(None)).values(revoked_at=_now()))
+        claims = getattr(request.state, "jwt_claims", {})
+        jti, expires_at = str(claims.get("jti", "")), int(claims.get("exp", 0))
+        if jti and expires_at > _now() and not conn.execute(text("SELECT 1 FROM revoked_access_tokens WHERE jti=:jti"), {"jti": jti}).first():
+            conn.execute(revoked_access_tokens.insert().values(jti=jti, expires_at=expires_at, revoked_at=_now()))
         _append_audit(conn, user, "password_change", "")
         return {"ok": True}
 
@@ -702,6 +861,12 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     def get_audit(user: dict[str, Any] = Depends(need("adm.audit")), conn: Connection = Depends(db_dep), limit: int = 1000):
         rows = conn.execute(text("SELECT * FROM audit_log ORDER BY at DESC LIMIT :n"), {"n": max(1, min(limit, 5000))}).all()
         return [dict(r._mapping) for r in rows]
+
+    @app.get("/api/audit/verify")
+    def verify_audit(user: dict[str, Any] = Depends(need("adm.audit")), conn: Connection = Depends(db_dep)):
+        result = _verify_audit_chain(conn)
+        _append_audit(conn, user, "audit_chain_verified" if result["valid"] else "audit_chain_verification_failed", _json({k: v for k, v in result.items() if k != "last_hash"}))
+        return result
 
     @app.post("/api/audit")
     def post_audit(body: dict[str, Any], user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
@@ -1497,17 +1662,14 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
 
     @app.post("/api/kyc/sessions/{session_id}/retention-delete")
     def kyc_retention_delete(session_id: str, user: dict[str, Any] = Depends(need("kyc.review")), conn: Connection = Depends(db_dep)):
-        session = _session(conn, session_id, user, allow_all=True)
-        removed = 0
-        for step in _steps(conn, session_id):
-            evidence = step.get("evidence", {})
-            key = evidence.get("blob_key") if isinstance(evidence, dict) else None
-            if key and app.state.blobs.get(key) is not None:
-                app.state.blobs.delete(key); removed += 1
-        _step(conn, session_id, "retention_deletion", "completed", {"deleted_image_blobs": removed, "at": _now()}, None, user["id"])
-        conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(version=session["version"]+1))
-        _append_audit(conn, user, "kyc_retention_delete", f"session_id={session_id}; blobs={removed}")
-        return {"deleted_image_blobs": removed, "status": "completed"}
+        _session(conn, session_id, user, allow_all=True)
+        result = _run_kyc_retention_sweep(conn, app, user, session_id=session_id)
+        _append_audit(conn, user, "kyc_retention_delete", f"session_id={session_id}; blobs={result['deleted_image_blobs']}")
+        return {**result, "status": "completed"}
+
+    @app.post("/api/kyc/retention/sweep")
+    def kyc_retention_sweep(user: dict[str, Any] = Depends(need("adm.settings")), conn: Connection = Depends(db_dep)):
+        return _run_kyc_retention_sweep(conn, app, user)
 
     @app.post("/api/kyc/sessions/{session_id}/renew")
     def kyc_renew(session_id: str, body: KycStartIn, request: Request, user: dict[str, Any] = Depends(need("kyc.create")), conn: Connection = Depends(db_dep)):

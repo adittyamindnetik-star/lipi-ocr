@@ -34,7 +34,7 @@ The official Bangladesh Bank “Guideline on ICT Security, Version 4.0” is dat
 - Compare the complete circular requirements with the institution's process, including consent/notice, data capture, EC/NID service, biometric method, sanctions screening, risk grading, record keeping, account-opening, and the required fallback.
 - Confirm the institution's approved attempt/session limits, customer retry behavior and alternative paths. The current app does not implement a full policy-grade attempt/session counter.
 - Validate the depth-sensing and real-person capture requirements with actual supported hardware and a production provider. The browser demo cannot attest a camera source or prove depth.
-- Approve purpose-specific retention, deletion, legal hold, template protection, key custody and provider-side deletion. The current retention setting is not an automated job.
+- Approve purpose-specific retention, deletion, legal hold, template protection, key custody and provider-side deletion. Raw KYC image deletion is implemented and locally tested when the API sweep or CLI runs; operator scheduling, remote object-store deletion, backup expiry and external-provider deletion need deployment verification.
 - Evidence a human maker/checker procedure, access review, customer appeal/recapture handling and an operational decision authority.
 
 ## Security, backup and recovery readiness

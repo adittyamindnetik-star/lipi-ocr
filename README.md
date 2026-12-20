@@ -14,7 +14,7 @@ The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack eva
 - Banking form extraction templates for account opening, loan application, deposit slip, withdrawal slip and cheque. Field validation flags route uncertain records to a human correction queue.
 - Digital KYC Engine sessions for consent, document capture/extraction, face quality, PAD challenge, 1:1 match, manual decisions, wallet credentials, provider hooks, paper fallback and reporting.
 - Fraud Detection Engine for explainable bilingual rule scores, alert assignment/disposition, HMAC-linked references, case export and versioned rules shared with OCR/forms, KYC and DMS.
-- Server-side accounts, roles, permissions, settings, append-only audit, encrypted backup/restore and encrypted blob storage.
+- Server-side accounts, roles, permissions, settings, a hash-chained append-only audit log, encrypted backup/restore and encrypted blob storage.
 
 ## Local setup
 
@@ -55,7 +55,7 @@ The tests use synthetic images, ephemeral test credentials and mock providers. T
 - Fraud rules accept synthetic/provider signal inputs and determine routing, but thresholds have no measured detection or false-positive performance. Production document, PAD, signature-specimen, device-graph and core-banking providers are not connected.
 - Government NID, sanctions/PEP/adverse-media and core-banking adapters are interfaces only. No external screening result is fabricated.
 - The local video KYC workflow is a labelled state mock; WebRTC agent capture is not configured.
-- PDF/A evidence export, automated retention purging, transaction ceiling enforcement, complete periodic review scheduling, and branch/agent productivity data are not implemented.
+- PDF/A evidence export, transaction ceiling enforcement, complete periodic review scheduling, and branch/agent productivity data are not implemented. Raw KYC image deletion is available through an admin sweep endpoint and `python backend/tools/retention_sweep.py`; an operator must schedule that command.
 - Bangladesh Bank BRPD-1 Circular No. 08 (11 March 2026; effective 1 September 2026) and its payment-system/BACPS reference page were checked on 20 December 2026 and are linked in the deployment evidence. Lipi is not assessed against the circular, does not enforce product ceilings, and has no institution approval claim.
 
 ## Files
@@ -64,10 +64,10 @@ The tests use synthetic images, ephemeral test credentials and mock providers. T
 index.html                  DPSL interface and Tesseract OCR
 backend/app/                FastAPI, auth/RBAC, data, recognition and KYC
 backend/tests/              Synthetic API and validation checks
-backend/tools/              Internal PAD metric harness
+backend/tools/              Internal PAD metric harness and scheduled KYC retention command
 docs/compliance/            Traceability, security, privacy and test evidence
 models/                     Bangla and English Tesseract data
 assets/dpsl-logo.png        DPSL logo
 ```
 
-Migration note: this repository replaces the original Claude artifact runtime with the Lipi backend and OpenAI Responses API.
+Migration note: this repository replaces the original Claude artifact runtime with the Lipi backend and OpenAI Responses API. Previous artifact-only engine preference values are ignored; choose an engine again in Lipi settings.

@@ -110,6 +110,39 @@ class LipiApiTests(unittest.TestCase):
         with self.app.state.engine.begin() as conn:
             with self.assertRaises(DatabaseError): conn.execute(text("UPDATE audit_log SET detail='changed'"))
 
+    def test_audit_chain_verifies_and_detects_tampering(self):
+        valid = self.client.get("/api/audit/verify", headers=self.headers())
+        self.assertEqual(valid.status_code, 200, valid.text); self.assertTrue(valid.json()["valid"]); self.assertGreater(valid.json()["checked_entries"], 0)
+        with self.app.state.engine.begin() as conn:
+            row = conn.execute(text("SELECT id FROM audit_log ORDER BY sequence_no LIMIT 1")).first()
+            conn.exec_driver_sql("DROP TRIGGER audit_no_update")
+            conn.execute(text("UPDATE audit_log SET entry_hash=:bad WHERE id=:id"), {"bad": "f" * 64, "id": row._mapping["id"]})
+        invalid = self.client.get("/api/audit/verify", headers=self.headers())
+        self.assertEqual(invalid.status_code, 200); self.assertFalse(invalid.json()["valid"]); self.assertEqual(invalid.json()["first_invalid_id"], row._mapping["id"])
+
+    def test_access_refresh_rotation_logout_and_persistent_login_limit(self):
+        login = self.client.post("/api/auth/login", json={"username": "member", "password": self.passwords["member"]})
+        self.assertEqual(login.status_code, 200); tokens = login.json(); self.assertEqual(tokens["expires_in"], 900)
+        from backend.app.security import read_token
+        claims = read_token(tokens["access_token"]); self.assertTrue(claims.get("jti")); self.assertLessEqual(claims["exp"] - claims["iat"], 900)
+        rotated = self.client.post("/api/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+        self.assertEqual(rotated.status_code, 200, rotated.text); self.assertNotEqual(tokens["refresh_token"], rotated.json()["refresh_token"])
+        self.assertEqual(self.client.post("/api/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code, 401)
+        signed_out = self.client.post("/api/auth/logout", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}, json={"refresh_token": rotated.json()["refresh_token"]})
+        self.assertEqual(signed_out.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}).status_code, 401)
+        for _ in range(10):
+            response = self.client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
+            self.assertEqual(response.status_code, 401)
+        self.app.state.engine.dispose()
+        restarted = create_app(f"sqlite:///{self.db_path}", self.recognizer, self.blobs)
+        restarted_client = TestClient(restarted)
+        try:
+            limited = restarted_client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
+            self.assertEqual(limited.status_code, 429, limited.text)
+        finally:
+            restarted_client.close(); restarted.state.engine.dispose()
+
     def test_recognize_mock_response_schema_failure_and_correction_audit(self):
         image = "data:image/png;base64," + base64.b64encode(synthetic_png()).decode()
         response = self.client.post("/api/recognize", headers=self.headers("member"), json={"image": image, "mode": "ocr", "lang": "ben+eng"})
@@ -192,6 +225,22 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/kyc/sessions/{timed_sid}", headers=self.headers("member")).json()["status"], "expired")
         events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
         self.assertTrue(any(row["event"] == "kyc_session_expired" and timed_sid in row["detail"] for row in events))
+
+    def test_configured_kyc_raw_image_retention_sweep(self):
+        sid = self.start_kyc("owner"); image = synthetic_png()
+        face = self.client.post(f"/api/kyc/sessions/{sid}/face", headers=self.headers("owner"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
+        self.assertEqual(face.status_code, 200, face.text)
+        with self.app.state.engine.begin() as conn:
+            cfg_row = conn.execute(text("SELECT value FROM settings WHERE key='app'")).first(); cfg = json.loads(cfg_row[0]); cfg["kyc"]["raw_image_retention_days"] = 1
+            conn.execute(text("UPDATE settings SET value=:value WHERE key='app'"), {"value": json.dumps(cfg)})
+            conn.execute(text("UPDATE kyc_steps SET created_at=1 WHERE session_id=:sid AND step='face_quality'"), {"sid": sid})
+        sweep = self.client.post("/api/kyc/retention/sweep", headers=self.headers())
+        self.assertEqual(sweep.status_code, 200, sweep.text); self.assertEqual(sweep.json()["deleted_image_blobs"], 1)
+        session = self.client.get(f"/api/kyc/sessions/{sid}", headers=self.headers("owner")).json()
+        step = next(item for item in session["steps"] if item["step"] == "face_quality")
+        self.assertTrue(step["evidence"]["raw_image_deleted"]); self.assertIsNone(step["evidence"]["blob_key"])
+        with self.app.state.engine.begin() as conn:
+            self.assertTrue(conn.execute(text("SELECT 1 FROM audit_log WHERE event='kyc_retention_sweep'")).first())
 
     def test_fraud_domains_rules_alert_disposition_and_link_analysis(self):
         cases = [
