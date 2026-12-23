@@ -1138,7 +1138,7 @@ function syncSeg(){
   document.querySelectorAll('[data-ai]').forEach(x=>x.classList.toggle('hide',!S.apiReady));
   if(noAI&&S.engine!=='tess')S.engine='tess';
   $('#setSum').textContent=({tess:'Standard',auto:'Smart','mind-ai':'Mind AI'})[S.engine]+' · '+({'ben+eng':'বাংলা+Eng','ben':'বাংলা','eng':'English'})[S.lang];
-  $('#icrNote').textContent=aiEnabled()?'':'ICR (Mind AI) engine is not configured in this preview yet — Standard reads printed text only.';$('#engHelp').textContent={tess:'Reads on this device. Employee and document data stay in the server vault.',auto:`Standard first; pages under ${cfg.thr}% confidence are re-read by Mind AI.`, 'mind-ai':'Server-side OpenAI recognition; image sent to the configured provider.'}[S.engine];
+  $('#icrNote').textContent=aiEnabled()?'':'ICR (Mind AI) engine is not configured in this preview yet — Standard reads printed text only.';$('#engHelp').textContent={tess:'Reads on this device. Employee and document data stay in the server vault.',auto:`Standard first; pages under ${cfg.thr}% confidence are re-read by Mind AI.`, 'mind-ai':'Server-side Mind AI recognition; image sent to the configured provider.'}[S.engine];
 }
 $('#segEngine').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S.engine=b.dataset.v;syncSeg();savePrefs()};
 $('#segLang').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lang=b.dataset.v;syncSeg();savePrefs()};
@@ -1436,7 +1436,7 @@ async function ldClear(){localDocs=[];S.docs=[]}
 async function saveItem(it,auto){
   const t=it.text,bn=(t.match(BN)||[]).length,la=(t.match(LAT)||[]).length;
   const doc={name:it.name.slice(0,180),text:t.slice(0,150000),conf:it.conf,engine:it.usedEngine||it.engine,lang:it.lang,words:t.trim()?t.trim().split(/\s+/).length:0,chars:t.length,bn:bn+la?Math.round(bn*100/(bn+la)):0,ms:it.ms||0,at:it.savedAt||Date.now(),thumb:thumbOf(it.proc||it.orig),uid:S.uid||'',acct:S.acct?.email||'',acctName:S.acct?.name||'',documentMode:it.documentMode||'printed',templateId:it.templateId||null,fields:it.fields||[],lines:it.aiResult?.lines||[],reviewIds:it.reviewIds||[]};
-  it.docId=it.docId||uidGen();const prev=findDoc(it.docId);
+  it.docId=it.docId||uidGen();doc.id=it.docId;const prev=findDoc(it.docId);
   if(prev){for(const k of ['folder','type','tags','ref','notes','activity','shares','uid','acct','acctName','image_type','legal_hold'])if(prev[k]!==undefined)doc[k]=prev[k];doc.at=prev.at;doc.versions=(prev.versions||[]).slice();if(prev.text!==doc.text)doc.versions=[...doc.versions,{at:prev.updated||prev.at,by:prev.editedBy||prev.acctName||'',text:prev.text}].slice(-20)}
   if(!prev&&it.meta){if(it.meta.folder)doc.folder=it.meta.folder;if(it.meta.tags)doc.tags=it.meta.tags}
   doc.updated=Date.now();doc.editedBy=meName();doc.activity=[...(doc.activity||[]),{at:Date.now(),by:meName(),what:!prev?'Created':prev.text!==doc.text?'Text edited — new version saved':'Saved'}].slice(-60);it.savedAt=doc.at;$('#saveState').textContent='Saving…';
@@ -1739,7 +1739,7 @@ async function renderOverview(){
   const appr=cnt('approved'),pend=cnt('submitted'),ret=cnt('returned'),drafts=cnt('draft'),inc=E.filter(e=>completion(e)<80).length;
   let full=0,part=0,none=0,miss=0;E.forEach(e=>{const r=readyOf(e);if(r.n===r.R.length)full++;else{miss++;r.n?part++:none++}});const noDocs=E.filter(e=>!catMap().has(e.id)).length;
   const now=new Date();$('#dpDate').textContent='Overview · '+now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('#dpTitle').textContent='Workforce overview';
+  $('#dpTitle').textContent='Mind DMS overview';
   $('#dpSub').textContent=E.some(e=>e.demo)?'Showing demo data — sample employees created for the presentation.':N?'Mindnetik — employee records and documents.':'No employees yet. Add a biodata form or bulk upload your employee list.';
   const day=864e5,start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()-13*day,up=Array(14).fill(0);F.forEach(f=>{const k=Math.floor((f.at-start)/day);if(k>=0&&k<14)up[k]++});const up7=up.slice(7).reduce((a,b)=>a+b,0);
   const kc=(o)=>`<${o.href?`a href="${o.href}"`:'div'} class="kc${o.sig?' sig':''}"><div class="kt"><span class="kl">${o.l}</span><span class="ki">${SVG(o.ic)}</span></div><div class="kv">${o.v}</div>${o.bar!=null?`<div class="progress-track" role="progressbar" aria-label="${o.l}" aria-valuenow="${o.bar}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${o.bar}%"></div></div>`:''}<div class="kf">${o.f}</div>${o.x||''}</${o.href?'a':'div'}>`;
