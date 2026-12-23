@@ -34,3 +34,19 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('name="email" autocomplete="username"', login)
         self.assertIn("pwField('pw','Password','current-password')", login)
         self.assertNotIn('value="', login)
+
+    def test_ocr_kyc_and_fraud_screens_keep_api_and_review_contracts(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        studio = html.split('<section id="v-scan"', 1)[1].split('<section id="v-identity"', 1)[0]
+        self.assertIn('value="handwritten"', studio)
+        self.assertIn('value="banking-form"', studio)
+        self.assertIn('id="templateSelect"', studio)
+        self.assertIn('Gemini Mind AI', studio)
+        self.assertIn("api('/recognize'", html)
+        self.assertIn("amount-mismatch", html)
+        self.assertIn("amount figures and words differ", html.lower())
+        self.assertIn("/kyc/sessions/", html)
+        self.assertIn("/fraud/alerts/", html)
+        self.assertIn("/fraud/rules", html)
+        self.assertIn("esc(r.bn)", html)
+        self.assertIn("max-width:760px", html)
