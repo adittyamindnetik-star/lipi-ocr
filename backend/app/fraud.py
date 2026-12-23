@@ -27,7 +27,7 @@ DEFAULT_FRAUD_RULES: dict[str, Any] = {
         "duplicate_phone": _rule(50, "review", "medium", "The phone reference is reused across applications.", "একাধিক আবেদনে একই ফোন রেফারেন্স ব্যবহার হয়েছে।"),
         "duplicate_device": _rule(45, "review", "medium", "The device reference is reused across applications.", "একাধিক আবেদনে একই ডিভাইস রেফারেন্স ব্যবহার হয়েছে।"),
         "synthetic_identity": _rule(65, "review", "high", "Identity data combination needs human review.", "পরিচয়-তথ্যের সমন্বয় মানবীয় পর্যালোচনা প্রয়োজন।"),
-        "device_velocity": _rule(55, "review", "medium", "Device activity exceeded the configured velocity rule.", "ডিভাইস কার্যক্রম নির্ধারিত সীমা অতিক্রম করেছে।"),
+        "device_velocity": _rule(85, "block", "high", "Device activity exceeded the configured velocity rule.", "ডিভাইস কার্যক্রম নির্ধারিত সীমা অতিক্রম করেছে।"),
         "ip_velocity": _rule(50, "review", "medium", "Network activity exceeded the configured velocity rule.", "নেটওয়ার্ক কার্যক্রম নির্ধারিত সীমা অতিক্রম করেছে।"),
         "phone_velocity": _rule(55, "review", "medium", "Phone activity exceeded the configured velocity rule.", "ফোন কার্যক্রম নির্ধারিত সীমা অতিক্রম করেছে।"),
         "agent_anomaly": _rule(45, "review", "medium", "Agent activity rate differs from the configured baseline.", "এজেন্টের কার্যক্রম নির্ধারিত মান থেকে আলাদা।"),

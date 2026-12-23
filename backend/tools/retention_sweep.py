@@ -13,6 +13,13 @@ def main() -> int:
             if not row:
                 raise RuntimeError("Retention sweep requires one enabled superadmin bootstrap account")
             result = _run_kyc_retention_sweep(conn, app, dict(row._mapping))
+        failures = 0
+        for key in result.pop("pending_blob_keys", []):
+            try: app.state.blobs.delete(key)
+            except Exception: failures += 1
+        if failures:
+            print(f"KYC retention sweep committed metadata but {failures} raw image deletion(s) failed")
+            return 1
         print(f"KYC retention sweep complete: deleted_image_blobs={result['deleted_image_blobs']}, sessions_updated={result['sessions_updated']}, retention_days={result['retention_days']}")
         return 0
     finally:

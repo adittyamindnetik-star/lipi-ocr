@@ -18,16 +18,18 @@ from PIL import Image, ImageDraw
 from sqlalchemy import text
 from sqlalchemy.exc import DatabaseError
 
-from backend.app.main import create_app, _record_fraud_check, _init_db
+from backend.app.main import create_app, _record_fraud_check, _init_db, _open_json, _derive_operational_fraud_signals
 from backend.app.recognition import OpenAIResponsesRecognizer, validate_fields
 from backend.app.storage import BlobStore
 
 
 class MemoryBlobs:
-    def __init__(self): self.values: dict[str, bytes] = {}
+    def __init__(self): self.values: dict[str, bytes] = {}; self.on_delete = None
     def put(self, key: str, body: bytes, content_type: str) -> None: self.values[key] = body
     def get(self, key: str) -> bytes | None: return self.values.get(key)
-    def delete(self, key: str) -> None: self.values.pop(key, None)
+    def delete(self, key: str) -> None:
+        if self.on_delete: self.on_delete(key)
+        self.values.pop(key, None)
 
 
 class StubRecognizer:
@@ -128,6 +130,41 @@ class LipiApiTests(unittest.TestCase):
         invalid = self.client.get("/api/audit/verify", headers=self.headers())
         self.assertEqual(invalid.status_code, 200); self.assertFalse(invalid.json()["valid"]); self.assertEqual(invalid.json()["first_invalid_id"], row._mapping["id"])
 
+    def test_legacy_audit_sequence_collision_rechains_and_unique_index(self):
+        from sqlalchemy import create_engine
+        legacy_path = Path(self.temp.name) / "legacy-audit.sqlite3"
+        engine = create_engine(f"sqlite:///{legacy_path}", future=True)
+        try:
+            with engine.begin() as conn:
+                conn.exec_driver_sql("CREATE TABLE audit_log (id VARCHAR PRIMARY KEY, at INTEGER NOT NULL, actor_id VARCHAR, actor_email VARCHAR, actor_name VARCHAR, event VARCHAR NOT NULL, detail TEXT NOT NULL, sequence_no INTEGER UNIQUE)")
+                conn.exec_driver_sql("INSERT INTO audit_log VALUES ('legacy-a',1,NULL,NULL,NULL,'old_a','first',2)")
+                conn.exec_driver_sql("INSERT INTO audit_log VALUES ('legacy-b',2,NULL,NULL,NULL,'old_b','second',1)")
+            _init_db(engine)
+            with engine.connect() as conn:
+                from backend.app.main import _verify_audit_chain
+                verified = _verify_audit_chain(conn)
+                rows = conn.execute(text("SELECT sequence_no FROM audit_log ORDER BY sequence_no")).scalars().all()
+            self.assertTrue(verified["valid"], verified); self.assertEqual(rows, [1, 2])
+            with self.assertRaises(Exception):
+                with engine.begin() as conn:
+                    conn.execute(text("INSERT INTO audit_log (id,at,event,detail,sequence_no,prev_hash,entry_hash) VALUES ('duplicate',3,'x','x',1,'x','x')"))
+        finally:
+            engine.dispose()
+
+    def test_signed_off_host_audit_anchor_verifies_and_detects_changes(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from backend.app.audit_anchor import sign_anchor, verify_anchor
+        private = Ed25519PrivateKey.generate()
+        raw_private = private.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+        raw_public = private.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        private_b64 = base64.urlsafe_b64encode(raw_private).decode().rstrip("=")
+        public_b64 = base64.urlsafe_b64encode(raw_public).decode().rstrip("=")
+        anchor = sign_anchor(9, "a" * 64, 1234, private_b64)
+        self.assertTrue(verify_anchor(anchor, public_b64))
+        changed = {**anchor, "last_hash": "b" * 64}
+        self.assertFalse(verify_anchor(changed, public_b64))
+
     def test_access_refresh_rotation_logout_and_persistent_login_limit(self):
         login = self.client.post("/api/auth/login", json={"username": "member", "password": self.passwords["member"]})
         self.assertEqual(login.status_code, 200); tokens = login.json(); self.assertEqual(tokens["expires_in"], 900)
@@ -139,17 +176,21 @@ class LipiApiTests(unittest.TestCase):
         signed_out = self.client.post("/api/auth/logout", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}, json={"refresh_token": rotated.json()["refresh_token"]})
         self.assertEqual(signed_out.status_code, 200)
         self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}).status_code, 401)
-        for _ in range(10):
-            response = self.client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
-            self.assertEqual(response.status_code, 401)
-        self.app.state.engine.dispose()
-        restarted = create_app(f"sqlite:///{self.db_path}", self.recognizer, self.blobs)
-        restarted_client = TestClient(restarted)
-        try:
-            limited = restarted_client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
-            self.assertEqual(limited.status_code, 429, limited.text)
-        finally:
-            restarted_client.close(); restarted.state.engine.dispose()
+        from unittest.mock import patch
+        with patch("backend.app.main._now", return_value=1000):
+            for _ in range(5):
+                response = self.client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
+                self.assertEqual(response.status_code, 401)
+            limited_now = self.client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
+            self.assertEqual(limited_now.status_code, 429)
+            self.app.state.engine.dispose()
+            restarted = create_app(f"sqlite:///{self.db_path}", self.recognizer, self.blobs)
+            restarted_client = TestClient(restarted)
+            try:
+                limited = restarted_client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
+                self.assertEqual(limited.status_code, 429, limited.text)
+            finally:
+                restarted_client.close(); restarted.state.engine.dispose()
 
     def test_phase_a_policy_denials_rules_and_mock_boundary(self):
         denied = self.client.get("/api/fraud/rules", headers=self.headers("viewer"))
@@ -237,6 +278,91 @@ class LipiApiTests(unittest.TestCase):
         self.assertIn("fraud.check", migrated["member"]["perms"])
         self.assertEqual(migrated["viewer"]["perms"], ["docs.view"])
         self.assertEqual(migrated["viewer"]["name"], "Read Only Custom")
+
+    def test_device_phone_velocity_branch_exemption_and_alert_cooldown(self):
+        branch_ids = ["branch-device-a", "branch-device-b"]
+        for index, device in enumerate(branch_ids):
+            result = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json={"domain": "identity", "link_values": {"device": "shared-branch-pc", "session": device, "branch_device_exempt": "true"}})
+            self.assertEqual(result.status_code, 200, result.text); self.assertEqual(result.json()["decision"], "pass")
+        for index in range(6):
+            result = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json={"domain": "identity", "link_values": {"device": "high-velocity-device", "phone": "01700000000", "session": f"automated-session-{index}"}})
+            self.assertEqual(result.status_code, 200, result.text)
+            if index < 5: self.assertEqual(result.json()["decision"], "pass")
+            else:
+                self.assertEqual(result.json()["decision"], "block")
+                self.assertIn("device_velocity", result.json()["matched_signals"])
+                self.assertIn("phone_velocity", result.json()["matched_signals"])
+        with self.app.state.engine.begin() as conn:
+            cfg = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
+            cfg["fraud"].update({"bulk_access_threshold": 2, "bulk_access_window_seconds": 300, "bulk_access_cooldown_seconds": 900})
+            conn.execute(text("UPDATE settings SET value=:v WHERE key='app'"), {"v": json.dumps(cfg)})
+        events = ("client.export", "client.zip", "client.export", "client.zip")
+        responses = [self.client.post("/api/audit", headers=self.headers(), json={"event": event, "detail": "synthetic export"}) for event in events]
+        self.assertTrue(all(item.status_code == 200 for item in responses))
+        with self.app.state.engine.begin() as conn:
+            alerts = conn.execute(text("SELECT COUNT(*) FROM fraud_alerts WHERE alert_type='bulk_export_anomaly' AND created_by=(SELECT id FROM accounts WHERE username='owner')")).scalar_one()
+        self.assertEqual(alerts, 1)
+
+    def test_branch_device_exemption_comes_from_server_configuration(self):
+        with self.app.state.engine.begin() as conn:
+            cfg = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
+            cfg["fraud"]["branch_exempt_device_ids"] = ["trusted-branch-device"]
+            conn.execute(text("UPDATE settings SET value=:value WHERE key='app'"), {"value": json.dumps(cfg)})
+        trusted = self.client.post("/api/kyc/sessions", headers=self.headers("member"), json={"purpose": "Synthetic branch counter intake", "language": "ben+eng", "tier": "regular", "consent": True, "device": {"device_id": "trusted-branch-device"}})
+        spoofed = self.client.post("/api/kyc/sessions", headers=self.headers("member"), json={"purpose": "Synthetic branch counter intake", "language": "ben+eng", "tier": "regular", "consent": True, "device": {"device_id": "untrusted-device", "branch_device_exempt": True}})
+        self.assertEqual(trusted.status_code, 200, trusted.text); self.assertEqual(spoofed.status_code, 200, spoofed.text)
+        with self.app.state.engine.begin() as conn:
+            rows = conn.execute(text("SELECT id,device_json FROM kyc_sessions WHERE id IN (:trusted,:spoofed)"), {"trusted": trusted.json()["id"], "spoofed": spoofed.json()["id"]}).all()
+            devices = {row._mapping["id"]: _open_json(row._mapping["device_json"], b"kyc-device:" + row._mapping["id"].encode()) for row in rows}
+        self.assertTrue(devices[trusted.json()["id"]]["branch_device_exempt"])
+        self.assertFalse(devices[spoofed.json()["id"]]["branch_device_exempt"])
+
+    def test_server_derived_operational_and_synthetic_identity_signals(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        night = int(datetime(2025, 1, 1, 2, 0, tzinfo=ZoneInfo("Asia/Dhaka")).timestamp())
+        with self.app.state.engine.begin() as conn:
+            cfg = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
+            cfg["fraud"].update({"agent_check_threshold": 1, "branch_check_threshold": 1})
+            conn.execute(text("UPDATE settings SET value=:v WHERE key='app'"), {"v": json.dumps(cfg)})
+            owner_id = conn.execute(text("SELECT id FROM accounts WHERE username='owner'")).scalar_one()
+            reviewer_id = conn.execute(text("SELECT id FROM accounts WHERE username='reviewer'")).scalar_one()
+            conn.execute(text("UPDATE accounts SET payload=:payload WHERE id IN (:a,:b)"), {"payload": json.dumps({"branch_id": "B-1"}), "a": owner_id, "b": reviewer_id})
+            after_hours = _derive_operational_fraud_signals(conn, {"id": owner_id, "branch_id": "B-1"}, "dms", {}, night)
+            self.assertTrue(after_hours["after_hours_access"])
+        actor = self.client.get("/api/auth/me", headers=self.headers("reviewer")).json()
+        with self.app.state.engine.begin() as conn:
+            _record_fraud_check(conn, actor, "identity", {}, [], {}, {"session": "agent-before"})
+            derived = _record_fraud_check(conn, actor, "identity", {}, [], {}, {"session": "agent-after"})
+        self.assertIn("agent_anomaly", derived["matched_signals"]); self.assertIn("branch_anomaly", derived["matched_signals"])
+        self.recognizer.bad_form = True
+        sid = self.start_kyc()
+        doc = self.client.post(f"/api/kyc/sessions/{sid}/document", headers=self.headers("member"), files={"file": ("synthetic.png", synthetic_png(), "image/png")}, data={"document_type": "nid", "side": "front"})
+        self.assertEqual(doc.status_code, 200, doc.text)
+        self.assertIn("synthetic_identity", doc.json()["fraud"]["matched_signals"])
+        self.recognizer.bad_form = False
+
+    def test_login_rate_limit_is_per_username_and_ip_with_progressive_delay(self):
+        from unittest.mock import patch
+        ip_a = TestClient(self.app, client=("192.0.2.10", 4100))
+        ip_b = TestClient(self.app, client=("192.0.2.11", 4101))
+        try:
+            with patch("backend.app.main._now", return_value=1000):
+                for _ in range(5):
+                    response = ip_a.post("/api/auth/login", json={"username": "member", "password": "wrong"})
+                    self.assertEqual(response.status_code, 401)
+                delayed = ip_a.post("/api/auth/login", json={"username": "member", "password": "wrong"})
+                self.assertEqual(delayed.status_code, 429); self.assertEqual(delayed.headers["retry-after"], "1")
+                other_ip = ip_b.post("/api/auth/login", json={"username": "member", "password": self.passwords["member"]})
+                self.assertEqual(other_ip.status_code, 200, other_ip.text)
+            with patch("backend.app.main._now", return_value=1001):
+                next_failure = ip_a.post("/api/auth/login", json={"username": "member", "password": "wrong"})
+                self.assertEqual(next_failure.status_code, 401)
+            with patch("backend.app.main._now", return_value=1001):
+                delayed_again = ip_a.post("/api/auth/login", json={"username": "member", "password": "wrong"})
+                self.assertEqual(delayed_again.status_code, 429); self.assertEqual(delayed_again.headers["retry-after"], "2")
+        finally:
+            ip_a.close(); ip_b.close()
 
     def test_recognize_mock_response_schema_failure_and_correction_audit(self):
         image = "data:image/png;base64," + base64.b64encode(synthetic_png()).decode()
@@ -332,13 +458,72 @@ class LipiApiTests(unittest.TestCase):
             cfg_row = conn.execute(text("SELECT value FROM settings WHERE key='app'")).first(); cfg = json.loads(cfg_row[0]); cfg["kyc"]["raw_image_retention_days"] = 1
             conn.execute(text("UPDATE settings SET value=:value WHERE key='app'"), {"value": json.dumps(cfg)})
             conn.execute(text("UPDATE kyc_steps SET created_at=1 WHERE session_id=:sid AND step='face_quality'"), {"sid": sid})
+        checked_after_commit = []
+        def verify_metadata_committed(key):
+            with self.app.state.engine.connect() as conn:
+                row = conn.execute(text("SELECT id,evidence_json FROM kyc_steps WHERE session_id=:sid AND step='face_quality'"), {"sid": sid}).first()
+                evidence = _open_json(row[1], b"kyc-step:" + sid.encode() + b":" + row[0].encode())
+                checked_after_commit.append(evidence.get("blob_key") is None and evidence.get("raw_image_deleted"))
+        self.blobs.on_delete = verify_metadata_committed
         sweep = self.client.post("/api/kyc/retention/sweep", headers=self.headers())
         self.assertEqual(sweep.status_code, 200, sweep.text); self.assertEqual(sweep.json()["deleted_image_blobs"], 1)
+        self.assertEqual(checked_after_commit, [True])
         session = self.client.get(f"/api/kyc/sessions/{sid}", headers=self.headers("owner")).json()
         step = next(item for item in session["steps"] if item["step"] == "face_quality")
         self.assertTrue(step["evidence"]["raw_image_deleted"]); self.assertIsNone(step["evidence"]["blob_key"])
         with self.app.state.engine.begin() as conn:
             self.assertTrue(conn.execute(text("SELECT 1 FROM audit_log WHERE event='kyc_retention_sweep'")).first())
+
+    def test_retention_age_legal_hold_and_corrupt_evidence_fail_closed(self):
+        image = synthetic_png(); recent_sid = self.start_kyc("owner")
+        recent = self.client.post(f"/api/kyc/sessions/{recent_sid}/face", headers=self.headers("owner"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
+        self.assertEqual(recent.status_code, 200)
+        def face_blob_key(sid):
+            saved = self.client.get(f"/api/kyc/sessions/{sid}", headers=self.headers("owner")).json()
+            return next(step["evidence"]["blob_key"] for step in saved["steps"] if step["step"] == "face_quality")
+        recent_key = face_blob_key(recent_sid)
+        with self.app.state.engine.begin() as conn:
+            cfg = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one()); cfg["kyc"]["raw_image_retention_days"] = 1
+            conn.execute(text("UPDATE settings SET value=:v WHERE key='app'"), {"v": json.dumps(cfg)})
+        manual_recent = self.client.post(f"/api/kyc/sessions/{recent_sid}/retention-delete", headers=self.headers("owner"))
+        self.assertEqual(manual_recent.status_code, 200, manual_recent.text); self.assertEqual(manual_recent.json()["deleted_image_blobs"], 0)
+        self.assertIn(recent_key, self.blobs.values)
+        held_sid = self.start_kyc("owner")
+        held = self.client.post(f"/api/kyc/sessions/{held_sid}/face", headers=self.headers("owner"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image + b"hold").decode(), "camera_source": "synthetic"})
+        self.assertEqual(held.status_code, 200, held.text)
+        with self.app.state.engine.begin() as conn:
+            conn.execute(text("UPDATE kyc_sessions SET legal_hold=1 WHERE id=:sid"), {"sid": held_sid})
+            conn.execute(text("UPDATE kyc_steps SET created_at=1 WHERE session_id=:sid AND step='face_quality'"), {"sid": held_sid})
+        held_key = face_blob_key(held_sid)
+        held_result = self.client.post("/api/kyc/retention/sweep", headers=self.headers())
+        self.assertEqual(held_result.status_code, 200, held_result.text); self.assertGreaterEqual(held_result.json()["blocked_legal_hold"], 1)
+        self.assertIn(held_key, self.blobs.values)
+        broken_sid = self.start_kyc("owner")
+        broken = self.client.post(f"/api/kyc/sessions/{broken_sid}/face", headers=self.headers("owner"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image + b"broken").decode(), "camera_source": "synthetic"})
+        self.assertEqual(broken.status_code, 200, broken.text)
+        broken_key = face_blob_key(broken_sid)
+        with self.app.state.engine.begin() as conn:
+            conn.execute(text("UPDATE kyc_steps SET evidence_json='unreadable',created_at=1 WHERE session_id=:sid AND step='face_quality'"), {"sid": broken_sid})
+        failed = self.client.post("/api/kyc/retention/sweep", headers=self.headers())
+        self.assertEqual(failed.status_code, 503); self.assertIn(broken_key, self.blobs.values)
+
+    def test_retention_blob_deletion_failure_is_reported_after_metadata_commit(self):
+        sid = self.start_kyc("owner"); image = synthetic_png()
+        captured = self.client.post(f"/api/kyc/sessions/{sid}/face", headers=self.headers("owner"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(image).decode(), "camera_source": "synthetic"})
+        self.assertEqual(captured.status_code, 200)
+        session = self.client.get(f"/api/kyc/sessions/{sid}", headers=self.headers("owner")).json()
+        face_step = next(step for step in session["steps"] if step["step"] == "face_quality")
+        blob_key = face_step["evidence"]["blob_key"]
+        with self.app.state.engine.begin() as conn:
+            conn.execute(text("UPDATE kyc_steps SET created_at=1 WHERE id=:id"), {"id": face_step["id"]})
+        self.blobs.on_delete = lambda _key: (_ for _ in ()).throw(OSError("synthetic blob deletion failure"))
+        failure = self.client.post("/api/kyc/retention/sweep", headers=self.headers())
+        self.assertEqual(failure.status_code, 503); self.assertIn(blob_key, self.blobs.values)
+        with self.app.state.engine.begin() as conn:
+            metadata = conn.execute(text("SELECT evidence_json FROM kyc_steps WHERE id=:id"), {"id": face_step["id"]}).scalar_one()
+            evidence = _open_json(metadata, b"kyc-step:" + sid.encode() + b":" + face_step["id"].encode())
+            self.assertIsNone(evidence["blob_key"]); self.assertTrue(evidence["raw_image_deleted"])
+            self.assertTrue(conn.execute(text("SELECT 1 FROM audit_log WHERE event='kyc_retention_delete_failed'")).first())
 
     def test_fraud_domains_rules_alert_disposition_and_link_analysis(self):
         cases = [
@@ -370,11 +555,63 @@ class LipiApiTests(unittest.TestCase):
         saved = self.client.put("/api/fraud/rules", headers=self.headers(), json=rules)
         self.assertEqual(saved.status_code, 200); self.assertEqual(saved.json()["version"], rules["version"] + 1)
         stats = self.client.get("/api/fraud/stats", headers=self.headers()).json()
-        self.assertEqual(stats["false_positive_rate"], 1.0); self.assertGreaterEqual(stats["by_domain"]["document"], 1)
+        self.assertEqual(stats["false_positive_rate"], 1.0); self.assertEqual(stats["confirmed_fraud_rate"], 0.0); self.assertIn("high", stats["by_severity"]); self.assertGreaterEqual(stats["by_domain"]["document"], 1)
         evidence = self.client.get(f"/api/fraud/alerts/{alerts[1]}/evidence", headers=self.headers())
         self.assertEqual(evidence.status_code, 200); self.assertEqual(evidence.json()["format"], "lipi-fraud-evidence-json-v1")
+        self.assertNotIn("link_hashes_json", evidence.json()["alert"]); self.assertNotIn("link_hashes_json", evidence.json()["check"])
+        pdf = self.client.get(f"/api/fraud/alerts/{alerts[1]}/evidence.pdf", headers=self.headers())
+        self.assertEqual(pdf.status_code, 200); self.assertEqual(pdf.headers["content-type"], "application/pdf"); self.assertTrue(pdf.content.startswith(b"%PDF-1.4"))
         events = self.client.get("/api/audit?limit=100", headers=self.headers()).json()
         self.assertTrue(any(x["event"] == "fraud_rules_update" for x in events)); self.assertTrue(any(x["event"] == "fraud_alert_disposition" for x in events))
+
+    def test_backup_restores_security_fraud_and_audit_auxiliary_tables(self):
+        self.client.post("/api/auth/login", json={"username": "synthetic-unknown", "password": "wrong"})
+        issued = self.client.post("/api/auth/login", json={"username": "owner", "password": self.passwords["owner"]}).json()
+        self.client.post("/api/auth/logout", headers={"Authorization": "Bearer " + issued["access_token"]}, json={"refresh_token": issued["refresh_token"]})
+        alert = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json={"domain": "document", "signals": {"tampered_document": True}})
+        self.assertEqual(alert.status_code, 200)
+        passphrase = secrets.token_urlsafe(24)
+        backup = self.client.post("/api/backup/export", headers=self.headers(), json={"passphrase": passphrase})
+        self.assertEqual(backup.status_code, 200, backup.text)
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+        from cryptography.hazmat.primitives import hashes
+        salt, nonce, ciphertext = backup.content[8:24], backup.content[24:36], backup.content[36:]
+        key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600_000).derive(passphrase.encode())
+        bundle = json.loads(AESGCM(key).decrypt(nonce, ciphertext, b"lipi-backup-v1"))
+        required = {"audit_log", "audit_chain_state", "auth_rate_limits", "refresh_tokens", "auth_token_families", "revoked_access_tokens", "fraud_rules", "fraud_checks", "fraud_alerts", "fraud_events"}
+        self.assertTrue(required.issubset(bundle)); self.assertTrue(bundle["audit_log"]); self.assertTrue(bundle["revoked_access_tokens"])
+        with self.app.state.engine.begin() as conn:
+            count_before = int(conn.execute(text("SELECT COUNT(*) FROM audit_log")).scalar_one())
+            for table in ("fraud_events", "fraud_alerts", "fraud_checks", "fraud_rules", "auth_rate_limits", "refresh_tokens", "auth_token_families", "revoked_access_tokens"):
+                conn.execute(text(f"DELETE FROM {table}"))
+        reauthenticated = self.client.post("/api/auth/login", json={"username": "owner", "password": self.passwords["owner"]})
+        self.assertEqual(reauthenticated.status_code, 200, reauthenticated.text)
+        restore_headers = {"Authorization": "Bearer " + reauthenticated.json()["access_token"]}
+        restored = self.client.post("/api/backup/restore", headers=restore_headers, params={"passphrase": passphrase}, files={"file": ("backup.enc", backup.content, "application/octet-stream")})
+        self.assertEqual(restored.status_code, 200, restored.text)
+        with self.app.state.engine.begin() as conn:
+            for table in required - {"audit_log", "audit_chain_state"}:
+                self.assertGreater(conn.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one(), 0, table)
+            self.assertGreaterEqual(conn.execute(text("SELECT COUNT(*) FROM audit_log")).scalar_one(), count_before)
+        verified = self.client.get("/api/audit/verify", headers=self.headers())
+        self.assertTrue(verified.json()["valid"], verified.text)
+
+    def test_bulk_download_routes_are_counted_and_alert_is_deduped(self):
+        with self.app.state.engine.begin() as conn:
+            cfg = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
+            cfg["fraud"].update({"bulk_access_threshold": 2, "bulk_access_window_seconds": 300, "bulk_access_cooldown_seconds": 900})
+            conn.execute(text("UPDATE settings SET value=:value WHERE key='app'"), {"value": json.dumps(cfg)})
+        self.client.put("/api/employees/E-export", headers=self.headers(), json={"id": "E-export", "name": "Synthetic export employee"})
+        uploaded = self.client.post("/api/employees/E-export/files", headers=self.headers(), data={"category": "Form"}, files={"file": ("export.txt", b"synthetic export", "text/plain")})
+        self.assertEqual(uploaded.status_code, 200, uploaded.text); file_id = uploaded.json()["id"]
+        for _ in range(4):
+            downloaded = self.client.get(f"/api/employees/E-export/files/{file_id}/blob", headers=self.headers())
+            self.assertEqual(downloaded.status_code, 200, downloaded.text)
+        with self.app.state.engine.begin() as conn:
+            alerts = conn.execute(text("SELECT COUNT(*) FROM fraud_alerts WHERE alert_type='bulk_export_anomaly' AND created_by=(SELECT id FROM accounts WHERE username='owner')")).scalar_one()
+            counted = conn.execute(text("SELECT COUNT(*) FROM audit_log WHERE actor_id=(SELECT id FROM accounts WHERE username='owner') AND event='employee_file_download'")).scalar_one()
+        self.assertEqual(counted, 4); self.assertEqual(alerts, 1)
 
     def test_backup_restore_roundtrip_employees_files_documents_and_wallet(self):
         employee = self.client.put("/api/employees/E-1", headers=self.headers(), json={"id": "E-1", "name": "Synthetic Employee"})
