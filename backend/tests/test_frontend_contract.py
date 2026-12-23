@@ -50,3 +50,16 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("/fraud/rules", html)
         self.assertIn("esc(r.bn)", html)
         self.assertIn("max-width:760px", html)
+
+    def test_workforce_and_all_dms_pages_remain_in_navigation(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        navigation = html.split('<aside class="sidebar snav"', 1)[1].split('</aside>', 1)[0]
+        for title in (
+            "Overview", "Employees", "Review center", "Employee documents",
+            "OCR / ICR studio", "Digital KYC Engine", "Fraud Detection Engine",
+            "Document vault", "All documents", "Analytics", "Users &amp; access",
+            "Settings", "Audit trail",
+        ):
+            self.assertIn(title, navigation)
+        for page_id in ("v-review", "v-employees", "v-vault", "v-history", "v-admin"):
+            self.assertIn(f'id="{page_id}"', html)
