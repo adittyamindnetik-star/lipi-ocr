@@ -27,6 +27,12 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+.dms-head{margin:0 0 14px}.dms-head h3{font-size:28px;letter-spacing:-.03em;margin:0}.dms-head p{color:var(--text-muted);margin:4px 0 0}
+.dms-chart{border:1px solid var(--border-default);border-radius:16px;background:var(--bg-surface);padding:16px 18px;margin:0 0 16px}
+.dms-bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:12px}
+.dms-bars i{flex:1;min-height:4px;border-radius:6px 6px 0 0;background:var(--brand-gradient);display:block}
+.dms-bars span{flex:1;text-align:center;font-size:11px;color:var(--text-muted)}
 .dms-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:0 0 16px}
 .dms-kpi{display:block;text-align:left;padding:16px 18px;border:1px solid var(--border-default);border-radius:16px;background:var(--bg-surface);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
 .dms-kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
@@ -1761,13 +1767,16 @@ async function renderDmsLive(){
     ...openFraud.slice(0,4).map(a=>({t:'Fraud alert — '+(a.type||a.domain||'check'),s:String(a.severity||'medium').toLowerCase(),href:'#fraud'})),
     ...kycReview.slice(0,3).map(a=>({t:'KYC needs a person — '+(a.full_name||a.name||a.id||'session'),s:'medium',href:'#identity'})),
     ...Ra.filter(r=>r.status==='pending'||r.status==='open').slice(0,3).map(r=>({t:'ICR review — '+(r.field_key||r.key||'field'),s:'low',href:'#scan'}))];
-  box.innerHTML=`<div class="dms-kpis">
+  const need=openFraud.length+kycReview.length+Ra.filter(r=>r.status==='pending'||r.status==='open').length;
+  const days=Array(14).fill(0);Dd.forEach(d=>{const k=Math.floor(((d.at||d.updated||0)-(today.getTime()-13*864e5))/864e5);if(k>=0&&k<14)days[k]++});
+  const mx=Math.max(1,...days);
+  box.innerHTML=`<div class="dms-head"><h3>${need} items need a person</h3><p>Live from documents, ICR review, KYC and fraud.</p></div><div class="dms-kpis">
     ${kpi('Documents processed',fmt(docsToday),'Today · '+fmt(Dd.length)+' in vault','#history')}
     ${kpi('Review queue',fmt(Ra.filter(r=>r.status==='pending'||r.status==='open').length),'ICR fields waiting','#scan')}
     ${kpi('KYC sessions',fmt(Ka.length),fmt(kycReview.length)+' need a person','#identity')}
     ${kpi('Fraud alerts open',fmt(openFraud.length),fmt(openFraud.filter(a=>String(a.severity).toLowerCase()==='high').length)+' high severity','#fraud')}
     ${kpi('Vault documents',fmt(Dd.length),'Filed in Mind DMS','#history')}
-  </div>`+(items.length?`<section class="dms-act"><h3>Action required · ${items.length}</h3>${items.map(i=>`<a href="${i.href}"><span>${esc(i.t)}</span><span class="sev ${i.s}">${i.s}</span></a>`).join('')}</section>`:'');
+  </div><section class="dms-chart"><h3>Documents by day</h3><div class="dms-bars">${days.map(n=>`<i style="height:${Math.max(4,Math.round(n*100/mx))}%" title="${n}"></i>`).join('')}</div><div class="dms-bars" style="height:auto;margin-top:4px">${days.map((n,i)=>`<span>${new Date(today.getTime()-(13-i)*864e5).getDate()}</span>`).join('')}</div></section>`+(items.length?`<section class="dms-act"><h3>Action required · ${items.length}</h3>${items.map(i=>`<a href="${i.href}"><span>${esc(i.t)}</span><span class="sev ${i.s}">${i.s}</span></a>`).join('')}</section>`:'');
 }
 async function renderOverview(){
   renderDmsLive();
