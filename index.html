@@ -1065,7 +1065,7 @@ const savePrefs=()=>{try{localStorage.setItem('lipi.prefs',JSON.stringify({engin
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#share-')&&S.ready&&!S.acct)renderShareView(location.hash.slice(7));else if(location.hash.startsWith('#wallet-share-'))renderKycWalletShare(location.hash.slice(14))});
 const VIEWS=['review','scan','history','identity','fraud','admin-overview','admin-docs','admin-users','admin-config','admin-audit','overview','employees','vault'];
 const RPERM={review:'emp.view',overview:'dash.view',employees:'emp.view',newform:'emp.edit',vault:'docs.view',identity:'bio.verify',fraud:'fraud.view',scan:'dig.view',history:'dig.view','admin-docs':'dig.all','admin-overview':'adm.analytics','admin-users':'adm.users','admin-config':'adm.settings','admin-audit':'adm.audit'};
-function defaultHash(){if(!S.acct)return 'scan';return ['scan','identity','fraud','history','overview','employees','review','vault','admin-overview','admin-audit'].find(h=>can(RPERM[h]))||'none'}
+function defaultHash(){if(!S.acct)return 'scan';return ['overview','scan','identity','fraud','history','employees','review','vault','admin-overview','admin-audit'].find(h=>can(RPERM[h]))||'none'}
 function allowedHash(h){if(!S.acct)return true;if(h.startsWith('emp-'))return can('emp.view');if(h==='none')return true;return !!RPERM[h]&&can(RPERM[h])}
 function route(){
   let h=location.hash.slice(1);
