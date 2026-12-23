@@ -237,3 +237,71 @@ def validate_fields(fields: list[dict[str, Any]], template: dict[str, Any], toda
                 figure["flags"].append("amount_mismatch"); word["flags"].append("amount_mismatch")
     return cleaned
 
+
+class GeminiRecognizer:
+    """Calls Gemini through its OpenAI-compatible Chat Completions endpoint.
+
+    Preview/POC use only with synthetic documents: the free tier may use
+    submitted data to improve Google products. Pilot/production stays
+    on-premise per policy; this provider must not receive client documents.
+    Model is selected only through GEMINI_MODEL.
+    """
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None):
+        self.transport = transport
+
+    async def recognize(self, image: str, mode: str, lang: str, template: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, int]]:
+        key = os.getenv("GEMINI_API_KEY", "")
+        model = os.getenv("GEMINI_MODEL", "")
+        if not key or not model:
+            raise RuntimeError("Gemini recognition is not configured")
+        raw, content_type = image_bytes(image)
+        schema = output_schema(mode, template)
+        data = base64.b64encode(raw).decode("ascii")
+        payload = {"model": model, "messages": [{"role": "user", "content": [
+            {"type": "text", "text": prompt_for(mode, lang, template)},
+            {"type": "image_url", "image_url": {"url": f"data:{content_type};base64,{data}"}},
+        ]}], "response_format": {"type": "json_schema", "json_schema": {"name": f"minddms_{mode}", "strict": True, "schema": schema}}}
+        timeout = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "60"))
+        last_error: Exception | None = None
+        async with httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
+            for attempt in range(2):
+                try:
+                    result = await client.post(
+                        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, json=payload)
+                    if result.status_code == 429 or result.status_code >= 500:
+                        if attempt == 0:
+                            await __import__("asyncio").sleep(0.5)
+                            continue
+                    result.raise_for_status()
+                    body = result.json()
+                    text = body["choices"][0]["message"]["content"]
+                    parsed = __import__("json").loads(text)
+                    usage = body.get("usage") or {}
+                    return parsed, {"input_tokens": int(usage.get("prompt_tokens", 0)), "output_tokens": int(usage.get("completion_tokens", 0))}
+                except (httpx.HTTPStatusError, httpx.TimeoutException, httpx.TransportError, KeyError, IndexError, ValueError) as exc:
+                    last_error = exc
+                    response = getattr(exc, "response", None)
+                    retryable = response is None or response.status_code == 429 or response.status_code >= 500
+                    if attempt == 0 and retryable:
+                        await __import__("asyncio").sleep(0.5)
+                        continue
+                    break
+        raise RuntimeError("Recognition provider request failed") from last_error
+
+
+def default_recognizer() -> Recognizer:
+    """Gemini (preview POC) when configured, otherwise OpenAI."""
+    if os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_MODEL"):
+        return GeminiRecognizer()
+    return OpenAIResponsesRecognizer()
+
+
+def ai_configured() -> bool:
+    return bool((os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_MODEL")) or (os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")))
+
+
+def ai_model_name() -> str:
+    if os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_MODEL"):
+        return os.getenv("GEMINI_MODEL", "")
+    return os.getenv("OPENAI_MODEL", "") or "Not configured"

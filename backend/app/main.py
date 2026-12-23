@@ -29,7 +29,7 @@ from sqlalchemy import Column, Integer, MetaData, String, Table, Text, create_en
 from sqlalchemy.engine import Connection, Engine
 from PIL import Image, ImageFilter, ImageStat
 
-from .recognition import OpenAIResponsesRecognizer, Recognizer, image_bytes, validate_fields
+from .recognition import Recognizer, ai_configured, ai_model_name, default_recognizer, image_bytes, validate_fields
 from .security import account_id, hash_password, issue_token, read_token, verify_password
 from .storage import BlobStore
 from .providers import MockDocumentVerifier, MockFaceVerifier, MockIntegrationProvider, MockPADProvider
@@ -855,7 +855,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     _init_db(engine)
     app = FastAPI(title="Mind DMS API", version="1.0.0", docs_url="/api/docs")
     app.state.engine = engine
-    app.state.recognizer = recognizer or OpenAIResponsesRecognizer()
+    app.state.recognizer = recognizer or default_recognizer()
     app.state.blobs = blob_store or BlobStore()
     app.state.rate = {}
     app.state.face_verifier = None
@@ -932,8 +932,8 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         providers_ready = all((app.state.document_verifier, app.state.face_verifier, app.state.pad_provider))
         production_ready = providers_ready and not mock_mode
         return {"status": "ok" if production_ready else "not_ready", "production_ready": production_ready,
-                "mock_providers_active": mock_mode, "model": os.getenv("OPENAI_MODEL", "") or "Not configured", "ai_enabled": bool(config.get("allowAI")),
-                "openai_configured": bool(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")), "face_verifier": "configured" if app.state.face_verifier else "not configured",
+                "mock_providers_active": mock_mode, "model": ai_model_name(), "ai_enabled": bool(config.get("allowAI")),
+                "openai_configured": ai_configured(), "ai_configured": ai_configured(), "face_verifier": "configured" if app.state.face_verifier else "not configured",
                 "document_verifier": "configured" if app.state.document_verifier else "not configured",
                 "pad_provider": "configured" if app.state.pad_provider else "not configured", "standards_position": "designed for ISO/IEC 30107-3 presentation-attack evaluation"}
 
