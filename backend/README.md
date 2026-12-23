@@ -40,3 +40,17 @@ python backend/tools/pad_evaluate.py backend/tests/fixtures/pad_synthetic.csv
 ```
 
 These checks use synthetic data and mock adapters. They do not call a live OpenAI account or measure production biometric/document performance.
+
+## Offline local OCR/ICR POC
+
+Run the five bundled synthetic labels against a local adapter command (no model is downloaded by this repository):
+
+```bash
+LIPI_LOCAL_ICR_COMMAND="python /absolute/path/to/your_adapter.py" \
+LIPI_LOCAL_ICR_TIMEOUT_SECONDS=120 \
+python backend/tools/accuracy_poc.py --dataset backend/poc/labelled_set.jsonl
+```
+
+Alternatively set `LIPI_LOCAL_ICR_ENDPOINT=http://localhost:PORT/recognize` instead of the command variable. Only loopback HTTP endpoints are accepted. The adapter receives one JSON object per form on stdin (command) or by POST (endpoint), with `image_path`, `image` as a data URI, `mode`, `lang`, `template_id` and `template`. It returns one JSON object on stdout or as the HTTP response: OCR `{ "text": "..." }`, ICR `{ "lines": [{"text":"..."}] }`, or form `{ "fields": [{"key":"...","value":"...","raw_text":"...","flags":[]}] }`. A top-level `result` object is also accepted. The adapter must not write logs to stdout; send logs to stderr. Do not pass ground-truth labels to the engine.
+
+The report includes exact field match, character error rate over `expected_text`, hallucinations for labelled blank fields, amount-mismatch flag rate for cases with both amount fields, elapsed seconds per form, and field precision/recall. The bundled five examples are synthetic; handwriting images are simulations, not genuine handwriting. The bundled set has no populated amount-form pair, so its amount-mismatch rate is reported as not applicable. The script prints real Bangla/English handwriting accuracy as **UNMEASURED** until an appropriately labelled real set is run. A run with no configured engine uses an empty-output harness stub and is not an engine measurement.
