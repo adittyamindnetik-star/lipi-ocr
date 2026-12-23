@@ -509,20 +509,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 </section>
 
 <section id="v-overview" class="hide">
-  <div class="dash-head"><div><span class="eyebrow" id="dpDate">Overview</span><h2 id="dpTitle">Mind DMS overview</h2><p id="dpSub"></p></div><div class="tools"><button class="btn" id="dpDemo">Load demo data (4,000 sample employees)</button><button class="btn dang hide" id="dpClear">Clear demo data</button><button class="btn pri" data-go="newform">+ New biodata form</button></div></div>
+  <div class="dash-head"><div><span class="eyebrow" id="dpDate">Overview</span><h2 id="dpTitle">Mind DMS overview</h2><p id="dpSub">Document intelligence activity and review status.</p></div></div>
   <div id="dmsLive" aria-live="polite"></div><div class="kgrid" id="dpKpi"></div>
   <div class="dgrid">
-    <section class="dcard" aria-labelledby="hAct"><header><div><h3 id="hAct">Requires your attention</h3><p>Records that need action, from the data in the system</p></div></header><div class="db act" id="dpAct"></div></section>
-    <section class="dcard" aria-labelledby="hRdy"><header><div><h3 id="hRdy">Document readiness</h3><p id="dpRdyS">Required documents per employee</p></div><a href="#vault">Open</a></header><div class="db" id="dpDonut"></div></section>
+    <section class="dcard" aria-labelledby="hKyc"><header><div><h3 id="hKyc">KYC sessions by status</h3><p>Aggregate session counts</p></div></header><div class="db plist2" id="dpKyc"></div></section>
+    <section class="dcard" aria-labelledby="hFraud"><header><div><h3 id="hFraud">Open fraud alerts</h3><p>Counts by severity</p></div></header><div class="db plist2" id="dpFraud"></div></section>
   </div>
-  <div class="dgrid">
-    <section class="dcard" aria-labelledby="hDoc"><header><div><h3 id="hDoc">Document activity</h3><p>Employee documents uploaded per day, last 14 days</p></div></header><div class="db" id="dpCols"></div></section>
-    <section class="dcard" aria-labelledby="hPend"><header><div><h3 id="hPend">Awaiting review</h3><p>Most recently submitted forms</p></div><a href="#review">Review center</a></header><div class="db plist2" id="dpPend"></div></section>
-  </div>
-  <div class="dgrid">
-    <section class="dcard" aria-labelledby="hDist"><header><div><h3 id="hDist">Employee distribution</h3><p>Headcount by group</p></div><div class="rtabs" style="margin:0;border:0" role="tablist" id="dpDistT"><button role="tab" aria-selected="true" data-d="designation">Designation</button><button role="tab" aria-selected="false" data-d="site">Site</button></div></header><div class="db hbars" id="dpDes"></div></section>
-    <section class="dcard" aria-labelledby="hRec"><header><div><h3 id="hRec">Recent documents</h3><p>Latest employee uploads</p></div><a href="#vault">All documents</a></header><div class="db plist2" id="dpRec"></div></section>
-  </div>
+  <section class="dcard" aria-labelledby="hActivity"><header><div><h3 id="hActivity">Recent activity</h3><p>Audit event names and timestamps only</p></div></header><div class="db plist2" id="dpActivity"></div></section>
 </section>
 <section id="v-review" class="hide">
   <div class="hdr"><div><span class="eyebrow">Workspace</span><h2>Review center</h2><p class="page-description">Biodata forms that need a decision. Open a form to approve it or return it for changes.</p></div></div>
@@ -1780,43 +1773,27 @@ async function renderDmsLive(){
 }
 async function renderOverview(){
   renderDmsLive();
-  await dpLoad();const E=D.emps;let F=[];try{F=await DP.allFiles()}catch(x){}D.allFiles=F;
-  const N=E.length,pc=(a,b)=>b?Math.round(a*100/b):0,cnt=st=>E.filter(e=>e.status===st).length;
-  const appr=cnt('approved'),pend=cnt('submitted'),ret=cnt('returned'),drafts=cnt('draft'),inc=E.filter(e=>completion(e)<80).length;
-  let full=0,part=0,none=0,miss=0;E.forEach(e=>{const r=readyOf(e);if(r.n===r.R.length)full++;else{miss++;r.n?part++:none++}});const noDocs=E.filter(e=>!catMap().has(e.id)).length;
-  const now=new Date();$('#dpDate').textContent='Overview · '+now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('#dpTitle').textContent='Mind DMS overview';
-  $('#dpSub').textContent=E.some(e=>e.demo)?'Showing demo data — sample employees created for the presentation.':N?'Mindnetik — employee records and documents.':'No employees yet. Add a biodata form or bulk upload your employee list.';
-  const day=864e5,start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()-13*day,up=Array(14).fill(0);F.forEach(f=>{const k=Math.floor((f.at-start)/day);if(k>=0&&k<14)up[k]++});const up7=up.slice(7).reduce((a,b)=>a+b,0);
-  const kc=(o)=>`<${o.href?`a href="${o.href}"`:'div'} class="kc${o.sig?' sig':''}"><div class="kt"><span class="kl">${o.l}</span><span class="ki">${SVG(o.ic)}</span></div><div class="kv">${o.v}</div>${o.bar!=null?`<div class="progress-track" role="progressbar" aria-label="${o.l}" aria-valuenow="${o.bar}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${o.bar}%"></div></div>`:''}<div class="kf">${o.f}</div>${o.x||''}</${o.href?'a':'div'}>`;
-  $('#dpKpi').innerHTML=[
-    kc({sig:1,l:'Employees',ic:'users',href:can('emp.view')?'#employees':'',v:fmt(N),f:E.some(e=>e.demo)?'Includes demo data':'In the employee directory',x:`<div class="split"><span><b>${fmt(appr)}</b>Approved</span><span><b>${fmt(pend)}</b>In review</span><span><b>${fmt(drafts+ret)}</b>In progress</span></div>`}),
-    kc({l:'Waiting for review',ic:'clock',href:'#review',v:fmt(pend),f:pend?'Submitted forms need a decision':'Nothing waiting'}),
-    kc({l:'Record readiness',ic:'check',href:can('docs.view')?'#vault':'',v:N?pc(full,N)+'<small>%</small>':'—',bar:N?pc(full,N):null,f:N?`${fmt(full)} of ${fmt(N)} have every required document`:'No employees yet'}),
-    kc({l:'Employee documents',ic:'vault',href:can('docs.view')?'#vault':'',v:fmt(F.length),f:`${fmt(up7)} uploaded in the last 7 days · ${fmtSize(F.reduce((a,f)=>a+(f.size||0),0))}`})].join('');
-  const A=[[pend,'clock','Forms waiting for review','Submitted biodata forms to approve or return','#review','rv:submitted'],[ret,'alert','Returned for changes','Forms sent back — follow up with the employee','#review','rv:returned'],
-    [miss,'vault','Missing required documents',`Employees without every document on the required list (${reqDocs().length})`,'#vault','vf:miss'],[inc,'id','Incomplete biodata','Forms with less than 80% of the key fields filled','#employees','sort:comp'],[noDocs,'files','No documents at all','Employees with nothing uploaded yet','#vault','vf:none']]
-    .filter(a=>a[4]!=='#vault'||can('docs.view'));
-  $('#dpAct').innerHTML=N?A.map(([n,ic,t,d,h,k])=>`<a href="${h}" data-k="${k}" class="${n?'hot':'ok'}"><span class="ai">${SVG(n?ic:'check')}</span><span><b>${t}</b><span class="s">${n?d:'All clear'}</span></span><span class="n">${fmt(n)}</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></a>`).join(''):'<p class="dempty">Nothing to act on yet.</p>';
-  const segs=[[full,'#0D9488','All required uploaded'],[part,'#7C3AED','Some uploaded'],[none,'#D4D4D8','None uploaded']];let acc=0;const C=2*Math.PI*52;
-  $('#dpDonut').innerHTML=N?`<div class="donut"><svg viewBox="0 0 140 140" role="img" aria-label="${pc(full,N)}% of employees have every required document"><circle cx="70" cy="70" r="52" fill="none" stroke="#F3F4F6" stroke-width="16"/>${segs.map(([n,c])=>{const L=n/N*C,o=`<circle cx="70" cy="70" r="52" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${L} ${C-L}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"/>`;acc+=L;return n?o:''}).join('')}<text x="70" y="70" text-anchor="middle" class="ct">${pc(full,N)}%</text><text x="70" y="88" text-anchor="middle" class="cs">ready</text></svg><div class="lg">${segs.map(([n,c,l])=>`<div><i style="background:${c}"></i><span>${l}</span><b>${fmt(n)}</b></div>`).join('')}</div></div>`:'<p class="dempty">No employees yet.</p>';
-  $('#dpRdyS').textContent=`Against ${reqDocs().length} required document${reqDocs().length===1?'':'s'} · set in Settings`;
-  const mx=Math.max(1,...up),lab=k=>new Date(start+k*day).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-  $('#dpCols').innerHTML=`<div class="cols" role="img" aria-label="${fmt(up.reduce((a,b)=>a+b,0))} documents uploaded in the last 14 days">${up.map((n,k)=>`<div class="c${k===13?' today':''}" tabindex="0"><i style="height:${n/mx*100}%"></i><em>${lab(k)} · ${fmt(n)} document${n===1?'':'s'}</em></div>`).join('')}</div><div class="cx"><span>${lab(0)}</span><span>${lab(7)}</span><span>Today</span></div>`;
-  const pendL=E.filter(e=>e.status==='submitted').sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5);
-  $('#dpPend').innerHTML=pendL.length?pendL.map(e=>`<a href="#emp-${esc(e.id)}">${avatar(e,32)}<span class="tx"><b>${esc(empName(e))}</b><span class="m">${esc(e.empNo)} · ${esc(e.designation||'—')}</span></span><span class="w">${ago(e.updatedAt)}</span></a>`).join(''):'<p class="dempty">Nothing waiting for review.</p>';
-  const recF=F.slice().sort((a,b)=>b.at-a.at).slice(0,5),em=Object.fromEntries(E.map(e=>[e.id,e]));
-  $('#dpRec').innerHTML=recF.length?recF.map(f=>`<a href="#emp-${esc(f.empId)}">${fileIcon(f)}<span class="tx"><b>${esc(f.name)}</b><span class="m">${esc(empName(em[f.empId]||{}))} · ${esc(f.cat)}</span></span><span class="w">${ago(f.at)}</span></a>`).join(''):'<p class="dempty">No documents uploaded yet.</p>';
-  drawDist();
-  $('#dpDemo').classList.toggle('hide',!LIPI_DEV_MODE||!isSuper());$('#dpClear').classList.toggle('hide',!LIPI_DEV_MODE||!isSuper()||!E.some(e=>e.demo));$$('#v-overview [data-go=newform]').forEach(b=>b.classList.toggle('hide',!can('emp.edit')));
+  const date=new Date();$('#dpDate').textContent='Overview · '+date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#dpTitle').textContent='Mind DMS overview';$('#dpSub').textContent='Document intelligence activity and review status.';
+  try{
+    const data=await api('/overview');
+    const count=value=>value==null?'Restricted':fmt(value);
+    const card=(label,icon,value,detail,href)=>`<${href?'a href="'+href+'"':'div'} class="kc"><div class="kt"><span class="kl">${label}</span><span class="ki">${SVG(icon)}</span></div><div class="kv">${count(value)}</div><div class="kf">${detail}</div></${href?'a':'div'}>`;
+    $('#dpKpi').innerHTML=[
+      card('Documents scanned','scan',data.documents_scanned,'OCR, ICR and form jobs',can('dig.view')?'#scan':null),
+      card('ICR jobs','file',data.icr_jobs,'Handwriting recognition jobs',can('dig.view')?'#scan':null),
+      card('Review queue','clock',data.review_queue_count,'Fields waiting for human review',can('dig.view')?'#scan':null),
+      card('Vault documents','vault',data.vault_documents,'Documents saved to the server vault',can('dig.view')?'#history':null)
+    ].join('');
+    const kyc=data.kyc_sessions_by_status;
+    $('#dpKyc').innerHTML=kyc?Object.entries(kyc).map(([status,total])=>`<div><span class="tx"><b>${esc(status.replaceAll('_',' '))}</b></span><span class="n">${fmt(total)}</span></div>`).join(''):'<p class="dempty">Not available for this role.</p>';
+    const fraud=data.fraud_alerts;
+    $('#dpFraud').innerHTML=fraud?`<div><span class="tx"><b>Open or investigating</b></span><span class="n">${fmt(fraud.open)}</span></div>`+Object.entries(fraud.by_severity||{}).map(([severity,total])=>`<div><span class="tx"><b>${esc(severity)}</b></span><span class="n">${fmt(total)}</span></div>`).join(''):'<p class="dempty">Not available for this role.</p>';
+    $('#dpActivity').innerHTML=data.recent_activity?.length?data.recent_activity.map(item=>`<div><span class="tx"><b>${esc(item.event)}</b></span><span class="w">${new Date(Number(item.at)*1000).toLocaleString()}</span></div>`).join(''):'<p class="dempty">No recent activity.</p>';
+  }catch(error){
+    $('#dpKpi').innerHTML='';$('#dpKyc').innerHTML='';$('#dpFraud').innerHTML='';$('#dpActivity').innerHTML=`<p class="dempty">Could not load overview: ${esc(error.message||'Request failed')}</p>`;
+  }
 }
-let distBy='designation';
-function drawDist(){const m={};D.emps.forEach(e=>{const v=e[distBy]||'Not set';m[v]=(m[v]||0)+1});const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8),t=Math.max(1,...rows.map(r=>r[1]));
-  $('#dpDes').innerHTML=rows.length?rows.map(([l,n])=>`<div class="r"><span title="${esc(l)}">${esc(l)}</span><div class="t" role="img" aria-label="${esc(l)}: ${n}"><i style="width:${n*100/t}%"></i></div><span class="v">${fmt(n)}</span></div>`).join(''):'<p class="dempty">No data yet.</p>'}
-$('#dpDistT').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;distBy=b.dataset.d;$$('#dpDistT button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));drawDist()};
-$('#dpAct').addEventListener('click',e=>{const a=e.target.closest('[data-k]');if(!a)return;const [k,v]=a.dataset.k.split(':');
-  if(k==='rv')RV.tab=v;if(k==='vf'){V.filter=v;$('#vF').value=v;D.vpage=0}if(k==='sort'){D.sort=v;D.fSt='';D.page=0;const so=$('#eSort');if(so)so.value=v;const st=$('#eSt');if(st)st.value=''}});
-
 /* ---------- review center ---------- */
 const RV={tab:'submitted',page:0};
 async function renderReview(){await dpLoad();if(!D.allFiles)D.allFiles=await DP.allFiles().catch(()=>[]);
@@ -2216,7 +2193,7 @@ async function loadDemo(n=4000){if(!LIPI_DEV_MODE)return 0;if(!LIPI_DEV_MODE)ret
   await DP.putMany(L);D.loaded=false;D.allFiles=null;await dpLoad(true);return L.length;
 }
 $('#dpDemo').classList.toggle('hide',!LIPI_DEV_MODE);$('#dpClear').classList.toggle('hide',!LIPI_DEV_MODE);
-$('#dpDemo').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpDemo');b.disabled=true;b.textContent='Creating 4,000 sample employees…';try{const n=await loadDemo(4000);audit('emp_create',`Demo data: ${n} sample employees`);if(!auditAll().some(a=>a.demo))await demoAudit();toast(`${fmt(n)} sample employees created`)}catch(x){toast('Could not create demo data — browser storage may be full')}b.disabled=false;b.textContent='Load demo data (4,000 sample employees)';renderOverview()};
+$('#dpDemo').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpDemo');b.disabled=true;b.textContent='Creating 4,000 sample employees…';try{const n=await loadDemo(4000);audit('emp_create',`Demo data: ${n} sample employees`);if(!auditAll().some(a=>a.demo))await demoAudit();toast(`${fmt(n)} sample employees created`)}catch(x){toast('Could not create demo data — browser storage may be full')}b.disabled=false;b.textContent='Load preview data';renderOverview()};
 $('#dpClear').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpClear');b.disabled=true;const n=await DP.clearDemo().catch(()=>0);clearDemoAudit();D.loaded=false;D.allFiles=null;await dpLoad(true);audit('emp_delete',`Demo data cleared (${n})`);toast(`${fmt(n)} sample employees removed`);b.disabled=false;renderOverview()};
 
 /* ---------- admin ---------- */
