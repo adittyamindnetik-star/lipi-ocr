@@ -18,6 +18,10 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enabl
 
 The interface expects `/api` on the same origin. For a separate frontend host, set `CORS_ORIGINS` to exact origin names and put TLS, ingress request limits and operational monitoring in front of the API.
 
+## Overview aggregates
+
+`GET /api/overview` requires `dash.view` and reads only existing document, recognition, review, KYC, fraud and audit tables. It has no employee or workforce counts. Recognition, vault and review totals are scoped to the caller unless `dig.all` is granted. KYC status totals require `kyc.report`, fraud totals require `fraud.view`, and callers without those permissions receive `null` for those sections. Recent activity returns at most ten timestamps and event names; users without `adm.audit` see only their own events. Audit details and record values are never included.
+
 ## Fraud Detection Engine
 
 `POST /api/fraud/check` accepts typed signals, evidence references, link values and optional model scores. Signal rules produce bilingual reasons, a 0–100 score and final pass/review/block route. Only hashed link values are stored for case linkage. Alerts support list/detail, assignment, false-positive/confirmed/inconclusive disposition, evidence JSON and summary statistics. `/api/fraud/rules` is admin-only; each accepted update adds a version and audit event. OCR form recognition, KYC document/PAD/face checks and repeated DMS downloads feed the shared rule engine. Inputs and thresholds are not measured fraud detection; provider and institutional baselines are required for production tuning.

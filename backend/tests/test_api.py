@@ -19,7 +19,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DatabaseError
 
-from backend.app.main import create_app, _record_fraud_check, _init_db, _open_json, _derive_operational_fraud_signals
+from backend.app.main import create_app, _record_fraud_check, _init_db, _open_json, _derive_operational_fraud_signals, _append_audit
 from backend.app.recognition import OpenAIResponsesRecognizer, validate_fields
 from backend.app.storage import BlobStore
 
@@ -178,6 +178,53 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/backup/export", headers=self.headers("viewer"), json={"passphrase": secrets.token_urlsafe(20)}).status_code, 403)
         with self.app.state.engine.begin() as conn:
             with self.assertRaises(DatabaseError): conn.execute(text("UPDATE audit_log SET detail='changed'"))
+
+    def test_overview_is_authenticated_role_scoped_and_excludes_audit_details(self):
+        self.assertEqual(self.client.get("/api/overview").status_code, 401)
+        with self.app.state.engine.begin() as conn:
+            ids = {row._mapping["username"]: row._mapping["id"] for row in conn.execute(text("SELECT username,id FROM accounts")).all()}
+            now = int(time.time())
+            for owner, suffix in (("owner", "owner"), ("viewer", "viewer")):
+                uid = ids[owner]
+                conn.execute(text("INSERT INTO documents(id,owner_id,payload,storage_key) VALUES(:id,:uid,'{}',NULL)"), {"id": "overview-doc-" + suffix, "uid": uid})
+                conn.execute(text("INSERT INTO recognition_usage(id,at,user_id,mode,model,input_tokens,output_tokens,estimated_cost_usd) VALUES(:id,:at,:uid,:mode,'synthetic',1,1,NULL)"), {"id": "overview-ocr-" + suffix, "at": now, "uid": uid, "mode": "ocr"})
+                conn.execute(text("INSERT INTO review_items(id,recognition_id,user_id,field_key,label,value,raw_text,confidence,flags,status,created_at,updated_at) VALUES(:id,:rid,:uid,'name','Name','sealed','sealed','50','[]','open',:at,:at)"), {"id": "overview-review-" + suffix, "rid": "overview-ocr-" + suffix, "uid": uid, "at": now})
+                conn.execute(text("INSERT INTO kyc_sessions(id,owner_id,status,tier,consent_json,purpose,device_json,created_at,expires_at,version,legal_hold) VALUES(:id,:uid,:status,'regular','{}','sealed','{}',:at,:expires,1,0)"), {"id": "overview-kyc-" + suffix, "uid": uid, "status": "review" if owner == "owner" else "passed", "at": now, "expires": now + 600})
+                _append_audit(conn, {"id": uid, "email": owner + "@private.invalid", "name": owner}, "overview_" + owner + "_event", owner + "@private.invalid")
+            conn.execute(text("INSERT INTO recognition_usage(id,at,user_id,mode,model,input_tokens,output_tokens,estimated_cost_usd) VALUES('overview-icr-owner',:at,:uid,'icr','synthetic',1,1,NULL)"), {"at": now, "uid": ids["owner"]})
+            conn.execute(text("INSERT INTO fraud_alerts(id,check_id,domain,alert_type,severity,score,decision,status,reasons_json,evidence_json,link_hashes_json,created_by,created_at,updated_at,sla_due) VALUES('overview-fraud-open','overview-check-open','document','tampered_document','high',75,'review','open','[]','[]','[]',:uid,:at,:at,:due)"), {"uid": ids["owner"], "at": now, "due": now + 3600})
+            conn.execute(text("INSERT INTO fraud_alerts(id,check_id,domain,alert_type,severity,score,decision,status,reasons_json,evidence_json,link_hashes_json,created_by,disposition,created_at,updated_at,sla_due) VALUES('overview-fraud-closed','overview-check-closed','document','tampered_document','critical',90,'block','closed','[]','[]','[]',:uid,'confirmed',:at,:at,:due)"), {"uid": ids["owner"], "at": now, "due": now + 3600})
+
+        owner = self.client.get("/api/overview", headers=self.headers("owner"))
+        self.assertEqual(owner.status_code, 200, owner.text)
+        values = owner.json()
+        self.assertNotIn("employees", values)
+        self.assertEqual((values["documents_scanned"], values["icr_jobs"], values["vault_documents"], values["review_queue_count"]), (3, 1, 2, 2))
+        self.assertEqual(values["kyc_sessions_by_status"]["review"], 1)
+        self.assertEqual(values["kyc_sessions_by_status"]["passed"], 1)
+        self.assertEqual(values["fraud_alerts"], {"open": 1, "by_severity": {"critical": 0, "high": 1, "medium": 0, "low": 0}})
+        self.assertEqual(set(values["recent_activity"][0]), {"at", "event"})
+        self.assertNotIn("owner@private.invalid", json.dumps(values))
+
+        viewer = self.client.get("/api/overview", headers=self.headers("viewer"))
+        self.assertEqual(viewer.status_code, 200, viewer.text)
+        restricted = viewer.json()
+        self.assertEqual((restricted["documents_scanned"], restricted["icr_jobs"], restricted["vault_documents"], restricted["review_queue_count"]), (1, 0, 1, 1))
+        self.assertIsNone(restricted["fraud_alerts"])
+        self.assertNotIn("overview_owner_event", {event["event"] for event in restricted["recent_activity"]})
+        self.assertNotIn("viewer@private.invalid", json.dumps(restricted))
+
+    def test_overview_empty_database_returns_zero_counts(self):
+        result = self.client.get("/api/overview", headers=self.headers("owner"))
+        self.assertEqual(result.status_code, 200, result.text)
+        values = result.json()
+        self.assertEqual(values["documents_scanned"], 0)
+        self.assertEqual(values["icr_jobs"], 0)
+        self.assertEqual(values["review_queue_count"], 0)
+        self.assertEqual(values["vault_documents"], 0)
+        self.assertTrue(all(count == 0 for count in values["kyc_sessions_by_status"].values()))
+        self.assertEqual(values["fraud_alerts"]["open"], 0)
+        self.assertTrue(all(count == 0 for count in values["fraud_alerts"]["by_severity"].values()))
 
     def test_audit_chain_verifies_and_detects_tampering(self):
         valid = self.client.get("/api/audit/verify", headers=self.headers())

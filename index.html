@@ -11,7 +11,7 @@
 @font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:100 900;font-display:swap;src:url('vendor/fonts/noto-sans-bengali-variable.woff2') format('woff2')}
 @font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF;src:url('vendor/fonts/noto-sans-bengali-latin-variable.woff2') format('woff2')}
 /* Mind DMS by Mindnetik. Base layer; the Mindnetik design system (style#ds) near the end of the page sets the final look. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0d0b1a);--paper:light-dark(#fff,#16132a);--ink:light-dark(#15122b,#ecebf7);--mute:light-dark(#615d7a,#a19cc0);--line:light-dark(#e2e0ef,#2a2545);--g:#0B54C4;--g2:light-dark(#FFF1EB,#FFF1EB);--gink:light-dark(#0B54C4,#0B54C4);--r:#e5484d;--ok:light-dark(#18885d,#4fd39a);--night:#18181B;--grad:linear-gradient(90deg,#1169F3,#FB923C 55%,#1169F3);--warn:light-dark(#a35b00,#f0b45a);--warnbg:light-dark(#fff4e0,#33260f);--sh:0 1px 2px rgba(0,30,20,.06),0 6px 24px rgba(0,30,20,.07)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0d0b1a);--paper:light-dark(#fff,#16132a);--ink:light-dark(#15122b,#ecebf7);--mute:light-dark(#615d7a,#a19cc0);--line:light-dark(#e2e0ef,#2a2545);--g:#C83B10;--g2:light-dark(#FFF1EB,#FFF1EB);--gink:light-dark(#C83B10,#C83B10);--r:#e5484d;--ok:light-dark(#18885d,#4fd39a);--night:#18181B;--grad:linear-gradient(90deg,#FE4E20,#FB923C 55%,#FE4E20);--warn:light-dark(#a35b00,#f0b45a);--warnbg:light-dark(#fff4e0,#33260f);--sh:0 1px 2px rgba(0,30,20,.06),0 6px 24px rgba(0,30,20,.07)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Bengali",system-ui,sans-serif;overflow-x:clip}
@@ -62,7 +62,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
 </style>
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <aside class="auth-brand-panel" aria-hidden="false">
-    <svg class="auth-geo" viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="#1169F3" stroke-width="1.2"><rect x="60" y="60" width="280" height="280" rx="6" opacity=".55"/><rect x="110" y="110" width="180" height="180" rx="6" opacity=".4"/><rect x="160" y="160" width="80" height="80" rx="6" opacity=".9"/><path d="M60 200H340M200 60V340" opacity=".25"/></g><rect x="160" y="160" width="80" height="80" rx="6" fill="#1169F3" opacity=".14"/></svg>
+    <svg class="auth-geo" viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="#FE4E20" stroke-width="1.2"><rect x="60" y="60" width="280" height="280" rx="6" opacity=".55"/><rect x="110" y="110" width="180" height="180" rx="6" opacity=".4"/><rect x="160" y="160" width="80" height="80" rx="6" opacity=".9"/><path d="M60 200H340M200 60V340" opacity=".25"/></g><rect x="160" y="160" width="80" height="80" rx="6" fill="#FE4E20" opacity=".14"/></svg>
     <div class="auth-mark"><span class="tile"><img src="assets/mindnetik-logo.svg" alt="Mindnetik logo"></span><span><b>Mind DMS by Mindnetik</b><span>ICR-based Document Management</span></span></div>
     <div class="auth-hero"><h1>Every document. <em>Understood.</em></h1><p>ICR-based document management with Digital KYC, fraud detection and secure document control — by Mindnetik.</p></div>
     <div class="auth-legal"><span>Mindnetik</span><span lang="bn">মাইন্ডনেটিক</span></div>
@@ -166,7 +166,7 @@ main{max-width:none;margin:0;padding:24px clamp(16px,3vw,40px) 64px}
 <aside class="sidebar snav" id="snav" aria-label="Main navigation">
   <div class="sidebar-brand"><img src="assets/mindnetik-logo.svg" alt="Mindnetik logo"><div class="sb-text"><div class="brand-name">Mind DMS</div><div class="brand-subtitle">by Mindnetik</div></div></div>
   <nav class="sb-nav">
-    <div class="sg"><div class="nav-group-label">Mind DMS by Mindnetik</div><button class="nav-item" data-go="overview" data-p="dash.view" title="Overview"><svg><use href="#i-dash"/></svg><span>Overview</span></button><button class="nav-item" data-go="employees" data-p="emp.view" title="Employees"><svg><use href="#i-users"/></svg><span>Employees</span></button><button class="nav-item" data-go="review" data-p="emp.view" title="Review center"><svg><use href="#i-check"/></svg><span>Review center</span><span class="nav-count hide" id="navRev"></span></button><button class="nav-item" data-go="vault" data-p="docs.view" title="Employee documents"><svg><use href="#i-vault"/></svg><span>Employee documents</span></button></div>
+    <div class="sg"><div class="nav-group-label">Mind DMS by Mindnetik</div><button class="nav-item" data-go="overview" data-p="dash.view" title="Overview"><svg><use href="#i-dash"/></svg><span>Overview</span></button></div>
     <div class="sg"><div class="nav-group-label">Document intelligence</div><button class="nav-item" data-go="scan" data-p="dig.view" title="OCR / ICR studio"><svg><use href="#i-scan"/></svg><span>OCR / ICR studio</span></button><button class="nav-item" data-go="identity" data-p="bio.verify" title="Digital KYC Engine"><svg><use href="#i-shield"/></svg><span>Digital KYC Engine</span></button><button class="nav-item" data-go="fraud" data-p="fraud.view" title="Fraud Detection Engine"><svg><use href="#i-shield"/></svg><span>Fraud Detection Engine</span></button><button class="nav-item" data-go="history" data-p="dig.view" title="Document vault"><svg><use href="#i-file"/></svg><span>Document vault</span></button><button class="nav-item" data-go="admin-docs" data-p="dig.all" title="All documents"><svg><use href="#i-files"/></svg><span>All documents</span></button><button class="nav-item" data-go="admin-overview" data-p="adm.analytics" title="Analytics"><svg><use href="#i-chart"/></svg><span>Analytics</span></button></div>
     <div class="sg"><div class="nav-group-label">Administration</div><button class="nav-item" data-go="admin-users" data-p="adm.users" title="Users &amp; access"><svg><use href="#i-shield"/></svg><span>Users &amp; access</span></button><button class="nav-item" data-go="admin-config" data-p="adm.settings" title="Settings"><svg><use href="#i-sliders"/></svg><span>Settings</span></button><button class="nav-item" data-go="admin-audit" data-p="adm.audit" title="Audit trail"><svg><use href="#i-history"/></svg><span>Audit trail</span></button></div>
   </nav>
@@ -227,7 +227,7 @@ main{max-width:none;margin:0;padding:24px clamp(16px,3vw,40px) 64px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .glass{position:relative;aspect-ratio:4/3.2;border-radius:16px;background:linear-gradient(160deg,#FAFAFA,#FFFFFF);padding:8%;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .glass svg{width:100%;height:100%;display:block}
-.beam{position:absolute;left:4%;right:4%;height:3px;top:10%;background:#1169F3;box-shadow:0 0 18px 6px rgba(254,78,32,.55);border-radius:3px;animation:beam 3.2s ease-in-out infinite alternate}
+.beam{position:absolute;left:4%;right:4%;height:3px;top:10%;background:#FE4E20;box-shadow:0 0 18px 6px rgba(254,78,32,.55);border-radius:3px;animation:beam 3.2s ease-in-out infinite alternate}
 @keyframes beam{to{top:88%}}
 .kbd{font-size:13px;color:var(--mute);margin-top:14px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
@@ -335,7 +335,7 @@ details.more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--g
 .fb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fb b{font-size:12px;color:var(--mute);font-weight:600}.fb:hover{background:var(--bg)}.fb[aria-current=true]{background:var(--g2);color:var(--gink);font-weight:600}
 .fsep{height:1px;background:var(--line);margin:6px 4px}
 .dmbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.dmbar input{flex:1 1 260px;width:auto}.dmbar select{width:auto}.dmbar .seg button{min-width:44px;font-size:16px}
-mark{background:color-mix(in srgb,#1169F3 22%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+mark{background:color-mix(in srgb,#FE4E20 22%,transparent);color:inherit;border-radius:3px;padding:0 2px}
 .meta .lk{background:var(--warnbg);color:var(--warn)}.ex1{max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dlg.wide{width:min(1000px,100%)}
 .dtabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}.dtabs button{min-height:42px;border:0;background:none;padding:0 14px;cursor:pointer;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap}.dtabs button[aria-selected=true]{color:var(--gink);border-color:var(--g)}
@@ -394,11 +394,11 @@ mark{background:color-mix(in srgb,#1169F3 22%,transparent);color:inherit;border-
 .panel{padding:18px}.panel h3{margin-bottom:14px}
 .cols{display:flex;align-items:end;gap:4px;height:190px;padding-top:18px}
 .cols div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--mute)}
-.cols i{display:block;width:100%;max-width:34px;background:linear-gradient(#FB923C,#1169F3);border-radius:5px 5px 2px 2px;min-height:2px;position:relative}
+.cols i{display:block;width:100%;max-width:34px;background:linear-gradient(#FB923C,#FE4E20);border-radius:5px 5px 2px 2px;min-height:2px;position:relative}
 .cols i[data-n]::after{content:attr(data-n);position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--ink);font-weight:600}
 .hb{display:grid;gap:10px}.hb .row{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
 .hb .tr{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--g)}
-.hb .row:nth-child(2) .tr i{background:#1169F3}.hb .row:nth-child(3) .tr i{background:#1169F3}
+.hb .row:nth-child(2) .tr i{background:#FE4E20}.hb .row:nth-child(3) .tr i{background:#FE4E20}
 .hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -493,20 +493,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 </section>
 
 <section id="v-overview" class="hide">
-  <div class="dash-head"><div><span class="eyebrow" id="dpDate">Overview</span><h2 id="dpTitle">Mind DMS overview</h2><p id="dpSub"></p></div><div class="tools"><button class="btn" id="dpDemo">Load demo data (4,000 sample employees)</button><button class="btn dang hide" id="dpClear">Clear demo data</button><button class="btn pri" data-go="newform">+ New biodata form</button></div></div>
+  <div class="dash-head"><div><span class="eyebrow" id="dpDate">Overview</span><h2 id="dpTitle">Mind DMS overview</h2><p id="dpSub">Document intelligence activity and review status.</p></div></div>
   <div class="kgrid" id="dpKpi"></div>
   <div class="dgrid">
-    <section class="dcard" aria-labelledby="hAct"><header><div><h3 id="hAct">Requires your attention</h3><p>Records that need action, from the data in the system</p></div></header><div class="db act" id="dpAct"></div></section>
-    <section class="dcard" aria-labelledby="hRdy"><header><div><h3 id="hRdy">Document readiness</h3><p id="dpRdyS">Required documents per employee</p></div><a href="#vault">Open</a></header><div class="db" id="dpDonut"></div></section>
+    <section class="dcard" aria-labelledby="hKyc"><header><div><h3 id="hKyc">KYC sessions by status</h3><p>Aggregate session counts</p></div></header><div class="db plist2" id="dpKyc"></div></section>
+    <section class="dcard" aria-labelledby="hFraud"><header><div><h3 id="hFraud">Open fraud alerts</h3><p>Counts by severity</p></div></header><div class="db plist2" id="dpFraud"></div></section>
   </div>
-  <div class="dgrid">
-    <section class="dcard" aria-labelledby="hDoc"><header><div><h3 id="hDoc">Document activity</h3><p>Employee documents uploaded per day, last 14 days</p></div></header><div class="db" id="dpCols"></div></section>
-    <section class="dcard" aria-labelledby="hPend"><header><div><h3 id="hPend">Awaiting review</h3><p>Most recently submitted forms</p></div><a href="#review">Review center</a></header><div class="db plist2" id="dpPend"></div></section>
-  </div>
-  <div class="dgrid">
-    <section class="dcard" aria-labelledby="hDist"><header><div><h3 id="hDist">Employee distribution</h3><p>Headcount by group</p></div><div class="rtabs" style="margin:0;border:0" role="tablist" id="dpDistT"><button role="tab" aria-selected="true" data-d="designation">Designation</button><button role="tab" aria-selected="false" data-d="site">Site</button></div></header><div class="db hbars" id="dpDes"></div></section>
-    <section class="dcard" aria-labelledby="hRec"><header><div><h3 id="hRec">Recent documents</h3><p>Latest employee uploads</p></div><a href="#vault">All documents</a></header><div class="db plist2" id="dpRec"></div></section>
-  </div>
+  <section class="dcard" aria-labelledby="hActivity"><header><div><h3 id="hActivity">Recent activity</h3><p>Audit event names and timestamps only</p></div></header><div class="db plist2" id="dpActivity"></div></section>
 </section>
 <section id="v-review" class="hide">
   <div class="hdr"><div><span class="eyebrow">Workspace</span><h2>Review center</h2><p class="page-description">Biodata forms that need a decision. Open a form to approve it or return it for changes.</p></div></div>
@@ -544,23 +537,23 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .bgrp{display:inline-flex}.bgrp .btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0;border-right-width:0}.bgrp .btn:last-child{border-top-left-radius:0;border-bottom-left-radius:0}
 /* employee documents vault */
 .vbar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;border-color:var(--brand-border,#FFD5C5);background:var(--brand-soft,#FFF1EB)}
-#vT .vrow{cursor:pointer}#vT .vrow:hover td{background:#FAFAFA}#vT .vrow:focus-visible{outline:2px solid var(--brand-primary,#1169F3);outline-offset:-2px}
+#vT .vrow{cursor:pointer}#vT .vrow:hover td{background:#FAFAFA}#vT .vrow:focus-visible{outline:2px solid var(--brand-primary,#FE4E20);outline-offset:-2px}
 .vchev{width:16px;height:16px;transition:transform .15s;color:#71717A}.vrow.open .vchev{transform:rotate(90deg)}
 .vreq{display:flex;align-items:center;gap:10px;min-width:220px}.vreq span{white-space:nowrap}.vreq .progress-track{width:90px;flex:none}.okt{color:#0D9488;font-weight:600}
 .vdet>td{background:#FAFAFA;padding:14px 16px!important}.vgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}.vgrid h4{margin:0 0 8px;font-size:13px}
 .vfiles{display:grid;gap:6px}.vf{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #E4E4E7;border-radius:10px;padding:6px 8px}.vf .fim{flex:1;min-width:0;display:flex;flex-direction:column}.vf .fim b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.vchk{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.vchk li{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #E4E4E7;border-radius:10px;padding:7px 10px;font-size:13px}.vchk li span{margin-left:auto}.vchk .ic{width:16px;height:16px}.vchk li.ok .ic{color:#0D9488}.vchk li.no{border-color:#FFD5C5}.vchk li.no .ic{color:#0B54C4}
+.vchk{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.vchk li{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #E4E4E7;border-radius:10px;padding:7px 10px;font-size:13px}.vchk li span{margin-left:auto}.vchk .ic{width:16px;height:16px}.vchk li.ok .ic{color:#0D9488}.vchk li.no{border-color:#FFD5C5}.vchk li.no .ic{color:#C83B10}
 @media(max-width:820px){.vgrid{grid-template-columns:1fr}#vT th:nth-last-child(3),#vT .vrow td:nth-last-child(3){display:none}}
 </style>
 <style id="ds">
 /* ===== Mindnetik design system — loaded last, so it sets the look of every page ===== */
 :root{color-scheme:light;
-  --brand-primary:#1169F3;--brand-secondary:#7C3AED;--brand-action:#0B54C4;--brand-hover:#09479F;--brand-active:#073A82;--brand-soft:#EEF4FF;--brand-border:#C7DBFC;--brand-focus:rgba(17,105,243,.20);--brand-gradient:linear-gradient(135deg,#1169F3,#7C3AED 60%,#C11DFF);
+  --brand-primary:#FE4E20;--brand-secondary:#C83B10;--brand-action:#C83B10;--brand-hover:#A92E0C;--brand-active:#94270A;--brand-soft:#FFF1EB;--brand-border:#FFD5C5;--brand-focus:rgba(254,78,32,.18);
   --bg-app:#F8F9FB;--bg-surface:#FFFFFF;--bg-subtle:#FAFAFA;--bg-hover:#F4F4F5;
   --text-primary:#18181B;--text-secondary:#52525B;--text-muted:#71717A;--text-inverse:#FFFFFF;
   --border-default:#E4E4E7;--border-subtle:#F0F0F2;--border-strong:#D4D4D8;
   --success:#15803D;--success-bg:#F0FDF4;--warning:#A16207;--warning-bg:#FEFCE8;--danger:#B91C1C;--danger-bg:#FEF2F2;--info:#1D4ED8;--info-bg:#EFF6FF;
-  --chart-1:#1169F3;--chart-2:#7C3AED;--chart-3:#38BDF8;--chart-4:#64748B;--chart-5:#334155;--chart-6:#0D9488;
+  --chart-1:#FE4E20;--chart-2:#FB923C;--chart-3:#FDBA74;--chart-4:#64748B;--chart-5:#334155;--chart-6:#0D9488;
   --font-sans:"Manrope","Noto Sans Bengali",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-bangla:"Noto Sans Bengali",sans-serif;
   --sidebar-width:248px;--sidebar-collapsed:72px;--header-height:64px;
   --radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;
@@ -583,7 +576,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--bran
 /* ---------- buttons ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 14px;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-surface);color:var(--text-primary);font-size:13px;font-weight:550;line-height:1.4;cursor:pointer;white-space:nowrap;box-shadow:none;transition:background var(--transition),border-color var(--transition),box-shadow var(--transition),color var(--transition)}
 .btn:hover{background:var(--bg-hover);border-color:var(--border-strong)}
-.btn.pri{background:var(--brand-gradient);border-color:transparent;color:#fff;font-weight:600;box-shadow:var(--shadow-sm)}.btn.pri:hover{background:var(--brand-hover)}.btn.pri:active{background:var(--brand-active)}
+.btn.pri{background:var(--brand-action);border-color:transparent;color:#fff;font-weight:600;box-shadow:var(--shadow-sm)}.btn.pri:hover{background:var(--brand-hover)}.btn.pri:active{background:var(--brand-active)}
 .btn.dang{background:var(--danger-bg);color:var(--danger);border-color:#FECACA}.btn.dang:hover{background:#FEE2E2}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--text-secondary)}.btn.ghost:hover{background:var(--bg-hover);color:var(--text-primary)}
 .btn.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
@@ -596,7 +589,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--bran
 .banner{background:var(--warning-bg);color:var(--warning);border-bottom:1px solid #FDE68A;font-size:13px;padding:9px 24px;text-align:left}
 .note{background:var(--warning-bg);color:var(--warning);border:1px solid #FDE68A;border-radius:var(--radius-md);font-size:13px;padding:10px 12px}
 .blank{padding:56px 24px;text-align:center}.blank h3{font-size:16px;margin:0 0 6px}.blank p{max-width:380px;margin:0 auto 16px;font-size:13px;color:var(--text-muted)}
-.blank::before{content:"";display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:12px;background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B54C4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M9 13h6M9 17h4'/%3E%3C/svg%3E") center/22px no-repeat}
+.blank::before{content:"";display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:12px;background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C83B10' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M9 13h6M9 17h4'/%3E%3C/svg%3E") center/22px no-repeat}
 
 /* ---------- inputs ---------- */
 input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],input[type=date],select,textarea,.fgrid input,.fgrid select,.fgrid textarea,.ftable input,.ftable select,.idp input,.idp textarea,.gform input[type=text],.gform input[type=email],.gform input[type=password],.gform select,.dform select{min-height:38px;width:100%;padding:8px 11px;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-surface);color:var(--text-primary);font-size:13px;font-weight:400;transition:border-color var(--transition),box-shadow var(--transition)}
@@ -770,7 +763,7 @@ textarea#txt{font-family:var(--font-sans);font-size:15px;line-height:1.75;min-he
 .stats{font-size:12.5px}.stats b{font-variant-numeric:tabular-nums}
 .adj{font-size:12.5px}.adj input[type=range]{accent-color:var(--brand-action)}
 details.more summary{color:var(--brand-action);font-size:13px}
-.stage rect.w:hover{fill:rgba(17,105,243,.18)}.stage rect.cr{stroke:var(--brand-primary)}
+.stage rect.w:hover{fill:rgba(254,78,32,.18)}.stage rect.cr{stroke:var(--brand-primary)}
 #engChip{background:#F4F4F5;color:var(--text-secondary)}
 
 /* ---------- documents ---------- */
@@ -869,7 +862,7 @@ details.more summary{color:var(--brand-action);font-size:13px}
 /* ===== Mindnetik Signature — loaded last ===== */
 :root{
   --font-sans:"Manrope","Noto Sans Bengali",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-primary:var(--font-sans);
-  --brand:#1169F3;--brand-soft:#FFF2EC;--brand-border:#FFD6C7;--brand-pressed:#94270A;--brand-active:#94270A;
+  --brand:#FE4E20;--brand-soft:#FFF2EC;--brand-border:#FFD6C7;--brand-pressed:#94270A;--brand-active:#94270A;
   --obsidian:#18181B;--graphite:#27272A;
   --bg-app:#F7F8FA;--bg-subtle:#FAFAFB;--bg-hover:#F3F4F6;--bg-selected:#FFF2EC;
   --border:#E6E7EB;--border-default:#E6E7EB;--border-subtle:#F0F1F3;
@@ -877,7 +870,7 @@ details.more summary{color:var(--brand-action);font-size:13px}
   --radius-lg:14px;--radius-xl:18px;
   --shadow-xs:0 1px 2px rgba(24,24,27,.025);--shadow-sm:0 1px 2px rgba(24,24,27,.04),0 2px 4px rgba(24,24,27,.02);--shadow-md:0 4px 8px rgba(24,24,27,.03),0 12px 28px rgba(24,24,27,.05);--shadow-lg:0 20px 60px rgba(24,24,27,.12);
   --ease:cubic-bezier(.22,1,.36,1);--transition:200ms var(--ease);
-  --chart-1:#1169F3;--chart-2:#7C3AED;--chart-3:#38BDF8;--chart-4:#52525B;--chart-5:#A1A1AA;--chart-6:#0D9488}
+  --chart-1:#FE4E20;--chart-2:#FB923C;--chart-3:#FDBA74;--chart-4:#52525B;--chart-5:#A1A1AA;--chart-6:#0D9488}
 html,body{font-family:var(--font-sans)}
 body{font-weight:500;line-height:1.6;font-feature-settings:"cv11","ss01"}
 button,input,select,textarea{font-family:inherit}
@@ -1732,45 +1725,29 @@ function catMap(){if(_cmF!==D.allFiles){_cm=new Map();(D.allFiles||[]).forEach(f
 function readyOf(e){const R=reqDocs(),h=catMap().get(e.id)||new Set();return {R,h,n:R.filter(r=>h.has(r)).length}}
 function readyCell(e){const {R,h,n}=readyOf(e);return `<span class="ready${n===R.length?' full':''}" title="${esc(R.map(r=>(h.has(r)?'✓ ':'✗ ')+r).join('\n'))}"><span class="dots" aria-hidden="true">${R.map(r=>`<i class="${h.has(r)?'on':''}"></i>`).join('')}</span>${n}/${R.length}</span>`}
 const SVG=n=>`<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-async function navCounts(){if(!S.acct||!can('emp.view'))return;try{await dpLoad();const n=D.emps.filter(e=>e.status==='submitted').length,b=$('#navRev');if(b){b.textContent=n>999?'999+':fmt(n);b.classList.toggle('hide',!n)}}catch(e){}}
+async function navCounts(){}
 async function renderOverview(){
-  await dpLoad();const E=D.emps;let F=[];try{F=await DP.allFiles()}catch(x){}D.allFiles=F;
-  const N=E.length,pc=(a,b)=>b?Math.round(a*100/b):0,cnt=st=>E.filter(e=>e.status===st).length;
-  const appr=cnt('approved'),pend=cnt('submitted'),ret=cnt('returned'),drafts=cnt('draft'),inc=E.filter(e=>completion(e)<80).length;
-  let full=0,part=0,none=0,miss=0;E.forEach(e=>{const r=readyOf(e);if(r.n===r.R.length)full++;else{miss++;r.n?part++:none++}});const noDocs=E.filter(e=>!catMap().has(e.id)).length;
-  const now=new Date();$('#dpDate').textContent='Overview · '+now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('#dpTitle').textContent='Mind DMS overview';
-  $('#dpSub').textContent=E.some(e=>e.demo)?'Showing demo data — sample employees created for the presentation.':N?'Mindnetik — employee records and documents.':'No employees yet. Add a biodata form or bulk upload your employee list.';
-  const day=864e5,start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()-13*day,up=Array(14).fill(0);F.forEach(f=>{const k=Math.floor((f.at-start)/day);if(k>=0&&k<14)up[k]++});const up7=up.slice(7).reduce((a,b)=>a+b,0);
-  const kc=(o)=>`<${o.href?`a href="${o.href}"`:'div'} class="kc${o.sig?' sig':''}"><div class="kt"><span class="kl">${o.l}</span><span class="ki">${SVG(o.ic)}</span></div><div class="kv">${o.v}</div>${o.bar!=null?`<div class="progress-track" role="progressbar" aria-label="${o.l}" aria-valuenow="${o.bar}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${o.bar}%"></div></div>`:''}<div class="kf">${o.f}</div>${o.x||''}</${o.href?'a':'div'}>`;
-  $('#dpKpi').innerHTML=[
-    kc({sig:1,l:'Employees',ic:'users',href:can('emp.view')?'#employees':'',v:fmt(N),f:E.some(e=>e.demo)?'Includes demo data':'In the employee directory',x:`<div class="split"><span><b>${fmt(appr)}</b>Approved</span><span><b>${fmt(pend)}</b>In review</span><span><b>${fmt(drafts+ret)}</b>In progress</span></div>`}),
-    kc({l:'Waiting for review',ic:'clock',href:'#review',v:fmt(pend),f:pend?'Submitted forms need a decision':'Nothing waiting'}),
-    kc({l:'Record readiness',ic:'check',href:can('docs.view')?'#vault':'',v:N?pc(full,N)+'<small>%</small>':'—',bar:N?pc(full,N):null,f:N?`${fmt(full)} of ${fmt(N)} have every required document`:'No employees yet'}),
-    kc({l:'Employee documents',ic:'vault',href:can('docs.view')?'#vault':'',v:fmt(F.length),f:`${fmt(up7)} uploaded in the last 7 days · ${fmtSize(F.reduce((a,f)=>a+(f.size||0),0))}`})].join('');
-  const A=[[pend,'clock','Forms waiting for review','Submitted biodata forms to approve or return','#review','rv:submitted'],[ret,'alert','Returned for changes','Forms sent back — follow up with the employee','#review','rv:returned'],
-    [miss,'vault','Missing required documents',`Employees without every document on the required list (${reqDocs().length})`,'#vault','vf:miss'],[inc,'id','Incomplete biodata','Forms with less than 80% of the key fields filled','#employees','sort:comp'],[noDocs,'files','No documents at all','Employees with nothing uploaded yet','#vault','vf:none']]
-    .filter(a=>a[4]!=='#vault'||can('docs.view'));
-  $('#dpAct').innerHTML=N?A.map(([n,ic,t,d,h,k])=>`<a href="${h}" data-k="${k}" class="${n?'hot':'ok'}"><span class="ai">${SVG(n?ic:'check')}</span><span><b>${t}</b><span class="s">${n?d:'All clear'}</span></span><span class="n">${fmt(n)}</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></a>`).join(''):'<p class="dempty">Nothing to act on yet.</p>';
-  const segs=[[full,'#0D9488','All required uploaded'],[part,'#FB923C','Some uploaded'],[none,'#D4D4D8','None uploaded']];let acc=0;const C=2*Math.PI*52;
-  $('#dpDonut').innerHTML=N?`<div class="donut"><svg viewBox="0 0 140 140" role="img" aria-label="${pc(full,N)}% of employees have every required document"><circle cx="70" cy="70" r="52" fill="none" stroke="#F3F4F6" stroke-width="16"/>${segs.map(([n,c])=>{const L=n/N*C,o=`<circle cx="70" cy="70" r="52" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${L} ${C-L}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"/>`;acc+=L;return n?o:''}).join('')}<text x="70" y="70" text-anchor="middle" class="ct">${pc(full,N)}%</text><text x="70" y="88" text-anchor="middle" class="cs">ready</text></svg><div class="lg">${segs.map(([n,c,l])=>`<div><i style="background:${c}"></i><span>${l}</span><b>${fmt(n)}</b></div>`).join('')}</div></div>`:'<p class="dempty">No employees yet.</p>';
-  $('#dpRdyS').textContent=`Against ${reqDocs().length} required document${reqDocs().length===1?'':'s'} · set in Settings`;
-  const mx=Math.max(1,...up),lab=k=>new Date(start+k*day).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-  $('#dpCols').innerHTML=`<div class="cols" role="img" aria-label="${fmt(up.reduce((a,b)=>a+b,0))} documents uploaded in the last 14 days">${up.map((n,k)=>`<div class="c${k===13?' today':''}" tabindex="0"><i style="height:${n/mx*100}%"></i><em>${lab(k)} · ${fmt(n)} document${n===1?'':'s'}</em></div>`).join('')}</div><div class="cx"><span>${lab(0)}</span><span>${lab(7)}</span><span>Today</span></div>`;
-  const pendL=E.filter(e=>e.status==='submitted').sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5);
-  $('#dpPend').innerHTML=pendL.length?pendL.map(e=>`<a href="#emp-${esc(e.id)}">${avatar(e,32)}<span class="tx"><b>${esc(empName(e))}</b><span class="m">${esc(e.empNo)} · ${esc(e.designation||'—')}</span></span><span class="w">${ago(e.updatedAt)}</span></a>`).join(''):'<p class="dempty">Nothing waiting for review.</p>';
-  const recF=F.slice().sort((a,b)=>b.at-a.at).slice(0,5),em=Object.fromEntries(E.map(e=>[e.id,e]));
-  $('#dpRec').innerHTML=recF.length?recF.map(f=>`<a href="#emp-${esc(f.empId)}">${fileIcon(f)}<span class="tx"><b>${esc(f.name)}</b><span class="m">${esc(empName(em[f.empId]||{}))} · ${esc(f.cat)}</span></span><span class="w">${ago(f.at)}</span></a>`).join(''):'<p class="dempty">No documents uploaded yet.</p>';
-  drawDist();
-  $('#dpDemo').classList.toggle('hide',!LIPI_DEV_MODE||!isSuper());$('#dpClear').classList.toggle('hide',!LIPI_DEV_MODE||!isSuper()||!E.some(e=>e.demo));$$('#v-overview [data-go=newform]').forEach(b=>b.classList.toggle('hide',!can('emp.edit')));
+  const date=new Date();$('#dpDate').textContent='Overview · '+date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#dpTitle').textContent='Mind DMS overview';$('#dpSub').textContent='Document intelligence activity and review status.';
+  try{
+    const data=await api('/overview');
+    const count=value=>value==null?'Restricted':fmt(value);
+    const card=(label,icon,value,detail,href)=>`<${href?'a href="'+href+'"':'div'} class="kc"><div class="kt"><span class="kl">${label}</span><span class="ki">${SVG(icon)}</span></div><div class="kv">${count(value)}</div><div class="kf">${detail}</div></${href?'a':'div'}>`;
+    $('#dpKpi').innerHTML=[
+      card('Documents scanned','scan',data.documents_scanned,'OCR, ICR and form jobs',can('dig.view')?'#scan':null),
+      card('ICR jobs','file',data.icr_jobs,'Handwriting recognition jobs',can('dig.view')?'#scan':null),
+      card('Review queue','clock',data.review_queue_count,'Fields waiting for human review',can('dig.view')?'#scan':null),
+      card('Vault documents','vault',data.vault_documents,'Documents saved to the server vault',can('dig.view')?'#history':null)
+    ].join('');
+    const kyc=data.kyc_sessions_by_status;
+    $('#dpKyc').innerHTML=kyc?Object.entries(kyc).map(([status,total])=>`<div><span class="tx"><b>${esc(status.replaceAll('_',' '))}</b></span><span class="n">${fmt(total)}</span></div>`).join(''):'<p class="dempty">Not available for this role.</p>';
+    const fraud=data.fraud_alerts;
+    $('#dpFraud').innerHTML=fraud?`<div><span class="tx"><b>Open or investigating</b></span><span class="n">${fmt(fraud.open)}</span></div>`+Object.entries(fraud.by_severity||{}).map(([severity,total])=>`<div><span class="tx"><b>${esc(severity)}</b></span><span class="n">${fmt(total)}</span></div>`).join(''):'<p class="dempty">Not available for this role.</p>';
+    $('#dpActivity').innerHTML=data.recent_activity?.length?data.recent_activity.map(item=>`<div><span class="tx"><b>${esc(item.event)}</b></span><span class="w">${new Date(Number(item.at)*1000).toLocaleString()}</span></div>`).join(''):'<p class="dempty">No recent activity.</p>';
+  }catch(error){
+    $('#dpKpi').innerHTML='';$('#dpKyc').innerHTML='';$('#dpFraud').innerHTML='';$('#dpActivity').innerHTML=`<p class="dempty">Could not load overview: ${esc(error.message||'Request failed')}</p>`;
+  }
 }
-let distBy='designation';
-function drawDist(){const m={};D.emps.forEach(e=>{const v=e[distBy]||'Not set';m[v]=(m[v]||0)+1});const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8),t=Math.max(1,...rows.map(r=>r[1]));
-  $('#dpDes').innerHTML=rows.length?rows.map(([l,n])=>`<div class="r"><span title="${esc(l)}">${esc(l)}</span><div class="t" role="img" aria-label="${esc(l)}: ${n}"><i style="width:${n*100/t}%"></i></div><span class="v">${fmt(n)}</span></div>`).join(''):'<p class="dempty">No data yet.</p>'}
-$('#dpDistT').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;distBy=b.dataset.d;$$('#dpDistT button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));drawDist()};
-$('#dpAct').addEventListener('click',e=>{const a=e.target.closest('[data-k]');if(!a)return;const [k,v]=a.dataset.k.split(':');
-  if(k==='rv')RV.tab=v;if(k==='vf'){V.filter=v;$('#vF').value=v;D.vpage=0}if(k==='sort'){D.sort=v;D.fSt='';D.page=0;const so=$('#eSort');if(so)so.value=v;const st=$('#eSt');if(st)st.value=''}});
-
 /* ---------- review center ---------- */
 const RV={tab:'submitted',page:0};
 async function renderReview(){await dpLoad();if(!D.allFiles)D.allFiles=await DP.allFiles().catch(()=>[]);
@@ -2169,9 +2146,7 @@ async function loadDemo(n=4000){if(!LIPI_DEV_MODE)return 0;if(!LIPI_DEV_MODE)ret
     for(let i=0;i<batch.length;i+=2000)await DP.addFiles(batch.slice(i,i+2000));}
   await DP.putMany(L);D.loaded=false;D.allFiles=null;await dpLoad(true);return L.length;
 }
-$('#dpDemo').classList.toggle('hide',!LIPI_DEV_MODE);$('#dpClear').classList.toggle('hide',!LIPI_DEV_MODE);
-$('#dpDemo').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpDemo');b.disabled=true;b.textContent='Creating 4,000 sample employees…';try{const n=await loadDemo(4000);audit('emp_create',`Demo data: ${n} sample employees`);if(!auditAll().some(a=>a.demo))await demoAudit();toast(`${fmt(n)} sample employees created`)}catch(x){toast('Could not create demo data — browser storage may be full')}b.disabled=false;b.textContent='Load demo data (4,000 sample employees)';renderOverview()};
-$('#dpClear').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpClear');b.disabled=true;const n=await DP.clearDemo().catch(()=>0);clearDemoAudit();D.loaded=false;D.allFiles=null;await dpLoad(true);audit('emp_delete',`Demo data cleared (${n})`);toast(`${fmt(n)} sample employees removed`);b.disabled=false;renderOverview()};
+
 
 /* ---------- admin ---------- */
 async function loadAdmin(){try{const docs=await api('/documents');let accounts=[];if(can('adm.users'))accounts=await ACC.list();const names={};docs.forEach(d=>{if(d.uid)names[d.uid]=d.acctName||d.uid});S.adminData={docs,names,meta:{},accounts};S.adPage=50;renderAdmin()}catch(e){S.adminData={docs:[],names:{},meta:{},accounts:[]};renderAdmin();toast('Could not load server records: '+e.message)}}
@@ -2261,7 +2236,7 @@ const MSG={setup:'',signedout:'You have signed out.',timeout:'You were signed ou
 const g=()=>$('#gcard');function note(state){const m=MSG[state];return m?`<div class="note">${m}</div>`:''}
 const pwField=(name,label,ac)=>`<label>${label}<div class="pw"><input type="password" name="${name}" autocomplete="${ac}" required><button type="button" class="eye" aria-label="Show password">Show</button></div></label>`;
 function wireForm(f){f.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show'})}
-function meterFor(input,bar){input.addEventListener('input',()=>{const n=strength(input.value);bar.style.width=n*25+'%';bar.style.background=['#e5484d','#e5484d','#e0a030','#0B54C4','#18885d'][n]})}
+function meterFor(input,bar){input.addEventListener('input',()=>{const n=strength(input.value);bar.style.width=n*25+'%';bar.style.background=['#e5484d','#e5484d','#e0a030','#C83B10','#18885d'][n]})}
 const busyBtn=(b,on,t)=>{b.disabled=on;if(t)b.textContent=t};
 function showGate(){$('#gate').classList.remove('hide');document.body.style.overflow='hidden'}function hideGate(){$('#gate').classList.add('hide');document.body.style.overflow=''}
 function renderLogin(state,email){showGate();g().innerHTML=`${note(state)}<div><span class="eyebrow">Mind DMS by Mindnetik</span><h2 id="gTitle">Welcome back</h2><p class="mute" style="margin:6px 0 0">Sign in with your administrator-provided account.</p></div><form class="gform" id="lf" novalidate><label>Username or email<input type="text" name="email" autocomplete="username" autocapitalize="none" required></label>${pwField('pw','Password','current-password')}<label class="chk"><input type="checkbox" name="rem"> Keep me signed in on this computer for 7 days</label><div class="err" id="gErr" role="alert"></div><button class="btn pri" type="submit">Sign in</button></form><p class="fine">Forgot your password? Ask your administrator to reset it. There is no public sign-up.</p>`;const f=$('#lf');wireForm(f);if(email)f.email.value=email;(email?f.pw:f.email).focus();f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');busyBtn(b,true,'Signing in…');await doLogin(normEmail(f.email.value),f.pw.value,f.rem.checked);if(document.body.contains(b))busyBtn(b,false,'Sign in')}}

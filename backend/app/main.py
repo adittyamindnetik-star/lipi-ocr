@@ -937,6 +937,52 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
                 "document_verifier": "configured" if app.state.document_verifier else "not configured",
                 "pad_provider": "configured" if app.state.pad_provider else "not configured", "standards_position": "designed for ISO/IEC 30107-3 presentation-attack evaluation"}
 
+    @app.get("/api/overview")
+    def overview(user: dict[str, Any] = Depends(need("dash.view")), conn: Connection = Depends(db_dep)):
+        """Return role-scoped aggregate activity without record content or workforce counts."""
+        see_all_documents = _perm(conn, user, "dig.all")
+        if _perm(conn, user, "dig.view"):
+            usage_scope = "" if see_all_documents else "user_id=:uid AND "
+            params = {} if see_all_documents else {"uid": user["id"]}
+            documents_scanned = int(conn.execute(text(f"SELECT COUNT(*) FROM recognition_usage WHERE {usage_scope}mode IN ('ocr','icr','form')"), params).scalar_one())
+            icr_jobs = int(conn.execute(text(f"SELECT COUNT(*) FROM recognition_usage WHERE {usage_scope}mode='icr'"), params).scalar_one())
+            document_scope = "" if see_all_documents else " WHERE owner_id=:uid"
+            vault_documents = int(conn.execute(text("SELECT COUNT(*) FROM documents" + document_scope), params).scalar_one())
+            review_scope = "" if see_all_documents else " AND user_id=:uid"
+            review_params = {} if see_all_documents else {"uid": user["id"]}
+            review_queue_count = int(conn.execute(text("SELECT COUNT(*) FROM review_items WHERE status='open'" + review_scope), review_params).scalar_one())
+        else:
+            documents_scanned = icr_jobs = vault_documents = review_queue_count = None
+
+        kyc_sessions_by_status: dict[str, int] | None = None
+        if _perm(conn, user, "kyc.report"):
+            statuses = {"in_progress": 0, "review": 0, "manual_review": 0, "passed": 0, "rejected": 0, "expired": 0}
+            for row in conn.execute(text("SELECT status,COUNT(*) AS n FROM kyc_sessions GROUP BY status")).all():
+                statuses[str(row._mapping["status"])] = int(row._mapping["n"])
+            kyc_sessions_by_status = statuses
+
+        fraud_alerts: dict[str, Any] | None = None
+        if _perm(conn, user, "fraud.view"):
+            by_severity = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+            open_count = 0
+            for row in conn.execute(text("SELECT severity,COUNT(*) AS n FROM fraud_alerts WHERE status IN ('open','investigating') GROUP BY severity")).all():
+                severity = str(row._mapping["severity"])
+                count = int(row._mapping["n"])
+                by_severity[severity] = count
+                open_count += count
+            fraud_alerts = {"open": open_count, "by_severity": by_severity}
+
+        activity_scope = "" if _perm(conn, user, "adm.audit") else " WHERE actor_id=:uid"
+        activity_params = {"n": 10} if _perm(conn, user, "adm.audit") else {"uid": user["id"], "n": 10}
+        recent_activity = [
+            {"at": int(row._mapping["at"]), "event": str(row._mapping["event"])}
+            for row in conn.execute(text("SELECT at,event FROM audit_log" + activity_scope + " ORDER BY at DESC,sequence_no DESC LIMIT :n"), activity_params).all()
+        ]
+        return {"documents_scanned": documents_scanned, "icr_jobs": icr_jobs,
+                "kyc_sessions_by_status": kyc_sessions_by_status, "fraud_alerts": fraud_alerts,
+                "review_queue_count": review_queue_count, "vault_documents": vault_documents,
+                "recent_activity": recent_activity}
+
     @app.post("/api/auth/login")
     def login(body: LoginIn, request: Request, conn: Connection = Depends(db_dep)):
         now = _now(); key = body.username.strip().lower(); remote_ip = request.client.host if request.client else "unknown"

@@ -6,10 +6,26 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class FrontendContractTests(unittest.TestCase):
-    def test_demo_copy_is_opt_in_and_empty_state_is_production_neutral(self):
+    def test_development_data_is_opt_in_and_overview_uses_dms_metrics(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("const LIPI_DEV_MODE=window.LIPI_DEV_MODE===true;", html)
         self.assertIn("$('#demo').classList.toggle('hide',!LIPI_DEV_MODE)", html)
-        self.assertIn("$('#dpDemo').classList.toggle('hide',!LIPI_DEV_MODE)", html)
         self.assertIn("async function loadDemo(n=4000){if(!LIPI_DEV_MODE)return 0;", html)
         self.assertNotIn("load the demo data from the dashboard", html)
+        overview = html.split('<section id="v-overview"', 1)[1].split('<section id="v-review"', 1)[0]
+        self.assertNotIn("sample", overview.lower())
+        self.assertNotIn("employee", overview.lower())
+        self.assertIn("api('/overview')", html)
+        self.assertIn("id=\"dpActivity\"", overview)
+        self.assertNotIn("Workforce overview", html)
+        self.assertNotIn("Employee distribution", html)
+        self.assertNotIn("dpsl", html.lower())
+        self.assertNotIn('"Inter"', html)
+        self.assertIn('--font-sans:"Manrope"', html)
+
+    def test_login_template_has_no_prefilled_username_or_password(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        login = html.split("function renderLogin(state,email)", 1)[1].split("async function doLogin", 1)[0]
+        self.assertIn('name="email" autocomplete="username"', login)
+        self.assertIn("pwField('pw','Password','current-password')", login)
+        self.assertNotIn('value="', login)
