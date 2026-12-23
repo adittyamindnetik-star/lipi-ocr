@@ -90,7 +90,7 @@ md = MetaData()
 accounts = Table("accounts", md, Column("id", String, primary_key=True), Column("username", String, unique=True, nullable=False), Column("email", String, unique=True, nullable=False), Column("name", String, nullable=False), Column("role", String, nullable=False), Column("salt", String, nullable=False), Column("pw_hash", String, nullable=False), Column("iterations", Integer, nullable=False), Column("disabled", Integer, default=0), Column("must_change", Integer, default=0), Column("builtin", Integer, default=0), Column("created_at", Integer, nullable=False), Column("payload", Text, default="{}"))
 employees = Table("employees", md, Column("id", String, primary_key=True), Column("payload", Text, nullable=False), Column("updated_at", Integer, nullable=False))
 employee_files = Table("employee_files", md, Column("id", String, primary_key=True), Column("emp_id", String, nullable=False), Column("metadata_json", Text, nullable=False), Column("storage_key", String, nullable=False))
-documents = Table("documents", md, Column("id", String, primary_key=True), Column("owner_id", String, nullable=False), Column("payload", Text, nullable=False), Column("storage_key", String))
+documents = Table("documents", md, Column("id", String, primary_key=True), Column("owner_id", String, nullable=False), Column("payload", Text, nullable=False), Column("storage_key", String), Column("created_at", Integer))
 settings = Table("settings", md, Column("key", String, primary_key=True), Column("value", Text, nullable=False))
 user_settings = Table("user_settings", md, Column("user_id", String, primary_key=True), Column("key", String, primary_key=True), Column("value", Text, nullable=False))
 templates = Table("templates", md, Column("id", String, primary_key=True), Column("payload", Text, nullable=False))
@@ -611,6 +611,9 @@ def _init_db(engine: Engine) -> None:
         if not conn.execute(text("SELECT key FROM settings WHERE key='app'")).first():
             conn.execute(settings.insert().values(key="app", value=_json(DEFAULT_CONFIG)))
         _migrate_role_permissions(conn)
+        document_columns = {column["name"] for column in inspect(engine).get_columns("documents")}
+        if "created_at" not in document_columns:
+            conn.exec_driver_sql("ALTER TABLE documents ADD COLUMN created_at INTEGER")
         refresh_columns = {column["name"] for column in inspect(engine).get_columns("refresh_tokens")}
         if "family_id" not in refresh_columns:
             conn.exec_driver_sql("ALTER TABLE refresh_tokens ADD COLUMN family_id VARCHAR(64)")
@@ -940,6 +943,17 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     @app.get("/api/overview")
     def overview(user: dict[str, Any] = Depends(need("dash.view")), conn: Connection = Depends(db_dep)):
         """Return role-scoped aggregate activity without record content or workforce counts."""
+        now = _now()
+        overview_tz = ZoneInfo(os.getenv("LIPI_TIMEZONE", "Asia/Dhaka"))
+        today = datetime.fromtimestamp(now, timezone.utc).astimezone(overview_tz).date()
+        first_day = today - timedelta(days=13)
+        first_timestamp = int(datetime.combine(first_day, datetime.min.time(), overview_tz).timestamp())
+        day_keys = [(first_day + timedelta(days=index)).isoformat() for index in range(14)]
+        daily = {key: {"date": key, "documents_processed": 0, "icr_jobs": 0,
+                       "icr_straight_through": 0, "ocr_jobs": 0, "form_jobs": 0,
+                       "review_items_created": 0, "kyc_sessions": None,
+                       "fraud_alerts": None, "vault_documents_filed": 0}
+                 for key in day_keys}
         see_all_documents = _perm(conn, user, "dig.all")
         if _perm(conn, user, "dig.view"):
             usage_scope = "" if see_all_documents else "user_id=:uid AND "
@@ -951,26 +965,69 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             review_scope = "" if see_all_documents else " AND user_id=:uid"
             review_params = {} if see_all_documents else {"uid": user["id"]}
             review_queue_count = int(conn.execute(text("SELECT COUNT(*) FROM review_items WHERE status='open'" + review_scope), review_params).scalar_one())
+            recognition_rows = conn.execute(text(
+                f"SELECT id,at,mode FROM recognition_usage WHERE {usage_scope}at>=:since AND mode IN ('ocr','icr','form') ORDER BY at"
+            ), {**params, "since": first_timestamp}).all()
+            history_review_scope = "" if see_all_documents else " WHERE user_id=:uid"
+            history_review_params = {} if see_all_documents else {"uid": user["id"]}
+            reviewed_recognitions = {str(row[0]) for row in conn.execute(text(
+                "SELECT DISTINCT recognition_id FROM review_items" + history_review_scope
+            ), history_review_params).all()}
+            for row in recognition_rows:
+                item = row._mapping
+                day = datetime.fromtimestamp(int(item["at"]), timezone.utc).astimezone(overview_tz).date().isoformat()
+                if day not in daily:
+                    continue
+                record = daily[day]
+                mode = str(item["mode"])
+                record["documents_processed"] += 1
+                record[{"ocr": "ocr_jobs", "icr": "icr_jobs", "form": "form_jobs"}[mode]] += 1
+                if mode in {"icr", "form"} and str(item["id"]) not in reviewed_recognitions:
+                    record["icr_straight_through"] += 1
+            review_rows = conn.execute(text(
+                "SELECT created_at FROM review_items WHERE created_at>=:since" + review_scope
+            ), {**review_params, "since": first_timestamp}).all()
+            for row in review_rows:
+                day = datetime.fromtimestamp(int(row[0]), timezone.utc).astimezone(overview_tz).date().isoformat()
+                if day in daily:
+                    daily[day]["review_items_created"] += 1
+            vault_rows = conn.execute(text(
+                "SELECT created_at FROM documents WHERE created_at>=:since" + ("" if see_all_documents else " AND owner_id=:uid")
+            ), {**params, "since": first_timestamp}).all()
+            for row in vault_rows:
+                day = datetime.fromtimestamp(int(row[0]), timezone.utc).astimezone(overview_tz).date().isoformat()
+                if day in daily:
+                    daily[day]["vault_documents_filed"] += 1
         else:
             documents_scanned = icr_jobs = vault_documents = review_queue_count = None
 
         kyc_sessions_by_status: dict[str, int] | None = None
         if _perm(conn, user, "kyc.report"):
             statuses = {"in_progress": 0, "review": 0, "manual_review": 0, "passed": 0, "rejected": 0, "expired": 0}
+            for item in daily.values(): item["kyc_sessions"] = 0
             for row in conn.execute(text("SELECT status,COUNT(*) AS n FROM kyc_sessions GROUP BY status")).all():
                 statuses[str(row._mapping["status"])] = int(row._mapping["n"])
             kyc_sessions_by_status = statuses
+            for row in conn.execute(text("SELECT created_at FROM kyc_sessions WHERE created_at>=:since"), {"since": first_timestamp}).all():
+                day = datetime.fromtimestamp(int(row[0]), timezone.utc).astimezone(overview_tz).date().isoformat()
+                if day in daily:
+                    daily[day]["kyc_sessions"] += 1
 
         fraud_alerts: dict[str, Any] | None = None
         if _perm(conn, user, "fraud.view"):
             by_severity = {"critical": 0, "high": 0, "medium": 0, "low": 0}
             open_count = 0
+            for item in daily.values(): item["fraud_alerts"] = 0
             for row in conn.execute(text("SELECT severity,COUNT(*) AS n FROM fraud_alerts WHERE status IN ('open','investigating') GROUP BY severity")).all():
                 severity = str(row._mapping["severity"])
                 count = int(row._mapping["n"])
                 by_severity[severity] = count
                 open_count += count
             fraud_alerts = {"open": open_count, "by_severity": by_severity}
+            for row in conn.execute(text("SELECT created_at FROM fraud_alerts WHERE created_at>=:since"), {"since": first_timestamp}).all():
+                day = datetime.fromtimestamp(int(row[0]), timezone.utc).astimezone(overview_tz).date().isoformat()
+                if day in daily:
+                    daily[day]["fraud_alerts"] += 1
 
         activity_scope = "" if _perm(conn, user, "adm.audit") else " WHERE actor_id=:uid"
         activity_params = {"n": 10} if _perm(conn, user, "adm.audit") else {"uid": user["id"], "n": 10}
@@ -978,10 +1035,13 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             {"at": int(row._mapping["at"]), "event": str(row._mapping["event"])}
             for row in conn.execute(text("SELECT at,event FROM audit_log" + activity_scope + " ORDER BY at DESC,sequence_no DESC LIMIT :n"), activity_params).all()
         ]
+        current_day = daily[today.isoformat()]
         return {"documents_scanned": documents_scanned, "icr_jobs": icr_jobs,
+                "documents_processed_today": current_day["documents_processed"] if documents_scanned is not None else None,
+                "icr_straight_through_today": current_day["icr_straight_through"] if documents_scanned is not None else None,
                 "kyc_sessions_by_status": kyc_sessions_by_status, "fraud_alerts": fraud_alerts,
                 "review_queue_count": review_queue_count, "vault_documents": vault_documents,
-                "recent_activity": recent_activity}
+                "daily_metrics": [daily[key] for key in day_keys], "recent_activity": recent_activity}
 
     @app.post("/api/auth/login")
     def login(body: LoginIn, request: Request, conn: Connection = Depends(db_dep)):
@@ -1584,7 +1644,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         try: encrypted = _seal_json(payload, b"document:" + document_id.encode())
         except RuntimeError as exc: raise HTTPException(503, str(exc))
         if old: conn.execute(documents.update().where(documents.c.id == document_id).values(payload=encrypted))
-        else: conn.execute(documents.insert().values(id=document_id, owner_id=owner, payload=encrypted, storage_key=None))
+        else: conn.execute(documents.insert().values(id=document_id, owner_id=owner, payload=encrypted, storage_key=None, created_at=_now()))
         _append_audit(conn, user, "document_save", f"document_id={document_id}"); return {**payload, "id": document_id, "uid": owner}
 
     @app.post("/api/documents/{document_id}/blob")

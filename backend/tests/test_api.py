@@ -204,6 +204,15 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(values["kyc_sessions_by_status"]["passed"], 1)
         self.assertEqual(values["fraud_alerts"], {"open": 1, "by_severity": {"critical": 0, "high": 1, "medium": 0, "low": 0}})
         self.assertEqual(set(values["recent_activity"][0]), {"at", "event"})
+        self.assertEqual(len(values["daily_metrics"]), 14)
+        today = values["daily_metrics"][-1]
+        self.assertEqual(today["documents_processed"], 3)
+        self.assertEqual(today["icr_straight_through"], 1)
+        self.assertEqual(today["review_items_created"], 2)
+        self.assertEqual(today["kyc_sessions"], 2)
+        # The trend series records all created alerts, including the closed
+        # fixture; the headline count above is limited to open alerts.
+        self.assertEqual(today["fraud_alerts"], 2)
         self.assertNotIn("owner@private.invalid", json.dumps(values))
 
         viewer = self.client.get("/api/overview", headers=self.headers("viewer"))
@@ -211,6 +220,10 @@ class LipiApiTests(unittest.TestCase):
         restricted = viewer.json()
         self.assertEqual((restricted["documents_scanned"], restricted["icr_jobs"], restricted["vault_documents"], restricted["review_queue_count"]), (1, 0, 1, 1))
         self.assertIsNone(restricted["fraud_alerts"])
+        # Viewer has kyc.report, so aggregate session counts are visible even
+        # though the application decision details remain unavailable.
+        self.assertEqual(restricted["daily_metrics"][-1]["kyc_sessions"], 2)
+        self.assertIsNone(restricted["daily_metrics"][-1]["fraud_alerts"])
         self.assertNotIn("overview_owner_event", {event["event"] for event in restricted["recent_activity"]})
         self.assertNotIn("viewer@private.invalid", json.dumps(restricted))
 
@@ -222,9 +235,22 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(values["icr_jobs"], 0)
         self.assertEqual(values["review_queue_count"], 0)
         self.assertEqual(values["vault_documents"], 0)
+        self.assertEqual(values["documents_processed_today"], 0)
+        self.assertEqual(values["icr_straight_through_today"], 0)
+        self.assertEqual(len(values["daily_metrics"]), 14)
+        self.assertTrue(all(metric["documents_processed"] == metric["icr_straight_through"] == 0 for metric in values["daily_metrics"]))
         self.assertTrue(all(count == 0 for count in values["kyc_sessions_by_status"].values()))
         self.assertEqual(values["fraud_alerts"]["open"], 0)
         self.assertTrue(all(count == 0 for count in values["fraud_alerts"]["by_severity"].values()))
+
+    def test_overview_vault_series_uses_document_creation_time(self):
+        saved = self.client.put("/api/documents/overview-created", headers=self.headers("owner"), json={"name": "Synthetic document"})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        with self.app.state.engine.connect() as conn:
+            created_at = conn.execute(text("SELECT created_at FROM documents WHERE id='overview-created'")).scalar_one()
+        self.assertIsNotNone(created_at)
+        overview = self.client.get("/api/overview", headers=self.headers("owner")).json()
+        self.assertEqual(overview["daily_metrics"][-1]["vault_documents_filed"], 1)
 
     def test_audit_chain_verifies_and_detects_tampering(self):
         valid = self.client.get("/api/audit/verify", headers=self.headers())
