@@ -13,7 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0d0b1a);--paper:light-dark(#fff,#16132a);--ink:light-dark(#15122b,#ecebf7);--mute:light-dark(#615d7a,#a19cc0);--line:light-dark(#e2e0ef,#2a2545);--g:#0B54C4;--g2:light-dark(#F1EAFE,#F1EAFE);--gink:light-dark(#0B54C4,#0B54C4);--r:#e5484d;--ok:light-dark(#18885d,#4fd39a);--night:#18181B;--grad:linear-gradient(90deg,#1169F3,#7C3AED 55%,#1169F3);--warn:light-dark(#6D55B5,#BBA5FF);--warnbg:light-dark(#fff4e0,#33260f);--sh:0 1px 2px rgba(0,30,20,.06),0 6px 24px rgba(0,30,20,.07)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Manrope",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Manrope",sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:clamp(24px,3vw,32px);font-weight:700}h3{font-size:19px;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500;white-space:nowrap}
@@ -83,7 +83,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
 .err{color:var(--r);font-size:14px;font-weight:600}.err:empty{display:none}
 .or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .meter{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:-6px}.meter i{display:block;height:100%;width:0;transition:width .2s,background .2s}
-.cred{font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cred{font:15px/1.6 "Manrope",sans-serif;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--g);border-radius:50%;animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:860px){.gate{grid-template-columns:1fr}.gl{padding:28px 20px}.gl .glass,.gl ul{display:none}.gl h1{font-size:30px}.sun{width:150px;height:134px;right:-30px;bottom:-30px;opacity:.5}}
 </style>
@@ -167,7 +167,7 @@ main{max-width:none;margin:0;padding:24px clamp(16px,3vw,40px) 64px}
 .a4{width:794px;height:1123px;background:#fff;color:#111;font-family:"Manrope",sans-serif;font-size:13.5px;line-height:1.25;padding:34px 40px 26px;box-sizing:border-box;position:relative;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 14px rgba(0,0,0,.14)}
 .a4 *{box-sizing:border-box}
 .fhead{display:grid;grid-template-columns:150px 66px minmax(0,1fr) 118px;gap:8px;align-items:start;height:150px}
-.fno{margin-top:62px;white-space:nowrap}.fnob{display:inline-block;min-width:78px;border:1px solid #222;padding:0 6px;font:italic 700 18px Georgia,serif;text-align:center;vertical-align:middle;line-height:24px}
+.fno{margin-top:62px;white-space:nowrap}.fnob{display:inline-block;min-width:78px;border:1px solid #222;padding:0 6px;font:italic 700 18px "Manrope",sans-serif;text-align:center;vertical-align:middle;line-height:24px}
 .flogo{width:64px;height:66px;object-fit:contain;margin-top:44px}
 .forg{text-align:center;margin-top:44px}.forg .on{font-size:29px;font-weight:700;line-height:1.1}.forg .oa{font-size:12.5px}
 .fphoto{border:1.5px solid #222;width:118px;height:148px;display:grid;place-items:center;font-size:15px;overflow:hidden}.fphoto img{width:100%;height:100%;object-fit:cover}
@@ -375,7 +375,7 @@ mark{background:color-mix(in srgb,#1169F3 22%,transparent);color:inherit;border-
 </style>
 <section id="v-identity" class="hide">
   <style>
-    .kyc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:860px){.kyc-grid{grid-template-columns:1fr}}.kyc-card{padding:18px}.kyc-form{display:grid;gap:12px}.kyc-form label{display:grid;gap:5px;font-weight:600}.kyc-form input,.kyc-form select,.kyc-form textarea{min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 10px;font:inherit}.kyc-video-wrap{position:relative;display:grid;place-items:center;background:#17221f;border-radius:14px;min-height:300px;overflow:hidden}.kyc-video-wrap video{width:100%;max-height:420px;object-fit:cover}.kyc-oval{position:absolute;width:min(48%,250px);height:min(68%,330px);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.22);pointer-events:none}.kyc-status{display:inline-flex;border-radius:99px;padding:3px 10px;background:var(--g2);color:var(--gink);font-size:13px;font-weight:700}.kyc-steps{display:grid;gap:8px}.kyc-step{padding:10px;border:1px solid var(--line);border-radius:9px;display:flex;justify-content:space-between;gap:12px}.kyc-steps pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;font:12px/1.5 ui-monospace,monospace;color:var(--mute)}@media(max-width:850px){.kyc-grid{grid-template-columns:1fr}}
+    .kyc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:860px){.kyc-grid{grid-template-columns:1fr}}.kyc-card{padding:18px}.kyc-form{display:grid;gap:12px}.kyc-form label{display:grid;gap:5px;font-weight:600}.kyc-form input,.kyc-form select,.kyc-form textarea{min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 10px;font:inherit}.kyc-video-wrap{position:relative;display:grid;place-items:center;background:#17221f;border-radius:14px;min-height:300px;overflow:hidden}.kyc-video-wrap video{width:100%;max-height:420px;object-fit:cover}.kyc-oval{position:absolute;width:min(48%,250px);height:min(68%,330px);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.22);pointer-events:none}.kyc-status{display:inline-flex;border-radius:99px;padding:3px 10px;background:var(--g2);color:var(--gink);font-size:13px;font-weight:700}.kyc-steps{display:grid;gap:8px}.kyc-step{padding:10px;border:1px solid var(--line);border-radius:9px;display:flex;justify-content:space-between;gap:12px}.kyc-steps pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;font:12px/1.5 "Manrope",sans-serif;color:var(--mute)}@media(max-width:850px){.kyc-grid{grid-template-columns:1fr}}
   </style>
   <div class="hdr"><div><span class="eyebrow">Digital identity workflow</span><h2>Digital KYC Engine</h2><p class="page-description">Consent-led identity checks with evidence, review and versioned decisions.</p><p class="mute small">Designed for ISO/IEC 30107-3 presentation-attack evaluation. Face verification and PAD depend on separately configured providers.</p></div><span id="kycHealth" class="role">Checking providers…</span></div>
   <div class="kyc-grid">
@@ -389,7 +389,7 @@ mark{background:color-mix(in srgb,#1169F3 22%,transparent);color:inherit;border-
 </section>
 <section id="v-fraud" class="hide">
   <style>
-    .fraud-grid{display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,1.35fr);gap:14px}@media(max-width:860px){.fraud-grid{grid-template-columns:1fr}}.fraud-list{display:grid;gap:8px;max-height:72vh;overflow:auto}.fraud-case{display:grid;text-align:left;gap:4px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer}.fraud-case[aria-current=true]{border-color:var(--g);background:var(--g2)}.fraud-detail{min-height:260px}.fraud-reasons{display:grid;gap:8px}.fraud-reason{padding:10px;border:1px solid var(--line);border-radius:9px}.fraud-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fraud-evidence>div{padding:10px;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}.fraud-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fraud-controls input,.fraud-controls select,.fraud-detail textarea,.fraud-rules textarea{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:8px;font:inherit}.fraud-rules textarea{width:100%;min-height:220px;font:12px/1.45 ui-monospace,monospace}.fraud-stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.fraud-stat{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}@media(max-width:850px){.fraud-grid,.fraud-evidence{grid-template-columns:1fr}.fraud-list{max-height:40vh}}
+    .fraud-grid{display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,1.35fr);gap:14px}@media(max-width:860px){.fraud-grid{grid-template-columns:1fr}}.fraud-list{display:grid;gap:8px;max-height:72vh;overflow:auto}.fraud-case{display:grid;text-align:left;gap:4px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer}.fraud-case[aria-current=true]{border-color:var(--g);background:var(--g2)}.fraud-detail{min-height:260px}.fraud-reasons{display:grid;gap:8px}.fraud-reason{padding:10px;border:1px solid var(--line);border-radius:9px}.fraud-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fraud-evidence>div{padding:10px;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}.fraud-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fraud-controls input,.fraud-controls select,.fraud-detail textarea,.fraud-rules textarea{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:8px;font:inherit}.fraud-rules textarea{width:100%;min-height:220px;font:12px/1.45 "Manrope",sans-serif}.fraud-stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.fraud-stat{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}@media(max-width:850px){.fraud-grid,.fraud-evidence{grid-template-columns:1fr}.fraud-list{max-height:40vh}}
   </style>
   <div class="hdr"><div><span class="eyebrow">Explainable risk routing · ব্যাখ্যাযোগ্য ঝুঁকি পর্যালোচনা</span><h2>Fraud Detection Engine</h2><p class="page-description">Rule-led alerts shared across documents, OCR/ICR, KYC and cheque review. Scores include reasons and evidence references.</p></div><button class="btn" id="fraudRefresh">Refresh alerts</button></div>
   <div id="fraudStats" class="fraud-stats"></div>
@@ -575,7 +575,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
   --border-default:#E4E4E7;--border-subtle:#F0F0F2;--border-strong:#D4D4D8;
   --success:#15803D;--success-bg:#F0FDF4;--warning:#6D55B5;--warning-bg:#FEFCE8;--danger:#B91C1C;--danger-bg:#FEF2F2;--info:#1D4ED8;--info-bg:#EFF6FF;
   --chart-1:#1169F3;--chart-2:#7C3AED;--chart-3:#38BDF8;--chart-4:#64748B;--chart-5:#334155;--chart-6:#0D9488;
-  --font-sans:"Manrope",system-ui,sans-serif;--font-bangla:var(--font-sans);
+  --font-sans:"Manrope",sans-serif;--font-bangla:var(--font-sans);
   --sidebar-width:248px;--sidebar-collapsed:72px;--header-height:64px;
   --radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;
   --shadow-sm:0 1px 2px rgba(24,24,27,.04);--shadow-md:0 4px 16px rgba(24,24,27,.05);--shadow-lg:0 12px 32px rgba(24,24,27,.08);--transition:180ms ease;
@@ -798,7 +798,7 @@ details.more summary{color:var(--brand-action);font-size:13px}
 #hView{border:1px solid var(--border-default)}#hView button{min-width:34px;font-size:15px}
 .dsplit{gap:18px}.dthumb{border-radius:var(--radius-md);border-color:var(--border-default)}
 .dlg pre,#mText,.cred{background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:var(--radius-md);font-family:var(--font-sans);font-size:14px}
-.cred{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.cred{font-family:"Manrope",sans-serif;font-size:13px}
 .nt,.vr{border-color:var(--border-default);border-radius:var(--radius-md)}
 .model{border-color:var(--border-default);border-radius:var(--radius-md);background:var(--bg-subtle)}
 /* employee documents */
@@ -882,7 +882,7 @@ details.more summary{color:var(--brand-action);font-size:13px}
 <style id="sig">
 /* ===== Mindnetik Signature — loaded last ===== */
 :root{
-  --font-sans:"Manrope",system-ui,sans-serif;--font-primary:var(--font-sans);
+  --font-sans:"Manrope",sans-serif;--font-primary:var(--font-sans);
   --brand:#1169F3;--brand-soft:#F1EAFE;--brand-border:#FFD6C7;--brand-pressed:#5B21B6;--brand-active:#5B21B6;
   --obsidian:#18181B;--graphite:#27272A;
   --bg-app:#F7F8FA;--bg-subtle:#FAFAFB;--bg-hover:#F3F4F6;--bg-selected:#F1EAFE;
