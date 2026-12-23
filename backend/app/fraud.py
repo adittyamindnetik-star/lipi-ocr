@@ -79,6 +79,9 @@ def validate_rules(value: Any) -> dict[str, Any]:
         raise ValueError("Model score weight must be from 0 to 1")
     if not isinstance(signals, dict) or not set(signals).issubset(DEFAULT_FRAUD_RULES["signals"]):
         raise ValueError("Unknown or invalid fraud signal")
+    missing = sorted(set(DEFAULT_FRAUD_RULES["signals"]) - set(signals))
+    if missing:
+        raise ValueError("Missing fraud signals: " + ", ".join(missing))
     normalized: dict[str, Any] = {}
     for key, rule in signals.items():
         if not isinstance(rule, dict):

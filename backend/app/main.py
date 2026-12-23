@@ -43,6 +43,11 @@ PERMISSIONS = [
     "bio.verify", "wallet.view", "wallet.manage", "kyc.create", "kyc.review", "kyc.report",
     "fraud.check", "fraud.view", "fraud.review", "fraud.rules",
 ]
+CLIENT_AUDIT_EVENTS = {
+    "client.checkout", "client.delete", "client.emp_approve", "client.emp_create", "client.emp_delete",
+    "client.emp_filedel", "client.emp_import", "client.emp_return", "client.emp_submit", "client.emp_upload",
+    "client.export", "client.field_correction", "client.folder", "client.restore", "client.view", "client.zip",
+}
 ALL = set(PERMISSIONS)
 DEFAULT_ROLES: dict[str, dict[str, Any]] = {
     "superadmin": {"name": "Super Admin", "perms": sorted(ALL)},
@@ -90,7 +95,8 @@ templates = Table("templates", md, Column("id", String, primary_key=True), Colum
 audit_log = Table("audit_log", md, Column("id", String, primary_key=True), Column("at", Integer, nullable=False), Column("actor_id", String), Column("actor_email", String), Column("actor_name", String), Column("event", String, nullable=False), Column("detail", Text, nullable=False), Column("sequence_no", Integer), Column("prev_hash", String), Column("entry_hash", String))
 audit_chain_state = Table("audit_chain_state", md, Column("id", String, primary_key=True), Column("sequence_no", Integer, nullable=False), Column("last_hash", String, nullable=False))
 auth_rate_limits = Table("auth_rate_limits", md, Column("username_hash", String, primary_key=True), Column("attempts_json", Text, nullable=False), Column("updated_at", Integer, nullable=False))
-refresh_tokens = Table("refresh_tokens", md, Column("id", String, primary_key=True), Column("token_hash", String, nullable=False, unique=True), Column("user_id", String, nullable=False), Column("created_at", Integer, nullable=False), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer), Column("rotated_to", String))
+refresh_tokens = Table("refresh_tokens", md, Column("id", String, primary_key=True), Column("token_hash", String, nullable=False, unique=True), Column("user_id", String, nullable=False), Column("created_at", Integer, nullable=False), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer), Column("rotated_to", String), Column("family_id", String))
+auth_token_families = Table("auth_token_families", md, Column("id", String, primary_key=True), Column("user_id", String, nullable=False), Column("created_at", Integer, nullable=False), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer))
 revoked_access_tokens = Table("revoked_access_tokens", md, Column("jti", String, primary_key=True), Column("expires_at", Integer, nullable=False), Column("revoked_at", Integer, nullable=False))
 recognition_usage = Table("recognition_usage", md, Column("id", String, primary_key=True), Column("at", Integer, nullable=False), Column("user_id", String, nullable=False), Column("mode", String, nullable=False), Column("model", String), Column("input_tokens", Integer, nullable=False), Column("output_tokens", Integer, nullable=False), Column("estimated_cost_usd", String))
 review_items = Table("review_items", md, Column("id", String, primary_key=True), Column("recognition_id", String, nullable=False), Column("user_id", String, nullable=False), Column("field_key", String, nullable=False), Column("label", String, nullable=False), Column("value", Text, nullable=False), Column("raw_text", Text, nullable=False), Column("confidence", String, nullable=False), Column("flags", Text, nullable=False), Column("zone", Text), Column("status", String, nullable=False), Column("corrected_value", Text), Column("reviewer_id", String), Column("created_at", Integer, nullable=False), Column("updated_at", Integer, nullable=False))
@@ -210,6 +216,34 @@ def _config(conn: Connection) -> dict[str, Any]:
     return {**DEFAULT_CONFIG, **(_loads(row[0], {}) if row else {})}
 
 
+def _migrate_role_permissions(conn: Connection) -> None:
+    row = conn.execute(text("SELECT value FROM settings WHERE key='app'")).first()
+    if not row:
+        return
+    config = _loads(row[0], {})
+    roles = config.get("roles")
+    if not isinstance(roles, dict):
+        return
+    changed = False
+    for role_id, default in DEFAULT_ROLES.items():
+        current = roles.get(role_id)
+        if not isinstance(current, dict):
+            continue
+        perms = current.get("perms")
+        if not isinstance(perms, list):
+            continue
+        new_perms = list(perms)
+        for permission in default["perms"]:
+            if permission.startswith("fraud.") and permission not in new_perms:
+                new_perms.append(permission)
+                changed = True
+        if new_perms != perms:
+            current["perms"] = new_perms
+    if changed:
+        config["roles"] = roles
+        conn.execute(settings.update().where(settings.c.key == "app").values(value=_json(config)))
+
+
 def _append_audit(conn: Connection, actor: dict[str, Any] | None, event: str, detail: str = "") -> None:
     if conn.dialect.name == "sqlite":
         conn.execute(text("UPDATE audit_chain_state SET sequence_no=sequence_no WHERE id='main'"))
@@ -316,7 +350,8 @@ def _record_fraud_check(conn: Connection, user: dict[str, Any], domain: str, sig
     version, rules = _active_fraud_rules(conn)
     unknown = set(signals) - set(rules.get("signals", {}))
     if unknown:
-        raise ValueError("Unknown fraud signals: " + ", ".join(sorted(unknown)))
+        logger.warning("fraud_unknown_signals_ignored count=%s names=%s", len(unknown), ",".join(sorted(unknown)[:20]))
+        signals = {key: value for key, value in signals.items() if key not in unknown}
     hashes = _fraud_link_hashes(link_values or {})
     if hashes:
         counts = {key: 0 for key in hashes}
@@ -352,7 +387,7 @@ def _fraud_alert_public(row: dict[str, Any]) -> dict[str, Any]:
     value = dict(row)
     return {**{k: v for k, v in value.items() if k not in {"reasons_json", "evidence_json", "link_hashes_json"}},
             "reasons": _loads(value.get("reasons_json"), []), "evidence_refs": _loads(value.get("evidence_json"), []),
-            "link_hashes": _loads(value.get("link_hashes_json"), {})}
+            }
 
 
 def _strict_recognition(mode: str, body: dict[str, Any], template: dict[str, Any] | None) -> dict[str, Any]:
@@ -439,6 +474,10 @@ def _init_db(engine: Engine) -> None:
             conn.execute(audit_chain_state.insert().values(id="main", sequence_no=int(tail._mapping["sequence_no"]) if tail else 0, last_hash=str(tail._mapping["entry_hash"]) if tail else "0" * 64))
         if not conn.execute(text("SELECT key FROM settings WHERE key='app'")).first():
             conn.execute(settings.insert().values(key="app", value=_json(DEFAULT_CONFIG)))
+        _migrate_role_permissions(conn)
+        refresh_columns = {column["name"] for column in inspect(engine).get_columns("refresh_tokens")}
+        if "family_id" not in refresh_columns:
+            conn.exec_driver_sql("ALTER TABLE refresh_tokens ADD COLUMN family_id VARCHAR(64)")
         for template in TEMPLATES:
             if not conn.execute(text("SELECT id FROM templates WHERE id=:id"), {"id": template["id"]}).first():
                 conn.execute(templates.insert().values(id=template["id"], payload=_json(template)))
@@ -662,8 +701,19 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 
     def db_dep(request: Request):
-        with request.app.state.engine.begin() as conn:
-            yield conn
+        with request.app.state.engine.connect() as conn:
+            transaction = conn.begin()
+            try:
+                yield conn
+            except Exception:
+                if getattr(request.state, "persist_denial_audit", False):
+                    transaction.commit()
+                elif transaction.is_active:
+                    transaction.rollback()
+                raise
+            else:
+                if transaction.is_active:
+                    transaction.commit()
 
     def auth_dep(request: Request, authorization: str | None = Header(default=None), conn: Connection = Depends(db_dep)):
         if not authorization or not authorization.startswith("Bearer "):
@@ -675,6 +725,11 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         jti = str(claims.get("jti", ""))
         if not jti or conn.execute(text("SELECT 1 FROM revoked_access_tokens WHERE jti=:jti"), {"jti": jti}).first():
             raise HTTPException(401, "Session revoked; sign in again")
+        family_id = str(claims.get("fid", ""))
+        if family_id:
+            family = conn.execute(text("SELECT revoked_at,expires_at FROM auth_token_families WHERE id=:id"), {"id": family_id}).first()
+            if not family or family._mapping["revoked_at"] or int(family._mapping["expires_at"]) <= _now():
+                raise HTTPException(401, "Session family is unavailable; sign in again")
         row = conn.execute(text("SELECT * FROM accounts WHERE id=:id"), {"id": claims.get("sub")}).first()
         if not row or row._mapping["disabled"]:
             raise HTTPException(401, "Account is unavailable")
@@ -682,12 +737,13 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         return _public_account(dict(row._mapping))
 
     def need(permission: str):
-        def dependency(user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
+        def dependency(request: Request, user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
             try:
                 _require(conn, user, permission)
             except HTTPException as exc:
                 if exc.status_code == 403:
                     _record_fraud_check(conn, user, "dms", {"role_escalation_attempt": True}, [], {}, {}, "role_escalation_attempt")
+                    request.state.persist_denial_audit = True
                 raise
             return user
         return dependency
@@ -716,23 +772,39 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             return JSONResponse({"detail": "Username or password is incorrect"}, status_code=401)
         conn.execute(auth_rate_limits.delete().where(auth_rate_limits.c.username_hash == username_hash))
         user = _public_account(acc); _append_audit(conn, user, "signin", "")
-        access = issue_token(acc["id"], acc["role"])
+        family_id = str(uuid.uuid4()); family_expires = now + 30 * 86400
+        conn.execute(auth_token_families.insert().values(id=family_id, user_id=acc["id"], created_at=now, expires_at=family_expires, revoked_at=None))
+        access = issue_token(acc["id"], acc["role"], family_id=family_id)
         refresh = secrets.token_urlsafe(48); refresh_id = str(uuid.uuid4())
-        conn.execute(refresh_tokens.insert().values(id=refresh_id, token_hash=hashlib.sha256(refresh.encode()).hexdigest(), user_id=acc["id"], created_at=now, expires_at=now + 7 * 86400, revoked_at=None, rotated_to=None))
-        return {"access_token": access, "refresh_token": refresh, "expires_in": 900, "token_type": "bearer", "user": user}
+        conn.execute(refresh_tokens.insert().values(id=refresh_id, token_hash=hashlib.sha256(refresh.encode()).hexdigest(), user_id=acc["id"], created_at=now, expires_at=min(now + 7 * 86400, family_expires), revoked_at=None, rotated_to=None, family_id=family_id))
+        return {"access_token": access, "refresh_token": refresh, "expires_in": 900, "token_type": "bearer", "session_expires_at": family_expires, "user": user}
 
     @app.post("/api/auth/refresh")
     def refresh(body: RefreshIn, conn: Connection = Depends(db_dep)):
         digest = hashlib.sha256(body.refresh_token.encode()).hexdigest(); now = _now()
         row = conn.execute(text("SELECT r.*,a.role,a.disabled FROM refresh_tokens r JOIN accounts a ON a.id=r.user_id WHERE r.token_hash=:hash"), {"hash": digest}).first()
-        if not row or row._mapping["revoked_at"] or int(row._mapping["expires_at"]) <= now or row._mapping["disabled"]:
+        if not row:
             return JSONResponse({"detail": "Refresh session is unavailable; sign in again"}, status_code=401)
-        old = dict(row._mapping); new_refresh = secrets.token_urlsafe(48); new_id = str(uuid.uuid4())
+        old = dict(row._mapping)
+        if old["revoked_at"]:
+            if old.get("family_id"):
+                conn.execute(auth_token_families.update().where(auth_token_families.c.id == old["family_id"]).where(auth_token_families.c.revoked_at.is_(None)).values(revoked_at=now))
+                conn.execute(refresh_tokens.update().where(refresh_tokens.c.family_id == old["family_id"]).where(refresh_tokens.c.revoked_at.is_(None)).values(revoked_at=now))
+                _append_audit(conn, {"id": old["user_id"]}, "token_family_reuse_revoked", "A previously rotated refresh token was reused")
+            return JSONResponse({"detail": "Refresh session reuse revoked the session; sign in again"}, status_code=401)
+        family = conn.execute(text("SELECT expires_at,revoked_at FROM auth_token_families WHERE id=:id"), {"id": old.get("family_id")}).first() if old.get("family_id") else None
+        if int(old["expires_at"]) <= now or old["disabled"] or (old.get("family_id") and (not family or family._mapping["revoked_at"] or int(family._mapping["expires_at"]) <= now)):
+            if old.get("family_id") and family and int(family._mapping["expires_at"]) <= now:
+                conn.execute(auth_token_families.update().where(auth_token_families.c.id == old["family_id"]).where(auth_token_families.c.revoked_at.is_(None)).values(revoked_at=now))
+                conn.execute(refresh_tokens.update().where(refresh_tokens.c.family_id == old["family_id"]).where(refresh_tokens.c.revoked_at.is_(None)).values(revoked_at=now))
+            return JSONResponse({"detail": "Refresh session is unavailable; sign in again"}, status_code=401)
+        family_expires = int(family._mapping["expires_at"]) if family else now + 7 * 86400
+        new_refresh = secrets.token_urlsafe(48); new_id = str(uuid.uuid4())
         changed = conn.execute(refresh_tokens.update().where(refresh_tokens.c.id == old["id"]).where(refresh_tokens.c.revoked_at.is_(None)).where(refresh_tokens.c.expires_at > now).values(revoked_at=now, rotated_to=new_id))
         if changed.rowcount != 1:
             return JSONResponse({"detail": "Refresh session is unavailable; sign in again"}, status_code=401)
-        conn.execute(refresh_tokens.insert().values(id=new_id, token_hash=hashlib.sha256(new_refresh.encode()).hexdigest(), user_id=old["user_id"], created_at=now, expires_at=now + 7 * 86400, revoked_at=None, rotated_to=None))
-        access = issue_token(old["user_id"], old["role"])
+        conn.execute(refresh_tokens.insert().values(id=new_id, token_hash=hashlib.sha256(new_refresh.encode()).hexdigest(), user_id=old["user_id"], created_at=now, expires_at=min(now + 7 * 86400, family_expires), revoked_at=None, rotated_to=None, family_id=old.get("family_id")))
+        access = issue_token(old["user_id"], old["role"], family_id=old.get("family_id"))
         _append_audit(conn, {"id": old["user_id"]}, "token_refresh", "rotating refresh token")
         return {"access_token": access, "refresh_token": new_refresh, "expires_in": 900, "token_type": "bearer"}
 
@@ -744,7 +816,11 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         if row:
             item = dict(row._mapping); actor_row = conn.execute(text("SELECT id,email,name FROM accounts WHERE id=:id"), {"id": item["user_id"]}).first()
             if actor_row: actor = dict(actor_row._mapping)
-            conn.execute(refresh_tokens.update().where(refresh_tokens.c.id == item["id"]).values(revoked_at=item["revoked_at"] or now))
+            if item.get("family_id"):
+                conn.execute(auth_token_families.update().where(auth_token_families.c.id == item["family_id"]).where(auth_token_families.c.revoked_at.is_(None)).values(revoked_at=now))
+                conn.execute(refresh_tokens.update().where(refresh_tokens.c.family_id == item["family_id"]).where(refresh_tokens.c.revoked_at.is_(None)).values(revoked_at=now))
+            else:
+                conn.execute(refresh_tokens.update().where(refresh_tokens.c.id == item["id"]).values(revoked_at=item["revoked_at"] or now))
         auth = request.headers.get("authorization", "")
         if auth.startswith("Bearer "):
             try:
@@ -829,8 +905,6 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     @app.put("/api/settings")
     def put_settings(body: SettingsIn, user: dict[str, Any] = Depends(need("adm.settings")), conn: Connection = Depends(db_dep)):
         cfg = {**_config(conn), **body.settings}
-        if cfg.get("engine") == "".join(chr(x) for x in (99, 108, 97, 117, 100, 101)): cfg["engine"] = "lipi-ai"
-        cfg.pop("allow" + "".join(chr(x) for x in (67, 108, 97, 117, 100, 101)), None)
         cfg["allowAI"] = bool(cfg.get("allowAI", True))
         cfg["thr"] = max(10, min(99, int(cfg.get("thr", 70))))
         conn.execute(settings.update().where(settings.c.key == "app").values(value=_json(cfg)))
@@ -870,7 +944,10 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
 
     @app.post("/api/audit")
     def post_audit(body: dict[str, Any], user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
-        event = str(body.get("event", "activity"))[:80]; detail = str(body.get("detail", ""))[:500]
+        event = str(body.get("event", ""))[:80]
+        if event not in CLIENT_AUDIT_EVENTS or not event.startswith("client."):
+            raise HTTPException(422, "Client audit event is not allowed")
+        detail = str(body.get("detail", ""))[:500]
         _append_audit(conn, user, event, detail); return {"ok": True}
 
     @app.get("/api/templates")
@@ -883,6 +960,8 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
             raise HTTPException(422, "Unsupported fraud domain")
         if len(body.link_values) > 20 or any(len(str(v)) > 500 for v in body.link_values.values()):
             raise HTTPException(422, "Link values exceed the configured limit")
+        if os.getenv("LIPI_MOCK_PROVIDERS", "").lower() != "true" and (body.signals or body.model_scores or body.link_values):
+            raise HTTPException(422, "Caller-supplied fraud signals are only accepted in mock-provider mode")
         try:
             signals = body.signals
             if app.state.fraud_signal_provider:
@@ -939,13 +1018,16 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         return {"id": alert_id, "assigned_to": assignee, "status": "investigating"}
 
     @app.post("/api/fraud/alerts/{alert_id}/disposition")
-    def fraud_alert_disposition(alert_id: str, body: dict[str, str], user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
+    def fraud_alert_disposition(alert_id: str, body: dict[str, str], request: Request, user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
         disposition = body.get("disposition", ""); feedback = body.get("feedback_label", "").strip(); note = body.get("note", "").strip()
         if disposition not in {"confirmed", "false_positive", "inconclusive"} or not feedback or len(feedback) > 120 or len(note) > 1000:
             raise HTTPException(422, "Choose a disposition and a feedback label")
         row = conn.execute(text("SELECT * FROM fraud_alerts WHERE id=:id"), {"id": alert_id}).first()
         if not row: raise HTTPException(404, "Fraud alert not found")
-        if row._mapping["created_by"] == user["id"]: raise HTTPException(403, "Alert maker cannot disposition their own alert")
+        if row._mapping["created_by"] == user["id"]:
+            _record_fraud_check(conn, user, "dms", {"maker_checker_attempt": True}, [alert_id], {}, {}, "maker_checker_attempt")
+            request.state.persist_denial_audit = True
+            raise HTTPException(403, "Alert maker cannot disposition their own alert")
         if row._mapping["status"] == "closed": raise HTTPException(409, "Alert is already closed")
         now = _now()
         conn.execute(fraud_alerts.update().where(fraud_alerts.c.id == alert_id).values(status="closed", disposition=disposition, feedback_label=feedback, disposition_by=user["id"], updated_at=now))
@@ -1607,7 +1689,8 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         score = float(result.get("score", 0)); cfg = _config(conn).get("kyc", {}); threshold = float(cfg.get("face_match_threshold", 80)); margin = float(cfg.get("face_manual_margin", 8))
         status = "passed" if score >= threshold else "manual_review"
         evidence = {"score": score, "threshold": threshold, "manual_margin": margin, "decision": status, "provider": result.get("provider", "configured"), "raw_images_retained": False, "near_threshold": abs(score - threshold) <= margin}
-        fraud = _record_fraud_check(conn, user, "biometric", {"document_face_mismatch": score < threshold}, [session_id], {"face_match": score}, {"session": session_id})
+        face_match_risk = 0.0 if score >= threshold else max(0.0, min(100.0, 100.0 - score))
+        fraud = _record_fraud_check(conn, user, "biometric", {"document_face_mismatch": score < threshold}, [session_id], {"face_match_risk": face_match_risk}, {"session": session_id})
         evidence["fraud_check"] = fraud
         if fraud["decision"] == "block": status = "manual_review"
         _step(conn, session_id, "face_match", status, evidence, score)
@@ -1616,12 +1699,13 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         return {"status": status, "score": score, "threshold": threshold, "manual_review": status != "passed", "evidence": evidence, "fraud": fraud}
 
     @app.post("/api/kyc/sessions/{session_id}/decision")
-    def kyc_decision(session_id: str, body: dict[str, str], user: dict[str, Any] = Depends(need("kyc.review")), conn: Connection = Depends(db_dep)):
+    def kyc_decision(session_id: str, body: dict[str, str], request: Request, user: dict[str, Any] = Depends(need("kyc.review")), conn: Connection = Depends(db_dep)):
         session = _session(conn, session_id, user, allow_all=True)
         maker = session["owner_id"]; decision = body.get("decision"); reason = str(body.get("reason", "")).strip()
         if decision not in {"approve", "manual_review", "reject"} or len(reason) < 5: raise HTTPException(422, "Decision and reason are required")
         if maker == user["id"]:
             _record_fraud_check(conn, user, "dms", {"maker_checker_attempt": True}, [session_id], {}, {}, "maker_checker_attempt")
+            request.state.persist_denial_audit = True
             raise HTTPException(403, "Maker cannot approve or reject their own application")
         if decision == "approve":
             steps = _steps(conn, session_id)

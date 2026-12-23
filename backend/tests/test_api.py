@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import os
@@ -17,7 +18,7 @@ from PIL import Image, ImageDraw
 from sqlalchemy import text
 from sqlalchemy.exc import DatabaseError
 
-from backend.app.main import create_app
+from backend.app.main import create_app, _record_fraud_check, _init_db
 from backend.app.recognition import OpenAIResponsesRecognizer, validate_fields
 from backend.app.storage import BlobStore
 
@@ -56,6 +57,13 @@ class StubRecognizer:
             if self.bad_form and key == "amount_words": confidence = 55
             fields.append({"key": key, "value": value, "raw_text": value, "confidence": confidence, "zone": None})
         return {"fields": fields}, {"input_tokens": 20, "output_tokens": 12}
+
+
+class ScoreFaceVerifier:
+    def __init__(self, scores): self.scores = list(scores)
+    async def compare(self, probe, reference):
+        score = self.scores.pop(0)
+        return {"status": "synthetic_test", "score": score, "provider": "test adapter"}
 
 
 def synthetic_png() -> bytes:
@@ -143,6 +151,93 @@ class LipiApiTests(unittest.TestCase):
         finally:
             restarted_client.close(); restarted.state.engine.dispose()
 
+    def test_phase_a_policy_denials_rules_and_mock_boundary(self):
+        denied = self.client.get("/api/fraud/rules", headers=self.headers("viewer"))
+        self.assertEqual(denied.status_code, 403)
+        with self.app.state.engine.begin() as conn:
+            row = conn.execute(text("SELECT signals_json FROM fraud_checks WHERE user_id=(SELECT id FROM accounts WHERE username='viewer') ORDER BY created_at DESC LIMIT 1")).first()
+            self.assertIsNotNone(row)
+            self.assertTrue(json.loads(row[0])["role_escalation_attempt"])
+            self.assertTrue(conn.execute(text("SELECT 1 FROM audit_log WHERE event='fraud_check' AND actor_id=(SELECT id FROM accounts WHERE username='viewer')")).first())
+        reserved = self.client.post("/api/audit", headers=self.headers("viewer"), json={"event": "fraud_alert_disposition", "detail": "forged client event"})
+        self.assertEqual(reserved.status_code, 422)
+        rules_response = self.client.get("/api/fraud/rules", headers=self.headers())
+        rules = rules_response.json()["rules"]
+        partial = json.loads(json.dumps(rules)); partial["signals"].pop("role_escalation_attempt")
+        missing = self.client.put("/api/fraud/rules", headers=self.headers(), json={"rules": partial})
+        self.assertEqual(missing.status_code, 422); self.assertIn("role_escalation_attempt", missing.json()["detail"])
+        saved = self.client.put("/api/fraud/rules", headers=self.headers(), json={"rules": rules})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        sid = self.start_kyc()
+        document = self.client.post(f"/api/kyc/sessions/{sid}/document", headers=self.headers("member"), files={"file": ("synthetic.png", synthetic_png(), "image/png")}, data={"document_type": "nid", "side": "front"})
+        self.assertEqual(document.status_code, 200, document.text)
+        user = self.client.get("/api/auth/me", headers=self.headers()).json()
+        with self.app.state.engine.begin() as conn:
+            ignored = _record_fraud_check(conn, user, "document", {"signal_from_old_config": True}, [], {}, {})
+        self.assertEqual(ignored["decision"], "pass"); self.assertEqual(ignored["matched_signals"], [])
+        payload = {"domain": "document", "signals": {"tampered_document": True}}
+        accepted_mock = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json=payload)
+        self.assertEqual(accepted_mock.status_code, 200, accepted_mock.text)
+        old_mode = os.environ.get("LIPI_MOCK_PROVIDERS")
+        try:
+            os.environ["LIPI_MOCK_PROVIDERS"] = "false"
+            blocked_prod = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json=payload)
+            self.assertEqual(blocked_prod.status_code, 422)
+            empty_prod = self.client.post("/api/fraud/check", headers=self.headers("reviewer"), json={"domain": "document"})
+            self.assertEqual(empty_prod.status_code, 200, empty_prod.text)
+        finally:
+            if old_mode is None: os.environ.pop("LIPI_MOCK_PROVIDERS", None)
+            else: os.environ["LIPI_MOCK_PROVIDERS"] = old_mode
+
+    def test_face_match_score_is_normalized_as_risk(self):
+        self.app.state.face_verifier = ScoreFaceVerifier([94, 40])
+        def distinct_image(mark):
+            image = Image.open(io.BytesIO(synthetic_png())).convert("RGB")
+            image.putpixel((mark, mark), (mark, 10, 200))
+            out = io.BytesIO(); image.save(out, "PNG"); return out.getvalue()
+        outcomes = []
+        for mark, probe in ((11, "good"), (22, "poor")):
+            sid = self.start_kyc()
+            capture = distinct_image(mark)
+            quality = self.client.post(f"/api/kyc/sessions/{sid}/face", headers=self.headers("member"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": "data:image/png;base64," + base64.b64encode(capture).decode(), "camera_source": "synthetic"})
+            self.assertEqual(quality.status_code, 200, quality.text)
+            matched = self.client.post(f"/api/kyc/sessions/{sid}/match", headers=self.headers("member"), json={"probe_image": probe, "reference_image": "synthetic-document-photo"})
+            self.assertEqual(matched.status_code, 200, matched.text); outcomes.append(matched.json())
+        good, poor = outcomes
+        self.assertEqual(good["score"], 94); self.assertEqual(good["fraud"]["score"], 0); self.assertEqual(good["fraud"]["decision"], "pass"); self.assertIsNone(good["fraud"]["alert_id"])
+        self.assertEqual(good["fraud"]["model_scores"]["face_match_risk"], 0)
+        self.assertEqual(poor["score"], 40); self.assertIn(poor["fraud"]["decision"], {"review", "block"}); self.assertIsNotNone(poor["fraud"]["alert_id"])
+
+    def test_refresh_reuse_revokes_family_and_absolute_session_cap(self):
+        first = self.client.post("/api/auth/login", json={"username": "member", "password": self.passwords["member"]}).json()
+        rotated = self.client.post("/api/auth/refresh", json={"refresh_token": first["refresh_token"]})
+        self.assertEqual(rotated.status_code, 200, rotated.text)
+        replay = self.client.post("/api/auth/refresh", json={"refresh_token": first["refresh_token"]})
+        self.assertEqual(replay.status_code, 401)
+        self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}).status_code, 401)
+        capped = self.client.post("/api/auth/login", json={"username": "owner", "password": self.passwords["owner"]}).json()
+        with self.app.state.engine.begin() as conn:
+            digest = hashlib.sha256(capped["refresh_token"].encode()).hexdigest()
+            family = conn.execute(text("SELECT family_id FROM refresh_tokens WHERE token_hash=:hash"), {"hash": digest}).first()
+            conn.execute(text("UPDATE auth_token_families SET expires_at=1 WHERE id=:id"), {"id": family[0]})
+        self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": "Bearer " + capped["access_token"]}).status_code, 401)
+        self.assertEqual(self.client.post("/api/auth/refresh", json={"refresh_token": capped["refresh_token"]}).status_code, 401)
+
+    def test_legacy_role_config_migration_only_adds_fraud_permissions(self):
+        with self.app.state.engine.begin() as conn:
+            config = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
+            config["roles"]["member"] = {"name": "Custom Records", "perms": ["emp.view", "custom.permission"]}
+            config["roles"]["viewer"] = {"name": "Read Only Custom", "perms": ["docs.view"]}
+            conn.execute(text("UPDATE settings SET value=:value WHERE key='app'"), {"value": json.dumps(config)})
+        _init_db(self.app.state.engine)
+        with self.app.state.engine.begin() as conn:
+            migrated = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())["roles"]
+        self.assertEqual(migrated["member"]["name"], "Custom Records")
+        self.assertEqual(migrated["member"]["perms"][:2], ["emp.view", "custom.permission"])
+        self.assertIn("fraud.check", migrated["member"]["perms"])
+        self.assertEqual(migrated["viewer"]["perms"], ["docs.view"])
+        self.assertEqual(migrated["viewer"]["name"], "Read Only Custom")
+
     def test_recognize_mock_response_schema_failure_and_correction_audit(self):
         image = "data:image/png;base64," + base64.b64encode(synthetic_png()).decode()
         response = self.client.post("/api/recognize", headers=self.headers("member"), json={"image": image, "mode": "ocr", "lang": "ben+eng"})
@@ -172,6 +267,9 @@ class LipiApiTests(unittest.TestCase):
         own_sid = self.start_kyc("owner")
         own_decision = self.client.post(f"/api/kyc/sessions/{own_sid}/decision", headers=self.headers("owner"), json={"decision": "approve", "reason": "Owner cannot check this"})
         self.assertEqual(own_decision.status_code, 403)
+        with self.app.state.engine.begin() as conn:
+            self.assertTrue(conn.execute(text("SELECT 1 FROM fraud_alerts WHERE alert_type='maker_checker_attempt' AND created_by=(SELECT id FROM accounts WHERE username='owner')")).first())
+            self.assertTrue(conn.execute(text("SELECT 1 FROM audit_log WHERE event='fraud_check' AND actor_id=(SELECT id FROM accounts WHERE username='owner')")).first())
         sid = self.start_kyc()
         doc = self.client.post(f"/api/kyc/sessions/{sid}/document", headers=self.headers("member"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "nid", "side": "front"})
         self.assertEqual(doc.status_code, 200, doc.text); self.assertEqual(doc.json()["status"], "passed", doc.json())
@@ -260,6 +358,8 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(denied.status_code, 403)
         own = self.client.post(f"/api/fraud/alerts/{alerts[0]}/disposition", headers=self.headers("reviewer"), json={"disposition": "confirmed", "feedback_label": "tamper_confirmed"})
         self.assertEqual(own.status_code, 403)
+        with self.app.state.engine.begin() as conn:
+            self.assertTrue(conn.execute(text("SELECT 1 FROM fraud_alerts WHERE alert_type='maker_checker_attempt' AND created_by=(SELECT id FROM accounts WHERE username='reviewer')")).first())
         assigned = self.client.post(f"/api/fraud/alerts/{alerts[0]}/assign", headers=self.headers(), json={"assignee_id": self.client.get("/api/auth/me", headers=self.headers("member")).json()["id"]})
         self.assertEqual(assigned.status_code, 200); self.assertEqual(assigned.json()["status"], "investigating")
         false_positive = self.client.post(f"/api/fraud/alerts/{alerts[1]}/disposition", headers=self.headers(), json={"disposition": "false_positive", "feedback_label": "duplicate_not_same_person", "note": "Synthetic reviewer feedback"})

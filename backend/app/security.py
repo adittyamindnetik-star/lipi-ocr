@@ -47,10 +47,13 @@ def jwt_secret() -> bytes:
     return value.encode("utf-8")
 
 
-def issue_token(subject: str, role: str, lifetime: int = 15 * 60) -> str:
+def issue_token(subject: str, role: str, lifetime: int = 15 * 60, family_id: str | None = None) -> str:
     now = int(time.time())
     header = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
-    payload = _b64(json.dumps({"sub": subject, "role": role, "iat": now, "exp": now + lifetime, "jti": secrets.token_urlsafe(18)}, separators=(",", ":")).encode())
+    claims = {"sub": subject, "role": role, "iat": now, "exp": now + lifetime, "jti": secrets.token_urlsafe(18)}
+    if family_id:
+        claims["fid"] = family_id
+    payload = _b64(json.dumps(claims, separators=(",", ":")).encode())
     unsigned = f"{header}.{payload}"
     signature = _b64(hmac.new(jwt_secret(), unsigned.encode(), hashlib.sha256).digest())
     return f"{unsigned}.{signature}"
