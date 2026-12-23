@@ -2192,9 +2192,9 @@ async function loadDemo(n=4000){if(!LIPI_DEV_MODE)return 0;if(!LIPI_DEV_MODE)ret
     for(let i=0;i<batch.length;i+=2000)await DP.addFiles(batch.slice(i,i+2000));}
   await DP.putMany(L);D.loaded=false;D.allFiles=null;await dpLoad(true);return L.length;
 }
-$('#dpDemo').classList.toggle('hide',!LIPI_DEV_MODE);$('#dpClear').classList.toggle('hide',!LIPI_DEV_MODE);
-$('#dpDemo').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpDemo');b.disabled=true;b.textContent='Creating 4,000 sample employees…';try{const n=await loadDemo(4000);audit('emp_create',`Demo data: ${n} sample employees`);if(!auditAll().some(a=>a.demo))await demoAudit();toast(`${fmt(n)} sample employees created`)}catch(x){toast('Could not create demo data — browser storage may be full')}b.disabled=false;b.textContent='Load preview data';renderOverview()};
-$('#dpClear').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpClear');b.disabled=true;const n=await DP.clearDemo().catch(()=>0);clearDemoAudit();D.loaded=false;D.allFiles=null;await dpLoad(true);audit('emp_delete',`Demo data cleared (${n})`);toast(`${fmt(n)} sample employees removed`);b.disabled=false;renderOverview()};
+$('#dpDemo')?.classList.toggle('hide',!LIPI_DEV_MODE);$('#dpClear')?.classList.toggle('hide',!LIPI_DEV_MODE);
+if($('#dpDemo'))$('#dpDemo').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpDemo');b.disabled=true;b.textContent='Creating 4,000 sample employees…';try{const n=await loadDemo(4000);audit('emp_create',`Demo data: ${n} sample employees`);if(!auditAll().some(a=>a.demo))await demoAudit();toast(`${fmt(n)} sample employees created`)}catch(x){toast('Could not create demo data — browser storage may be full')}b.disabled=false;b.textContent='Load preview data';renderOverview()};
+if($('#dpClear'))$('#dpClear').onclick=async()=>{if(!LIPI_DEV_MODE)return;const b=$('#dpClear');b.disabled=true;const n=await DP.clearDemo().catch(()=>0);clearDemoAudit();D.loaded=false;D.allFiles=null;await dpLoad(true);audit('emp_delete',`Demo data cleared (${n})`);toast(`${fmt(n)} sample employees removed`);b.disabled=false;renderOverview()};
 
 /* ---------- admin ---------- */
 async function loadAdmin(){try{const docs=await api('/documents');let accounts=[];if(can('adm.users'))accounts=await ACC.list();const names={};docs.forEach(d=>{if(d.uid)names[d.uid]=d.acctName||d.uid});S.adminData={docs,names,meta:{},accounts};S.adPage=50;renderAdmin()}catch(e){S.adminData={docs:[],names:{},meta:{},accounts:[]};renderAdmin();toast('Could not load server records: '+e.message)}}
