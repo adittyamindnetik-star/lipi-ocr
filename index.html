@@ -6,20 +6,19 @@
 <title>Mind DMS by Mindnetik</title>
 <meta name="description" content="Mind DMS by Mindnetik — ICR-based document management, Digital KYC and fraud detection.">
 <link rel="icon" type="image/png" href="assets/mindnetik-logo.svg">
+<script>(function(){let theme='';try{theme=localStorage.getItem('minddms.theme')||''}catch(e){}if(theme!=='light'&&theme!=='dark')theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=theme})();</script>
 <style>
 @font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url('vendor/fonts/manrope-latin-variable.woff2') format('woff2')}
-@font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:100 900;font-display:swap;src:url('vendor/fonts/noto-sans-bengali-variable.woff2') format('woff2')}
-@font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF;src:url('vendor/fonts/noto-sans-bengali-latin-variable.woff2') format('woff2')}
 /* Mind DMS by Mindnetik. Base layer; the Mindnetik design system (style#ds) near the end of the page sets the final look. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0d0b1a);--paper:light-dark(#fff,#16132a);--ink:light-dark(#15122b,#ecebf7);--mute:light-dark(#615d7a,#a19cc0);--line:light-dark(#e2e0ef,#2a2545);--g:#0B54C4;--g2:light-dark(#F1EAFE,#F1EAFE);--gink:light-dark(#0B54C4,#0B54C4);--r:#e5484d;--ok:light-dark(#18885d,#4fd39a);--night:#18181B;--grad:linear-gradient(90deg,#1169F3,#7C3AED 55%,#1169F3);--warn:light-dark(#a35b00,#f0b45a);--warnbg:light-dark(#fff4e0,#33260f);--sh:0 1px 2px rgba(0,30,20,.06),0 6px 24px rgba(0,30,20,.07)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4fa,#0d0b1a);--paper:light-dark(#fff,#16132a);--ink:light-dark(#15122b,#ecebf7);--mute:light-dark(#615d7a,#a19cc0);--line:light-dark(#e2e0ef,#2a2545);--g:#0B54C4;--g2:light-dark(#F1EAFE,#F1EAFE);--gink:light-dark(#0B54C4,#0B54C4);--r:#e5484d;--ok:light-dark(#18885d,#4fd39a);--night:#18181B;--grad:linear-gradient(90deg,#1169F3,#7C3AED 55%,#1169F3);--warn:light-dark(#6D55B5,#BBA5FF);--warnbg:light-dark(#fff4e0,#33260f);--sh:0 1px 2px rgba(0,30,20,.06),0 6px 24px rgba(0,30,20,.07)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Bengali",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Manrope",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:clamp(24px,3vw,32px);font-weight:700}h3{font-size:19px;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--g)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 55%,transparent);outline-offset:2px}
-.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn.pri:hover{background:#A92E0C}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}.btn.dang{color:var(--r)}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn.pri:hover{background:#0B54C4}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}.btn.dang{color:var(--r)}.btn[disabled]{opacity:.5;cursor:not-allowed}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
 .mute{color:var(--mute)}.small{font-size:14px}.hide{display:none!important}
@@ -64,7 +63,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
 .gl{background:var(--night);color:#fff;padding:clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:center;gap:22px;position:relative;overflow:hidden}
 .gl h1{font-size:clamp(32px,4vw,50px);line-height:1.05;max-width:16ch}
 .gl p{margin:0;max-width:44ch;color:#71717A;font-size:17px}.gl h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.gl ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}.gl li{display:flex;gap:10px;align-items:center}.gl li::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grad);flex:none;box-shadow:0 0 0 4px rgba(254,78,32,.25)}
+.gl ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}.gl li{display:flex;gap:10px;align-items:center}.gl li::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grad);flex:none;box-shadow:0 0 0 4px rgba(17,105,243,.16)}
 .gl>*:not(.sun){position:relative;z-index:1}
 .sun{position:absolute;right:-60px;bottom:-50px;width:360px;height:320px;opacity:.9}.gfoot{font-size:13px;color:#71717A}
 .gl .glass{max-width:420px;width:100%;position:relative;z-index:1}
@@ -165,7 +164,7 @@ main{max-width:none;margin:0;padding:24px clamp(16px,3vw,40px) 64px}
 .lb{position:fixed;inset:0;z-index:70;background:rgba(8,6,24,.88);display:grid;place-items:center;padding:20px}.lb img{max-width:100%;max-height:86vh;background:#fff}.lb .tools{position:fixed;top:14px;right:14px}
 .dimg{display:grid;gap:8px;align-content:start}
 /* the paper form, A4 at 96 dpi */
-.a4{width:794px;height:1123px;background:#fff;color:#111;font-family:"Noto Sans Bengali",sans-serif;font-size:13.5px;line-height:1.25;padding:34px 40px 26px;box-sizing:border-box;position:relative;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 14px rgba(0,0,0,.14)}
+.a4{width:794px;height:1123px;background:#fff;color:#111;font-family:"Manrope",sans-serif;font-size:13.5px;line-height:1.25;padding:34px 40px 26px;box-sizing:border-box;position:relative;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 14px rgba(0,0,0,.14)}
 .a4 *{box-sizing:border-box}
 .fhead{display:grid;grid-template-columns:150px 66px minmax(0,1fr) 118px;gap:8px;align-items:start;height:150px}
 .fno{margin-top:62px;white-space:nowrap}.fnob{display:inline-block;min-width:78px;border:1px solid #222;padding:0 6px;font:italic 700 18px Georgia,serif;text-align:center;vertical-align:middle;line-height:24px}
@@ -203,7 +202,7 @@ main{max-width:none;margin:0;padding:24px clamp(16px,3vw,40px) 64px}
 <div class="app-main">
 <header class="app-header">
   <div class="hl"><button class="btn ghost btn-icon" id="navBtn" aria-label="Open navigation" aria-controls="snav" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav></div>
-  <div class="hr"><div class="gsearch" id="gsWrap"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="gs" placeholder="Search or jump to…" aria-label="Search employees, documents and pages" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gsRes"><kbd id="gsKbd">Ctrl K</kbd><div class="card gs-res hide" id="gsRes" role="listbox"></div></div>
+  <div class="hr"><div class="gsearch" id="gsWrap"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="gs" placeholder="Search or jump to…" aria-label="Search employees, documents and pages" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gsRes"><kbd id="gsKbd">Ctrl K</kbd><div class="card gs-res hide" id="gsRes" role="listbox"></div></div><button class="btn ghost btn-icon theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg class="ic" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg></button>
   <div class="menu"><button class="mebtn" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="ava" id="meAva">?</span><span id="meName">Account</span></button>
       <div class="card drop hide" id="meDrop" role="menu"><div class="who2"><b id="dName">—</b><span class="mute small" id="dMail" style="display:block;overflow:hidden;text-overflow:ellipsis"></span><span class="role" id="dRole">Member</span> <span class="mute small" id="dSince"></span></div>
         <button role="menuitem" data-go="history"><svg class="ic"><use href="#i-file"/></svg>Document vault</button><button role="menuitem" id="cpBtn"><svg class="ic"><use href="#i-key"/></svg>Change password</button><button role="menuitem" id="soBtn"><svg class="ic"><use href="#i-out"/></svg>Sign out</button><button role="menuitem" id="soWipe" style="color:var(--danger)"><svg class="ic"><use href="#i-trash"/></svg>Sign out and clear this computer</button></div></div></div>
@@ -255,7 +254,7 @@ main{max-width:none;margin:0;padding:24px clamp(16px,3vw,40px) 64px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .glass{position:relative;aspect-ratio:4/3.2;border-radius:16px;background:linear-gradient(160deg,#FAFAFA,#FFFFFF);padding:8%;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .glass svg{width:100%;height:100%;display:block}
-.beam{position:absolute;left:4%;right:4%;height:3px;top:10%;background:#1169F3;box-shadow:0 0 18px 6px rgba(254,78,32,.55);border-radius:3px;animation:beam 3.2s ease-in-out infinite alternate}
+.beam{position:absolute;left:4%;right:4%;height:3px;top:10%;background:#1169F3;box-shadow:0 0 18px 6px rgba(124,58,237,.45);border-radius:3px;animation:beam 3.2s ease-in-out infinite alternate}
 @keyframes beam{to{top:88%}}
 .kbd{font-size:13px;color:var(--mute);margin-top:14px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
@@ -269,7 +268,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
         <div class="acts">
           <button class="btn pri" id="pick"><svg class="ic"><use href="#i-upload"/></svg>Choose files</button>
           <button class="btn" id="cam"><svg class="ic"><use href="#i-camera"/></svg>Take photo</button>
-          <button class="btn" id="demo"><svg class="ic"><use href="#i-file"/></svg>Try a sample page</button>
+          <button class="btn hide" id="demo"><svg class="ic"><use href="#i-file"/></svg>Try a sample page</button>
         </div>
         <div class="kbd">JPG, PNG, WebP, BMP and PDF · up to 30 pages per batch · or paste an image with <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
         <input type="file" id="fileIn" multiple accept="image/*,application/pdf" class="hide">
@@ -285,14 +284,14 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 .stage img{max-width:100%;height:auto;display:block}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
 .stage rect.w{fill:transparent;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
-.stage rect.w.lo{fill:rgba(232,48,63,.16);stroke:#e8303f}.stage rect.w.mid{fill:rgba(240,170,40,.14);stroke:#e0a030}.stage rect.w.hi{stroke:rgba(0,150,100,.55)}
+.stage rect.w.lo{fill:rgba(232,48,63,.16);stroke:#e8303f}.stage rect.w.mid{fill:rgba(124,58,237,.14);stroke:#7C3AED}.stage rect.w.hi{stroke:rgba(0,150,100,.55)}
 .stage rect.w:hover{fill:rgba(91,61,245,.22)}
 .stage.crop{cursor:crosshair;touch-action:none}.stage.crop img{user-select:none;-webkit-user-drag:none}
 .stage path.shade{fill:rgba(0,0,0,.45);fill-rule:evenodd}.stage rect.cr{fill:none;stroke:#d9c4ff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:6 4}
 .tip{position:fixed;z-index:30;background:#10201a;color:#fff;font-size:14px;line-height:1.3;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:260px}
 .adj{display:grid;grid-template-columns:auto minmax(0,1fr) 3ch;gap:6px 10px;align-items:center;font-size:14px}
 .adj input[type=range]{width:100%;accent-color:var(--g)}
-textarea#txt{flex:1;min-height:420px;resize:vertical;font-size:17px;line-height:1.7;font-family:"Noto Sans Bengali",sans-serif}
+textarea#txt{flex:1;min-height:420px;resize:vertical;font-size:17px;line-height:1.7;font-family:"Manrope",sans-serif}
 .stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}.stats b{color:var(--ink);font-weight:600}
 .conf{font-weight:700}.conf.lo{color:var(--r)}.conf.mid{color:var(--warn)}.conf.hi{color:var(--ok)}
 .note{overflow-wrap:anywhere;border-radius:10px;padding:12px 14px;background:var(--warnbg);color:var(--warn);font-size:14px}
@@ -382,7 +381,7 @@ mark{background:color-mix(in srgb,#1169F3 22%,transparent);color:inherit;border-
   <div class="kyc-grid">
     <section class="card kyc-card"><h3>1 · Consent and purpose</h3><p class="mute small">A paper-assisted path remains available when digital checks cannot finish.</p><form class="kyc-form" id="kycStartForm"><label>Purpose / উদ্দেশ্য<textarea name="purpose" required minlength="5" rows="2" placeholder="Why this identity check is needed / পরিচয় যাচাইয়ের কারণ"></textarea></label><label>Declared address / ঠিকানা <span class="mute small">(optional)</span><input type="text" name="declared_address" maxlength="500" autocomplete="street-address"></label><div class="row2"><label>Language<select name="language"><option value="ben+eng">বাংলা + English</option><option value="ben">বাংলা</option><option value="eng">English</option></select></label><label>KYC tier<select name="tier"><option value="regular">Regular</option><option value="simplified">Simplified</option></select></label></div><label class="chk"><input type="checkbox" name="consent" required> I consent to this purpose and the listed identity, face-quality, device and network risk data. / এই উদ্দেশ্যে পরিচয়, মুখের মান, ডিভাইস ও নেটওয়ার্ক ঝুঁকি-তথ্য ব্যবহারে সম্মতি দিচ্ছি।</label><button class="btn pri" type="submit">Start KYC session</button></form><div id="kycSessionSummary" class="note" style="margin-top:12px">No active session.</div><button class="btn sm" id="kycRefresh" type="button">Refresh session evidence</button></section>
     <section class="card kyc-card"><h3>2 · Identity document</h3><p class="mute small">NID front/back, passport, driving licence or address proof. Images are encrypted at rest. Classification and tamper flags require configured providers.</p><form class="kyc-form" id="kycDocForm"><div class="row2"><label>Document type<select name="document_type"><option value="nid">NID</option><option value="passport">Passport</option><option value="driving_licence">Driving licence</option><option value="utility_bill">Utility / address proof</option></select></label><label>Side<select name="side"><option value="front">Front</option><option value="back">Back</option><option value="single">Single page</option></select></label></div><label>Image file<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn" type="submit">Capture document</button></form><div id="kycDocResult" class="mute small" style="margin-top:10px"></div></section>
-    <section class="card kyc-card"><h3>3 · Face quality and liveness</h3><p class="mute small">Capture stays in browser memory for the quality step. Camera-source attestation and depth/3D checks are not available on this build.</p><div class="kyc-video-wrap"><video id="kycVideo" autoplay muted playsinline aria-label="Live face camera"></video><div class="kyc-oval" aria-hidden="true"></div></div><div class="tools" style="margin-top:10px"><button class="btn sm" id="kycCamera">Start camera</button><button class="btn sm" id="kycChallenge">Get active challenge</button><button class="btn sm pri" id="kycFaceCapture">Capture quality sample</button><button class="btn sm" id="kycLiveness">Submit liveness step</button></div><div id="kycFaceResult" class="note" style="margin-top:10px">Use an even light, keep the face centred, and follow the challenge prompt.</div></section>
+    <section class="card kyc-card"><h3>3 · Face quality and liveness</h3><p class="mute small">Capture stays in browser memory for the quality step. Camera-source attestation and depth/3D checks are not available on this build.</p><div class="kyc-video-wrap"><video id="kycVideo" autoplay muted playsinline aria-label="Live face camera"></video><div class="kyc-oval" aria-hidden="true"></div></div><div class="tools" style="margin-top:10px"><button class="btn sm" id="kycCamera">Start camera</button><button class="btn sm" id="kycChallenge">Get active challenge</button><button class="btn sm pri" id="kycFaceCapture">Capture face image</button><button class="btn sm" id="kycLiveness">Submit liveness step</button></div><div id="kycFaceResult" class="note" style="margin-top:10px">Use an even light, keep the face centred, and follow the challenge prompt.</div></section>
     <section class="card kyc-card"><h3>4 · Face match and provider checks</h3><p class="mute small">A match provider must be configured before scores can be produced. Low or unavailable scores route to human review; no automatic rejection is performed.</p><label>Consented reference image<input type="file" id="kycReference" accept="image/jpeg,image/png,image/webp"></label><div class="tools" style="margin-top:10px"><button class="btn" id="kycMatch">Run 1:1 match</button><button class="btn" id="kycProviders">Run integration hooks</button><button class="btn" id="kycVideoState">Record video KYC workflow state</button></div><div id="kycMatchResult" class="mute small" style="margin-top:10px"></div></section>
     <section class="card kyc-card"><h3>5 · Review and decision</h3><p class="mute small">Manual decisions require a different checker from the recorded maker.</p><div class="tools"><button class="btn sm" id="kycApplications">Load review applications</button><button class="btn sm" id="kycEvidence">Export current JSON evidence</button><button class="btn sm" id="kycWalletIssue">Issue wallet after checker pass</button></div><div id="kycReviewList" class="kyc-steps" style="margin-top:10px"></div><div id="kycDecision" class="kyc-form hide" style="margin-top:12px"><label>Decision<select id="kycDecisionValue"><option value="manual_review">Continue manual review</option><option value="approve">Approve</option><option value="reject">Reject</option></select></label><label>Reason<textarea id="kycDecisionReason" minlength="5" rows="2"></textarea></label><button class="btn pri" id="kycDecisionSubmit">Record checker decision</button></div></section>
     <section class="card kyc-card"><h3>6 · Identity wallet</h3><p class="mute small">Credential fields are encrypted server-side; share links are time-limited, password-protected and revocable.</p><button class="btn sm" id="kycWalletLoad">Load my wallet</button><div id="kycWallet" class="kyc-steps" style="margin-top:10px"></div><div class="tools" style="margin-top:10px"><button class="btn sm" id="kycReport">KYC funnel report</button><button class="btn sm" id="kycPaper">Record paper-assisted route</button></div></section>
@@ -417,7 +416,7 @@ mark{background:color-mix(in srgb,#1169F3 22%,transparent);color:inherit;border-
 .rail button[aria-current=true]{background:var(--paper);color:var(--gink);font-weight:700;box-shadow:var(--sh)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
 .kpi{padding:16px}.kpi .n{font-size:clamp(28px,3.4vw,40px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}.kpi .l{font-size:14px;color:var(--mute)}
-.kpi.hero{background:var(--night);color:#fff;border-color:var(--night);background-image:radial-gradient(circle at 100% 0,rgba(254,78,32,.45),transparent 60%)}.kpi.hero .l{color:#71717A}
+.kpi.hero{background:var(--night);color:#fff;border-color:var(--night);background-image:radial-gradient(circle at 100% 0,rgba(124,58,237,.22),transparent 60%)}.kpi.hero .l{color:#71717A}
 .two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
 .panel{padding:18px}.panel h3{margin-bottom:14px}
 .cols{display:flex;align-items:end;gap:4px;height:190px;padding-top:18px}
@@ -480,7 +479,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
         <div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack" id="uT"></table></div></div></div>
       </div>
       <div id="a-audit" class="hide">
-        <div class="hdr"><div><h2>Audit trail</h2><p class="mute" style="margin:6px 0 0" id="auSub"></p></div><div class="tools"><button class="btn" id="auDemo">Add sample activity</button><button class="btn hide" id="auDemoX">Clear sample activity</button><button class="btn" id="auCsv">Download CSV</button></div></div>
+        <div class="hdr"><div><h2>Audit trail</h2><p class="mute" style="margin:6px 0 0" id="auSub"></p></div><div class="tools"><button class="btn hide" id="auDemo">Add sample activity</button><button class="btn hide" id="auDemoX">Clear sample activity</button><button class="btn" id="auCsv">Download CSV</button></div></div>
         <div class="dmbar"><input type="search" id="auq" placeholder="Search user, document or detail"><select id="auE"></select></div>
         <div class="card" style="padding:4px 8px"><div class="scroll"><table class="stack" id="auT"></table></div></div>
         <p class="fine" style="margin-top:10px">Sign-ins, failed sign-ins, document views, edits, deletions, exports, sharing and permission changes are recorded on each computer where they happen (last 3,000 events).</p>
@@ -548,7 +547,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 <style>
 .modal{position:fixed;inset:0;z-index:40;background:rgba(5,20,14,.55);display:grid;place-items:center;padding:16px}
 .dlg{width:min(860px,100%);max-height:90vh;overflow:auto;padding:22px}
-.dlg pre{white-space:pre-wrap;font:16px/1.7 "Noto Sans Bengali",sans-serif;background:var(--bg);padding:14px;border-radius:10px;max-height:50vh;overflow:auto}
+.dlg pre{white-space:pre-wrap;font:16px/1.7 "Manrope",sans-serif;background:var(--bg);padding:14px;border-radius:10px;max-height:50vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#10201a;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:var(--sh);font-weight:500;max-width:calc(100% - 32px)}
 </style>
 <div class="modal hide" id="modal" role="dialog" aria-modal="true"><div class="card dlg" id="dlg"></div></div>
@@ -574,9 +573,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
   --bg-app:#F8F9FB;--bg-surface:#FFFFFF;--bg-subtle:#FAFAFA;--bg-hover:#F4F4F5;
   --text-primary:#18181B;--text-secondary:#52525B;--text-muted:#71717A;--text-inverse:#FFFFFF;
   --border-default:#E4E4E7;--border-subtle:#F0F0F2;--border-strong:#D4D4D8;
-  --success:#15803D;--success-bg:#F0FDF4;--warning:#A16207;--warning-bg:#FEFCE8;--danger:#B91C1C;--danger-bg:#FEF2F2;--info:#1D4ED8;--info-bg:#EFF6FF;
+  --success:#15803D;--success-bg:#F0FDF4;--warning:#6D55B5;--warning-bg:#FEFCE8;--danger:#B91C1C;--danger-bg:#FEF2F2;--info:#1D4ED8;--info-bg:#EFF6FF;
   --chart-1:#1169F3;--chart-2:#7C3AED;--chart-3:#38BDF8;--chart-4:#64748B;--chart-5:#334155;--chart-6:#0D9488;
-  --font-sans:"Manrope","Noto Sans Bengali",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-bangla:"Noto Sans Bengali",sans-serif;
+  --font-sans:"Manrope",system-ui,sans-serif;--font-bangla:var(--font-sans);
   --sidebar-width:248px;--sidebar-collapsed:72px;--header-height:64px;
   --radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;
   --shadow-sm:0 1px 2px rgba(24,24,27,.04);--shadow-md:0 4px 16px rgba(24,24,27,.05);--shadow-lg:0 12px 32px rgba(24,24,27,.08);--transition:180ms ease;
@@ -608,8 +607,8 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--bran
 /* ---------- surfaces ---------- */
 .card{background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);background-image:none}
 .panel{padding:20px}.panel h3{margin-bottom:14px}
-.banner{background:var(--warning-bg);color:var(--warning);border-bottom:1px solid #FDE68A;font-size:13px;padding:9px 24px;text-align:left}
-.note{background:var(--warning-bg);color:var(--warning);border:1px solid #FDE68A;border-radius:var(--radius-md);font-size:13px;padding:10px 12px}
+.banner{background:var(--warning-bg);color:var(--warning);border-bottom:1px solid #C7DBFC;font-size:13px;padding:9px 24px;text-align:left}
+.note{background:var(--warning-bg);color:var(--warning);border:1px solid #C7DBFC;border-radius:var(--radius-md);font-size:13px;padding:10px 12px}
 .blank{padding:56px 24px;text-align:center}.blank h3{font-size:16px;margin:0 0 6px}.blank p{max-width:380px;margin:0 auto 16px;font-size:13px;color:var(--text-muted)}
 .blank::before{content:"";display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:12px;background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B54C4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M9 13h6M9 17h4'/%3E%3C/svg%3E") center/22px no-repeat}
 
@@ -883,12 +882,12 @@ details.more summary{color:var(--brand-action);font-size:13px}
 <style id="sig">
 /* ===== Mindnetik Signature — loaded last ===== */
 :root{
-  --font-sans:"Manrope","Noto Sans Bengali",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-primary:var(--font-sans);
+  --font-sans:"Manrope",system-ui,sans-serif;--font-primary:var(--font-sans);
   --brand:#1169F3;--brand-soft:#F1EAFE;--brand-border:#FFD6C7;--brand-pressed:#5B21B6;--brand-active:#5B21B6;
   --obsidian:#18181B;--graphite:#27272A;
   --bg-app:#F7F8FA;--bg-subtle:#FAFAFB;--bg-hover:#F3F4F6;--bg-selected:#F1EAFE;
   --border:#E6E7EB;--border-default:#E6E7EB;--border-subtle:#F0F1F3;
-  --success:#166534;--success-bg:#F0FDF4;--warning:#92400E;--warning-bg:#FEF3C7;
+  --success:#166534;--success-bg:#F0FDF4;--warning:#6D55B5;--warning-bg:#FEF3C7;
   --radius-lg:14px;--radius-xl:18px;
   --shadow-xs:0 1px 2px rgba(24,24,27,.025);--shadow-sm:0 1px 2px rgba(24,24,27,.04),0 2px 4px rgba(24,24,27,.02);--shadow-md:0 4px 8px rgba(24,24,27,.03),0 12px 28px rgba(24,24,27,.05);--shadow-lg:0 20px 60px rgba(24,24,27,.12);
   --ease:cubic-bezier(.22,1,.36,1);--transition:200ms var(--ease);
@@ -967,7 +966,7 @@ a.kc:hover{border-color:var(--brand-border);box-shadow:var(--shadow-md)}
 .kc .kf{font-size:11.5px;color:var(--text-muted);font-weight:550}
 .kc .progress-track{margin:6px 0 6px}
 .kc.sig{background:#18181B;border-color:#18181B;color:#fff}
-.kc.sig .kl{color:#D4D4D8}.kc.sig .kv{color:#fff}.kc.sig .kf{color:#A1A1AA}.kc.sig .ki{background:#382820;color:#FF8765}
+.kc.sig .kl{color:#D4D4D8}.kc.sig .kv{color:#fff}.kc.sig .kf{color:#A1A1AA}.kc.sig .ki{background:#382820;color:#4F8FFF}
 .kc.sig .split{display:flex;gap:18px;margin-top:8px;padding-top:12px;border-top:1px solid #303035;font-size:11.5px;color:#A1A1AA}
 .kc.sig .split b{display:block;color:#fff;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
 .dgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -1101,6 +1100,19 @@ a.kc:hover{border-color:var(--brand-border);box-shadow:var(--shadow-md)}
 @media(max-width:860px){#v-admin .adm{grid-template-columns:minmax(0,1fr)}#v-admin .rail{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;padding-bottom:4px}#v-admin .rail button{white-space:nowrap}}
 @media(max-width:700px){#v-admin .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#v-review .dmbar select,#v-employees .dmbar select,#v-vault .dmbar select,#v-history .dmbar select{flex:1 1 140px;width:100%}#v-history .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){#v-admin .kpis,#v-history .grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Global prototype palette, dark navy navigation and accessible light/dark themes. */
+:root{--brand-primary:#1169F3;--brand-secondary:#7C3AED;--brand-action:#1169F3;--brand-hover:#0B54C4;--brand-active:#073A82;--brand-soft:#EEF4FF;--brand-border:#C7DBFC;--brand-focus:rgba(17,105,243,.22);--brand-gradient:linear-gradient(100deg,#1169F3,#7C3AED 60%,#C11DFF);--warning:#6D55B5;--warning-bg:#F1EEFA;--sidebar-width:280px}
+:root[data-theme=light]{color-scheme:light;--bg-app:#F4F6FC;--bg-surface:#FFFFFF;--bg-subtle:#FAFBFF;--bg-hover:#F0F2FA;--text-primary:#0D1330;--text-secondary:#4B5578;--text-muted:#6C7597;--border-default:#DDE1EF;--border-subtle:#E9ECF5;--border-strong:#C3CBE2;--brand-soft:#EEF4FF;--warning:#6D55B5;--warning-bg:#F1EEFA}
+:root[data-theme=dark]{color-scheme:dark;--brand-primary:#4F8FFF;--brand-secondary:#A67CFF;--brand-action:#BBA5FF;--brand-hover:#D3C5FF;--brand-active:#9B7BFF;--brand-soft:rgba(150,130,255,.13);--brand-border:#38446E;--brand-focus:rgba(166,124,255,.24);--brand-gradient:linear-gradient(100deg,#4F8FFF,#A67CFF);--bg-app:#080C1C;--bg-surface:#111831;--bg-subtle:#1A2342;--bg-hover:#263056;--text-primary:#F2F5FF;--text-secondary:#B2BCDC;--text-muted:#8995B9;--border-default:#28325A;--border-subtle:#202A4B;--border-strong:#435078;--success:#5ADEA2;--success-bg:#0F3A2F;--warning:#BBA5FF;--warning-bg:#272040;--danger:#FF909C;--danger-bg:#481C2A;--info:#8FBEFF;--info-bg:#16325F;--chart-1:#4F8FFF;--chart-2:#A67CFF;--chart-3:#38BDF8;--chart-4:#64748B;--chart-5:#8995B9;--chart-6:#5ADEA2}
+:root{--bg:var(--bg-app);--paper:var(--bg-surface);--ink:var(--text-primary);--mute:var(--text-muted);--line:var(--border-default);--g:var(--brand-action);--g2:var(--brand-soft);--gink:var(--brand-action);--r:var(--danger);--ok:var(--success);--warn:var(--warning);--warnbg:var(--warning-bg);--sh:var(--shadow-sm);--grad:var(--brand-gradient);--night:var(--text-primary)}
+html,body{font-family:var(--font-sans)}.sidebar{background:#0B1026!important;color:#F2F5FF;border-color:rgba(170,185,235,.16)}.sidebar-brand,.sidebar .brand-name{color:#F2F5FF}.sidebar .brand-subtitle,.sidebar .nav-group-label{color:#AAB4D6}.sidebar .nav-item{color:#AAB4D6}.sidebar .nav-item:hover{background:rgba(170,185,235,.12);color:#fff}.sidebar .nav-item[aria-current=page]{background:linear-gradient(100deg,#1169F3,#7C3AED);color:#fff}.sidebar .nav-item[aria-current=page]::before{display:none}.sidebar .nav-item svg{color:currentColor}.sb-foot{border-color:rgba(170,185,235,.16)}
+.app-header{background:var(--bg-app);border-color:var(--border-default)}.mebtn{background:var(--bg-surface);color:var(--text-primary);border-color:var(--border-default)}.gsearch kbd{background:var(--bg-surface)}.theme-toggle{width:38px;height:38px}.theme-toggle:hover{background:var(--brand-soft);color:var(--brand-action)}
+:root[data-theme=dark] .gate:not(.hide){background:var(--bg-app)!important}.gate:not(.hide) .auth-form-panel{background:var(--bg-surface);color:var(--text-primary)}:root[data-theme=dark] .auth-brand-panel{background:#0B1026}.auth-brand-panel::after{background:radial-gradient(circle at 70% 70%,rgba(17,105,243,.23),transparent 56%)}.gl li::before{background:var(--brand-gradient);box-shadow:0 0 0 4px rgba(17,105,243,.16)}
+.btn.pri:hover{background:var(--brand-gradient)}.kc.sig .ki{background:var(--brand-soft);color:var(--brand-action)}.act a:hover{background:var(--bg-subtle)}.hl.low{fill:rgba(124,58,237,.13);stroke:#7C3AED;stroke-opacity:1;stroke-width:3}.rchip{background:var(--warning-bg);color:var(--warning)}
+:root[data-theme=dark] .kc,:root[data-theme=dark] .dcard,:root[data-theme=dark] .doc,:root[data-theme=dark] .app-header,:root[data-theme=dark] .mebtn,:root[data-theme=dark] .menu .drop{background-color:var(--bg-surface);color:var(--text-primary);border-color:var(--border-default)}:root[data-theme=dark] #v-vault .vdet>td,:root[data-theme=dark] #v-vault .vf,:root[data-theme=dark] #v-vault .vchk li{background:var(--bg-subtle);border-color:var(--border-default)}:root[data-theme=dark] thead{background:var(--bg-subtle)}
+@media(max-width:1023px){.app-header{padding-inline:12px}.app-shell,body.sb-collapsed .app-shell{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:767px){.app-header{gap:8px}.app-header .hr{gap:6px}.gsearch{width:min(220px,48vw)}.theme-toggle{flex:none}.crumbs{max-width:38vw}}
 </style>
 
 <script>
@@ -1157,10 +1169,7 @@ function route(){
 }
 /* breadcrumbs */
 const CRUMB={overview:['Mind DMS','Overview'],employees:['Mind DMS','Employees'],review:['Mind DMS','Review center'],vault:['Mind DMS','Employee documents'],scan:['Document intelligence','OCR / ICR studio'],history:['Document intelligence','Document vault'],fraud:['Document intelligence','Fraud Detection Engine'],'admin-docs':['Document intelligence','All documents'],'admin-overview':['Document intelligence','Analytics'],'admin-users':['Administration','Users & access'],'admin-config':['Administration','Settings'],'admin-audit':['Administration','Audit trail'],identity:['Identity','Digital KYC Engine']};
-function crumbs(h,top){const el=$('#crumbs');if(!el)return;const sep='<svg class="sep"><use href="#i-chev"/></svg>';let parts;
-  if(top==='emp'){const e=D.emps.find(x=>x.id===h.slice(4));parts=isEmpUser()?['<b>My biodata</b>']:['<a href="#employees">Employees</a>',`<b>${esc(e?empName(e):'Employee')}</b>`]}
-  else{const c=CRUMB[h]||CRUMB[top]||['',''];parts=[esc(c[0]),`<b>${esc(c[1])}</b>`].filter(x=>x)}
-  el.innerHTML=parts.join(sep)}
+function crumbs(h,top){const el=$('#crumbs');if(el)el.innerHTML='<b>Mind DMS</b>'}
 /* sidebar: mobile drawer and desktop collapse */
 let navOpener=null;
 function openNav(){navOpener=document.activeElement;document.body.classList.add('navopen');$('#navBtn').setAttribute('aria-expanded','true');setTimeout(()=>$('#snav .nav-item:not(.hide)')?.focus(),60)}
@@ -1170,6 +1179,8 @@ $('#sbBack').onclick=()=>closeNav();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('navopen'))closeNav()});
 try{if(localStorage.getItem('minddms.sb')==='1')document.body.classList.add('sb-collapsed')}catch(e){}
 $('#sbCollapse').onclick=()=>{const c=document.body.classList.toggle('sb-collapsed');$('#sbCollapse').title=c?'Expand sidebar':'Collapse sidebar';$('#sbCollapse').setAttribute('aria-label',$('#sbCollapse').title);try{localStorage.setItem('minddms.sb',c?'1':'0')}catch(e){}};
+const setTheme=theme=>{const next=theme==='dark'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('minddms.theme',next)}catch(e){}const button=$('#themeToggle');if(button){const label=next==='dark'?'Switch to light theme':'Switch to dark theme';button.setAttribute('aria-label',label);button.title=label;button.setAttribute('aria-pressed',String(next==='dark'))}};
+setTheme(document.documentElement.dataset.theme);$('#themeToggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 /* global search: employees and documents */
 let gsT,gsSel=-1;
 const GS_ACT=[['New biodata form','uplus','emp.edit','#newform'],['Bulk upload employees','upload','emp.import','#employees','#eBulk'],['Download bulk upload form','file','emp.import','#employees','#eTpl'],['Bulk download documents','files','docs.download','#vault','#vBulk'],['Capture a document','scan','dig.view','#scan'],['Download employee list','users','emp.view','#employees','#eCsv']];
@@ -1370,10 +1381,10 @@ document.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.prevent
 document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();location.hash='scan';addFiles(fs)}});
 $('#demo').classList.toggle('hide',!LIPI_DEV_MODE);
 $('#demo').onclick=async()=>{if(!LIPI_DEV_MODE)return;
-  await document.fonts.load('600 40px "Noto Sans Bengali"').catch(()=>{});
+  await document.fonts.load('600 40px "Manrope"').catch(()=>{});
   const c=document.createElement('canvas');c.width=1400;c.height=980;const x=c.getContext('2d');x.fillStyle='#fdfdfb';x.fillRect(0,0,1400,980);x.fillStyle='#111';
   const L=[['700 52px','গণপ্রজাতন্ত্রী বাংলাদেশ সরকার'],['500 34px','Citizen Service Centre, Dhaka South'],['400 36px','আবেদনকারীর নাম: মোঃ রফিকুল ইসলাম'],['400 34px','Application No: DSC-2026-0417'],['400 36px','সেবার ধরন: ট্রেড লাইসেন্স নবায়ন'],['400 36px','মোট ফি: ১,২৫০ টাকা (পরিশোধিত)'],['400 32px','Please collect your licence within 7 working days.'],['400 34px','অনুগ্রহ করে মূল কপি সঙ্গে আনুন।']];
-  let y=110;L.forEach(([f,t],i)=>{x.font=f+' "Noto Sans Bengali",sans-serif';x.fillText(t,90,y);y+=i===1?120:100});
+  let y=110;L.forEach(([f,t],i)=>{x.font=f+' "Manrope",sans-serif';x.fillText(t,90,y);y+=i===1?120:100});
   x.strokeStyle='#999';x.beginPath();x.moveTo(90,200);x.lineTo(1310,200);x.stroke();
   pushItem('Sample page (made-up example)',c,{enh:false});renderQueue();select(S.items[S.items.length-1].id);runQueue();
 };
@@ -1698,7 +1709,7 @@ function renderShareView(code){
     try{if(!hasSubtle)throw new Error('Open this link over https:// in an up-to-date browser.');const o=await openShareLink(code,f.pw.value.trim());
       if(o.exp<Date.now()){g().innerHTML=`<h2>This link has expired</h2><p class="mute">It expired on ${esc(new Date(o.exp).toLocaleString('en-GB'))}. Ask ${esc(o.by||'the sender')} to share the document again.</p>`;return}
       $('#gate').classList.add('wideg');
-      g().innerHTML=`<div><h2 id="gTitle" style="font-size:22px"></h2><p class="mute small" style="margin:6px 0 0" id="shMeta"></p></div><pre id="shText" style="white-space:pre-wrap;font:16px/1.7 'Noto Sans Bengali',sans-serif;background:var(--bg);padding:14px;border-radius:10px;max-height:55vh;overflow:auto;margin:0"></pre><div class="tools"><button class="btn sm pri" id="shCopy">Copy text</button><button class="btn sm" id="shDl">Download .txt</button></div><p class="fine">Available until ${esc(new Date(o.exp).toLocaleString('en-GB'))}.</p>`;
+      g().innerHTML=`<div><h2 id="gTitle" style="font-size:22px"></h2><p class="mute small" style="margin:6px 0 0" id="shMeta"></p></div><pre id="shText" style="white-space:pre-wrap;font:16px/1.7 'Manrope',sans-serif;background:var(--bg);padding:14px;border-radius:10px;max-height:55vh;overflow:auto;margin:0"></pre><div class="tools"><button class="btn sm pri" id="shCopy">Copy text</button><button class="btn sm" id="shDl">Download .txt</button></div><p class="fine">Available until ${esc(new Date(o.exp).toLocaleString('en-GB'))}.</p>`;
       $('#gTitle').textContent=o.n;$('#shMeta').textContent=`Shared by ${o.by||'a Mind DMS user'} on ${new Date(o.at).toLocaleString('en-GB')}${o.ty?' · '+o.ty:''}${o.rf?' · Ref '+o.rf:''}`;$('#shText').textContent=o.t;
       $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(o.t);toast('Copied')}catch(x){toast('Select the text and press Ctrl+C')}};$('#shDl').onclick=()=>download(safeName(o.n)+'.txt',o.t,'text/plain;charset=utf-8');}
     catch(x){tries++;$('#gErr').textContent=x.message+(tries>=3?' Check the password with the sender.':'');busyBtn(b,false,'Open document');if(tries>=5){await sleep(3000)}}};
@@ -1877,7 +1888,7 @@ async function renderReview(){await dpLoad();if(!D.allFiles)D.allFiles=await DP.
   const L=E.filter(e=>e.status===RV.tab&&(!toks.length||toks.every(k=>normQ([empName(e),e.empNo,e.site,e.designation].join(' ')).includes(k)))).sort((a,b)=>b.updatedAt-a.updatedAt);
   const per=50,pages=Math.max(1,Math.ceil(L.length/per));RV.page=Math.min(RV.page,pages-1);
   const when={submitted:'Submitted',returned:'Returned',approved:'Approved'}[RV.tab];
-  $('#rvT').innerHTML=L.length?`<thead><tr><th></th><th>Employee</th><th>Designation · site</th><th>Form</th><th>Required documents</th><th class="num">${when}</th><th></th></tr></thead><tbody>${L.slice(RV.page*per,RV.page*per+per).map(e=>{const cp=completion(e);return `<tr class="click" data-emp="${esc(e.id)}" tabindex="0"><td style="width:44px">${avatar(e,34)}</td><td><b>${esc(empName(e))}</b><div class="mute small">${esc(e.empNo)} · by ${esc(e.updatedBy||'—')}</div>${e.status==='returned'&&e.returnNote?`<div class="small" style="color:var(--warning)">${esc(String(e.returnNote).slice(0,90))}</div>`:''}</td><td>${esc(e.designation||'—')}<div class="mute small">${esc(e.site||'')}</div></td><td style="min-width:110px"><div class="cbar"><i style="width:${cp}%;background:${cp<50?'var(--r)':cp<80?'#e0a030':'var(--ok)'}"></i></div><span class="mute small">${cp}% complete</span></td><td>${readyCell(e)}</td><td class="num">${ago(e.updatedAt)}</td><td><a class="btn sm${RV.tab==='submitted'?' pri':''}" href="#emp-${esc(e.id)}">${RV.tab==='submitted'?'Review':'Open'}</a></td></tr>`}).join('')}</tbody>`
+  $('#rvT').innerHTML=L.length?`<thead><tr><th></th><th>Employee</th><th>Designation · site</th><th>Form</th><th>Required documents</th><th class="num">${when}</th><th></th></tr></thead><tbody>${L.slice(RV.page*per,RV.page*per+per).map(e=>{const cp=completion(e);return `<tr class="click" data-emp="${esc(e.id)}" tabindex="0"><td style="width:44px">${avatar(e,34)}</td><td><b>${esc(empName(e))}</b><div class="mute small">${esc(e.empNo)} · by ${esc(e.updatedBy||'—')}</div>${e.status==='returned'&&e.returnNote?`<div class="small" style="color:var(--warning)">${esc(String(e.returnNote).slice(0,90))}</div>`:''}</td><td>${esc(e.designation||'—')}<div class="mute small">${esc(e.site||'')}</div></td><td style="min-width:110px"><div class="cbar"><i style="width:${cp}%;background:${cp<50?'var(--r)':cp<80?'#7C3AED':'var(--ok)'}"></i></div><span class="mute small">${cp}% complete</span></td><td>${readyCell(e)}</td><td class="num">${ago(e.updatedAt)}</td><td><a class="btn sm${RV.tab==='submitted'?' pri':''}" href="#emp-${esc(e.id)}">${RV.tab==='submitted'?'Review':'Open'}</a></td></tr>`}).join('')}</tbody>`
     :`<tbody><tr><td><div class="blank"><h3>${RV.tab==='submitted'?'Nothing waiting for review':RV.tab==='returned'?'No forms returned':'No approved forms yet'}</h3><p>${RV.tab==='submitted'?'Forms submitted for review appear here.':'Forms appear here when their status changes.'}</p></div></td></tr></tbody>`;
   $('#rvPager').innerHTML=pages>1?`<button class="btn sm" data-pg="${RV.page-1}" ${RV.page?'':'disabled'}>‹ Previous</button><span class="mute small">Page ${RV.page+1} of ${fmt(pages)}</span><button class="btn sm" data-pg="${RV.page+1}" ${RV.page<pages-1?'':'disabled'}>Next ›</button>`:'';
 }
@@ -1901,7 +1912,7 @@ async function renderEmps(){
   sel('#eDes',DESIG,D.fDes,'All designations');sel('#eSite',sites,D.fSite,'All sites');
   $('#eSub').textContent=`${fmt(L.length)} of ${fmt(D.emps.length)} employees`;
   const rows=L.slice(D.page*per,D.page*per+per);
-  $('#eT').innerHTML=rows.length?`<thead><tr><th></th><th>Employee</th><th>Designation · site</th><th>Mobile</th><th>Form</th><th>Required documents</th><th>Status</th><th class="num">Updated</th></tr></thead><tbody>${rows.map(e=>{const c=completion(e);return `<tr class="click" data-emp="${esc(e.id)}" tabindex="0"><td style="width:44px">${avatar(e,34)}</td><td><b>${esc(empName(e))}</b><div class="mute small">${esc(e.empNo)}${e.f?.father?' · পিতা: '+esc(e.f.father):''}</div></td><td>${esc(e.designation||'—')}<div class="mute small">${esc(e.site||'')}</div></td><td style="white-space:nowrap">${esc(e.f?.signMobile||e.emergency?.mobile||'—')}</td><td style="min-width:110px"><div class="cbar"><i style="width:${c}%;background:${c<50?'var(--r)':c<80?'#e0a030':'var(--ok)'}"></i></div><span class="mute small">${c}% complete</span></td><td>${readyCell(e)}</td><td>${stPill(e.status)}</td><td class="num">${ago(e.updatedAt)}</td></tr>`}).join('')}</tbody>`:`<tbody><tr><td class="mute" style="padding:28px">${D.emps.length?'No employees match these filters.':'No employees yet. Press <b>New biodata form</b> or <b>Bulk upload</b> to add employees'+'.'}</td></tr></tbody>`;
+  $('#eT').innerHTML=rows.length?`<thead><tr><th></th><th>Employee</th><th>Designation · site</th><th>Mobile</th><th>Form</th><th>Required documents</th><th>Status</th><th class="num">Updated</th></tr></thead><tbody>${rows.map(e=>{const c=completion(e);return `<tr class="click" data-emp="${esc(e.id)}" tabindex="0"><td style="width:44px">${avatar(e,34)}</td><td><b>${esc(empName(e))}</b><div class="mute small">${esc(e.empNo)}${e.f?.father?' · পিতা: '+esc(e.f.father):''}</div></td><td>${esc(e.designation||'—')}<div class="mute small">${esc(e.site||'')}</div></td><td style="white-space:nowrap">${esc(e.f?.signMobile||e.emergency?.mobile||'—')}</td><td style="min-width:110px"><div class="cbar"><i style="width:${c}%;background:${c<50?'var(--r)':c<80?'#7C3AED':'var(--ok)'}"></i></div><span class="mute small">${c}% complete</span></td><td>${readyCell(e)}</td><td>${stPill(e.status)}</td><td class="num">${ago(e.updatedAt)}</td></tr>`}).join('')}</tbody>`:`<tbody><tr><td class="mute" style="padding:28px">${D.emps.length?'No employees match these filters.':'No employees yet. Press <b>New biodata form</b> or <b>Bulk upload</b> to add employees'+'.'}</td></tr></tbody>`;
   $('#ePager').innerHTML=pages>1?`<button class="btn sm" data-pg="${D.page-1}" ${D.page?'':'disabled'}>‹ Previous</button><span class="mute small">Page ${D.page+1} of ${fmt(pages)}</span><button class="btn sm" data-pg="${D.page+1}" ${D.page<pages-1?'':'disabled'}>Next ›</button>`:'';
 }
 let eqT;$('#eQ').oninput=e=>{clearTimeout(eqT);eqT=setTimeout(()=>{D.q=e.target.value;D.page=0;renderEmps()},150)};
@@ -1997,7 +2008,7 @@ function drawEmpHead(){
   const e=D.cur,c=completion(e);
   $('#empHead').innerHTML=`<div class="card eh">${avatar(e,64)}<div class="ehm"><div class="mute small">${isEmpUser()?'My biodata':'<a href="#employees">Employees</a> ›'} ${esc(e.empNo)} · Form no. ${esc(e.formNo)}</div><h2>${esc(empName(e))}</h2>
     <div class="meta" style="margin-top:6px">${stPill(e.status)}<span>${esc(e.designation||'Designation not set')}</span>${e.site?`<span>${esc(e.site)}</span>`:''}<span>Updated ${ago(e.updatedAt)} by ${esc(e.updatedBy||'—')}</span></div>
-    <div class="cbar" style="max-width:320px;margin-top:10px"><i style="width:${c}%;background:${c<50?'var(--r)':c<80?'#e0a030':'var(--ok)'}"></i></div><span class="mute small">${c}% of the key fields filled</span>${(()=>{const R=reqDocs(),h=new Set((D.files||[]).map(f=>f.cat));return `<div class="rchips" aria-label="Required documents">${R.map(r=>`<span class="rchip${h.has(r)?' on':''}" title="${h.has(r)?'Uploaded':'Needs to be uploaded'}"><svg aria-hidden="true"><use href="#i-${h.has(r)?'check':'alert'}"/></svg>${esc(r)}</span>`).join('')}</div>`})()}
+    <div class="cbar" style="max-width:320px;margin-top:10px"><i style="width:${c}%;background:${c<50?'var(--r)':c<80?'#7C3AED':'var(--ok)'}"></i></div><span class="mute small">${c}% of the key fields filled</span>${(()=>{const R=reqDocs(),h=new Set((D.files||[]).map(f=>f.cat));return `<div class="rchips" aria-label="Required documents">${R.map(r=>`<span class="rchip${h.has(r)?' on':''}" title="${h.has(r)?'Uploaded':'Needs to be uploaded'}"><svg aria-hidden="true"><use href="#i-${h.has(r)?'check':'alert'}"/></svg>${esc(r)}</span>`).join('')}</div>`})()}
     ${e.status==='returned'&&e.returnNote?`<div class="note" style="margin-top:10px"><b>Returned by HR:</b> <span id="retN"></span></div>`:''}</div>
     <div class="eha">${isEmpUser()&&canEditForm(e)?`<button class="btn pri" id="eSubmit">Submit to HR</button>`:''}${can('emp.approve')&&e.status==='submitted'?`<button class="btn pri" id="eAppr">Approve</button><button class="btn" id="eRet">Return for changes</button>`:''}${can('emp.approve')&&e.status!=='submitted'&&e.status!=='approved'?`<button class="btn" id="eAppr">Mark approved</button>`:''}
     <button class="btn" id="ePdf">Download PDF</button><button class="btn" id="ePrint">Print</button>${can('emp.delete')?'<button class="btn dang" id="eDel">Delete</button>':''}</div></div>
@@ -2250,7 +2261,7 @@ async function loadDemo(n=4000){if(!LIPI_DEV_MODE)return 0;if(!LIPI_DEV_MODE)ret
       createdAt:now-ri(1,700)*864e5,updatedAt:now-ri(0,120)*864e5,createdBy:'Demo data',updatedBy:'Demo data',activity:[{at:now,by:'Demo data',what:'Sample employee created for the demo'}],files:0};
     L.push(e)}
   for(let i=0;i<L.length;i+=500)await DP.putMany(L.slice(i,i+500));
-  const docs=L.slice(0,40);for(const e of docs){const c=document.createElement('canvas');c.width=900;c.height=560;const x=c.getContext('2d');x.fillStyle='#eef3f8';x.fillRect(0,0,900,560);x.fillStyle='#0b6e4f';x.fillRect(0,0,900,90);x.fillStyle='#fff';x.font='600 34px "Noto Sans Bengali",sans-serif';x.fillText('গণপ্রজাতন্ত্রী বাংলাদেশ সরকার',30,58);x.fillStyle='#222';x.font='30px "Noto Sans Bengali",sans-serif';x.fillText('নাম: '+e.f.name,280,180);x.fillText('পিতা: '+e.f.father,280,240);x.fillText('জন্ম তারিখ: '+e.f.dob,280,300);x.fillText('NID: '+(e.f.nid||'—'),280,360);x.fillStyle='#c9d3de';x.fillRect(40,140,200,250);x.fillStyle='#e5484d';x.font='700 44px sans-serif';x.fillText('DEMO — NOT A REAL ID',190,500);
+  const docs=L.slice(0,40);for(const e of docs){const c=document.createElement('canvas');c.width=900;c.height=560;const x=c.getContext('2d');x.fillStyle='#eef3f8';x.fillRect(0,0,900,560);x.fillStyle='#0b6e4f';x.fillRect(0,0,900,90);x.fillStyle='#fff';x.font='600 34px "Manrope",sans-serif';x.fillText('গণপ্রজাতন্ত্রী বাংলাদেশ সরকার',30,58);x.fillStyle='#222';x.font='30px "Manrope",sans-serif';x.fillText('নাম: '+e.f.name,280,180);x.fillText('পিতা: '+e.f.father,280,240);x.fillText('জন্ম তারিখ: '+e.f.dob,280,300);x.fillText('NID: '+(e.f.nid||'—'),280,360);x.fillStyle='#c9d3de';x.fillRect(40,140,200,250);x.fillStyle='#e5484d';x.font='700 44px sans-serif';x.fillText('DEMO — NOT A REAL ID',190,500);
     const b=await new Promise(rs=>c.toBlob(rs,'image/jpeg',.8));const t=document.createElement('canvas');t.width=96;t.height=60;t.getContext('2d').drawImage(c,0,0,96,60);
     await DP.addFile({id:'f'+uidGen(),empId:e.id,name:'NID copy (demo).jpg',cat:'NID copy',type:'image/jpeg',size:b.size,at:e.updatedAt,by:'Demo data',thumb:t.toDataURL('image/jpeg',.7)},b);e.files=1}
   {const pdfB=t=>new Blob([`%PDF-1.4\n% Mind DMS preview placeholder: ${t}\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`],{type:'application/pdf'});
@@ -2308,7 +2319,7 @@ $('#adMore').onclick=()=>{S.adPage+=50;renderAdminDocs()};
 async function saveCfg(n){const c=await api('/settings',{method:'PUT',body:JSON.stringify({settings:{...cfg,...n}})});applyCfg(c,true);return c}
 
 $('#engTest').onclick=async()=>{const r=$('#engRes');r.textContent='Loading engine and model…';const t0=performance.now();
-  try{const c=document.createElement('canvas');c.width=900;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,160);x.fillStyle='#000';x.font='600 64px "Noto Sans Bengali",sans-serif';x.fillText('Mind DMS test 2026',40,105);
+  try{const c=document.createElement('canvas');c.width=900;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,160);x.fillStyle='#000';x.font='600 64px "Manrope",sans-serif';x.fillText('Mind DMS test 2026',40,105);
     const w=await tessWorker('eng');await w.setParameters({tessedit_pageseg_mode:'7'});const {data}=await w.recognize(c);
     const ok=/lipi|test|2026/i.test(data.text);r.innerHTML=`<b style="color:${ok?'var(--gink)':'var(--warn)'}">${ok?'Working':'Running, but the result looks wrong'}</b> — read “${esc(data.text.trim())}” at ${Math.round(data.confidence)}% in ${((performance.now()-t0)/1000).toFixed(1)} s. ${S.lang.includes('ben')?'Bangla model loads on the first Bangla scan.':''}`}
   catch(err){r.innerHTML=`<b style="color:var(--r)">Not working on this network.</b> ${esc(String(err?.message||err)).slice(0,160)} — install the language files below, or check Gemini Mind AI server configuration.`}};
@@ -2358,7 +2369,7 @@ const MSG={setup:'',signedout:'You have signed out.',timeout:'You were signed ou
 const g=()=>$('#gcard');function note(state){const m=MSG[state];return m?`<div class="note">${m}</div>`:''}
 const pwField=(name,label,ac)=>`<label>${label}<div class="pw"><input type="password" name="${name}" autocomplete="${ac}" required><button type="button" class="eye" aria-label="Show password">Show</button></div></label>`;
 function wireForm(f){f.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show'})}
-function meterFor(input,bar){input.addEventListener('input',()=>{const n=strength(input.value);bar.style.width=n*25+'%';bar.style.background=['#e5484d','#e5484d','#e0a030','#0B54C4','#18885d'][n]})}
+function meterFor(input,bar){input.addEventListener('input',()=>{const n=strength(input.value);bar.style.width=n*25+'%';bar.style.background=['#e5484d','#e5484d','#7C3AED','#0B54C4','#18885d'][n]})}
 const busyBtn=(b,on,t)=>{b.disabled=on;if(t)b.textContent=t};
 function showGate(){$('#gate').classList.remove('hide');document.body.style.overflow='hidden'}function hideGate(){$('#gate').classList.add('hide');document.body.style.overflow=''}
 function renderLogin(state,email){showGate();g().innerHTML=`${note(state)}<div><span class="eyebrow">Mind DMS by Mindnetik</span><h2 id="gTitle">Welcome back</h2><p class="mute" style="margin:6px 0 0">Sign in with your administrator-provided account.</p></div><form class="gform" id="lf" novalidate><label>Username or email<input type="text" name="email" autocomplete="username" autocapitalize="none" required></label>${pwField('pw','Password','current-password')}<label class="chk"><input type="checkbox" name="rem"> Keep me signed in on this computer for 7 days</label><div class="err" id="gErr" role="alert"></div><button class="btn pri" type="submit">Sign in</button></form><p class="fine">Forgot your password? Ask your administrator to reset it. There is no public sign-up.</p>`;const f=$('#lf');wireForm(f);if(email)f.email.value=email;(email?f.pw:f.email).focus();f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');busyBtn(b,true,'Signing in…');await doLogin(normEmail(f.email.value),f.pw.value,f.rem.checked);if(document.body.contains(b))busyBtn(b,false,'Sign in')}}
@@ -2482,7 +2493,7 @@ $('#kycCamera').onclick=async()=>{try{KYC.stream=await navigator.mediaDevices.ge
 $('#kycChallenge').onclick=async()=>{if(!KYC.current)return toast('Start a KYC session first');try{KYC.challenge=await api(`/kyc/sessions/${KYC.current}/challenge`,{method:'POST'});$('#kycFaceResult').textContent=`Challenge: ${KYC.challenge.action}. Complete it before expiry.`}catch(e){toast(e.message)}};
 $('#kycFaceCapture').onclick=async()=>{if(!KYC.current)return toast('Start a KYC session first');const v=$('#kycVideo'),c=document.createElement('canvas');c.width=v.videoWidth||640;c.height=v.videoHeight||480;const x=c.getContext('2d');x.drawImage(v,0,0,c.width,c.height);const data=x.getImageData(0,0,c.width,c.height).data;let sum=0;for(let i=0;i<data.length;i+=4)sum+=(data[i]+data[i+1]+data[i+2])/3;const gray=Array.from(data).filter((_,i)=>i%4===0),mean=sum/(c.width*c.height);let sharp=0;for(let i=c.width;i<gray.length;i++)sharp+=Math.abs(gray[i]-gray[i-c.width]);sharp/=Math.max(1,gray.length-c.width);try{const q=await api(`/kyc/sessions/${KYC.current}/face`,{method:'POST',body:JSON.stringify({metrics:{width:c.width,height:c.height,brightness:mean,sharpness:sharp,face_box_ratio:null,yaw:null,pitch:null},image:c.toDataURL('image/jpeg',.9),camera_source:'browser_camera_api'})});$('#kycFaceResult').textContent=`Face quality ${q.status} · ${q.score}% · ${q.recapture_reasons.join(', ')||'no recapture reason'}`;KYC.probe=c.toDataURL('image/jpeg',.9);await kycRefresh()}catch(e){toast(e.message)}};
 $('#kycLiveness').onclick=async()=>{if(!KYC.current||!KYC.challenge)return toast('Get an active challenge first');try{const result=await api(`/kyc/sessions/${KYC.current}/liveness`,{method:'POST',body:JSON.stringify({challenge_id:KYC.challenge.challenge_id,nonce:KYC.challenge.nonce,camera_source:'browser_camera_api'})});$('#kycFaceResult').textContent=`PAD status ${result.status}; score ${result.score??'not configured'}. Human review remains available.`;await kycRefresh()}catch(e){toast(e.message)}};
-$('#kycMatch').onclick=async()=>{if(!KYC.current||!KYC.probe)return toast('Capture a face sample first');const f=$('#kycReference').files[0];if(!f)return toast('Select the consented reference image');try{const ref=await blobToData(f);const result=await api(`/kyc/sessions/${KYC.current}/match`,{method:'POST',body:JSON.stringify({probe_image:KYC.probe,reference_image:ref})});$('#kycMatchResult').textContent=`${result.status} · score ${result.score} · threshold ${result.threshold} · manual review ${result.manual_review?'required':'not required'}`;await kycRefresh()}catch(e){$('#kycMatchResult').textContent=e.message}};
+$('#kycMatch').onclick=async()=>{if(!KYC.current||!KYC.probe)return toast('Capture a face image first');const f=$('#kycReference').files[0];if(!f)return toast('Select the consented reference image');try{const ref=await blobToData(f);const result=await api(`/kyc/sessions/${KYC.current}/match`,{method:'POST',body:JSON.stringify({probe_image:KYC.probe,reference_image:ref})});$('#kycMatchResult').textContent=`${result.status} · score ${result.score} · threshold ${result.threshold} · manual review ${result.manual_review?'required':'not required'}`;await kycRefresh()}catch(e){$('#kycMatchResult').textContent=e.message}};
 $('#kycProviders').onclick=async()=>{if(!KYC.current)return toast('Start a KYC session first');try{const x=await api(`/kyc/sessions/${KYC.current}/provider-checks`,{method:'POST'});$('#kycMatchResult').textContent=JSON.stringify(x)}catch(e){toast(e.message)}};
 $('#kycVideoState').onclick=async()=>{if(!KYC.current)return toast('Start a KYC session first');try{const x=await api(`/kyc/sessions/${KYC.current}/video`,{method:'POST',body:JSON.stringify({state:'scheduled',recording_consent:false,agent_checklist:[],provider:'mock'})});$('#kycMatchResult').textContent=`Video KYC workflow: ${x.state}; provider is a labelled workflow mock.`;await kycRefresh()}catch(e){toast(e.message)}};
 $('#kycApplications').onclick=async()=>{try{const rows=await api('/kyc/applications?status=review');$('#kycReviewList').innerHTML=rows.map(x=>`<button class="kyc-step" data-kyc-id="${esc(x.id)}"><span>${esc(x.id.slice(0,8))} · ${esc(x.status)}</span><span>${x.steps.length} steps</span></button>`).join('')||'<p class="mute">No review applications.</p>';$('#kycDecision').classList.toggle('hide',!can('kyc.review'))}catch(e){toast(e.message)}};

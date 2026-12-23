@@ -63,3 +63,21 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(title, navigation)
         for page_id in ("v-review", "v-employees", "v-vault", "v-history", "v-admin"):
             self.assertIn(f'id="{page_id}"', html)
+
+    def test_global_theme_brand_and_single_breadcrumb(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="themeToggle"', html)
+        self.assertIn("localStorage.getItem('minddms.theme')", html)
+        self.assertIn("localStorage.setItem('minddms.theme',next)", html)
+        self.assertIn("function crumbs(h,top){const el=$('#crumbs');if(el)el.innerHTML='<b>Mind DMS</b>'}", html)
+        self.assertIn("--sidebar-width:280px", html)
+        self.assertIn("#0B1026", html)
+        self.assertIn("--brand-gradient:linear-gradient(100deg,#1169F3,#7C3AED 60%,#C11DFF)", html)
+        self.assertIn(":root[data-theme=dark]", html)
+        self.assertNotIn("#A92E0C", html)
+        self.assertNotIn("#e0a030", html.lower())
+        self.assertNotIn("254,78,32", html)
+        self.assertNotIn("Noto Sans Bengali", html)
+        self.assertIn('--font-sans:"Manrope",system-ui,sans-serif', html)
+        self.assertIn('class="btn hide" id="demo"', html)
+        self.assertIn('class="btn hide" id="auDemo"', html)

@@ -37,7 +37,7 @@ class MemoryBlobs:
 
 
 class StubRecognizer:
-    def __init__(self): self.invalid = False; self.kyc_expired = False; self.bad_form = False
+    def __init__(self): self.invalid = False; self.kyc_expired = False; self.bad_form = False; self.kyc_nid = None; self.kyc_mobile = None
     async def recognize(self, image, mode, lang, template=None):
         if self.invalid: return {"unexpected": True}, {"input_tokens": 1, "output_tokens": 1}
         if mode == "ocr": return {"text": "বাংলা ১২৩\nEnglish line"}, {"input_tokens": 12, "output_tokens": 7}
@@ -49,8 +49,8 @@ class StubRecognizer:
             if key == "name": value = "Amina Akter"
             elif key == "name_bn": value = "আমিনা আক্তার"
             elif key == "name_en": value = "Amina Akter"
-            elif key == "nid": value = "1234567890" if not self.bad_form else "123"
-            elif key == "mobile": value = "01712345678" if not self.bad_form else "123"
+            elif key == "nid": value = (self.kyc_nid or "1234567890") if not self.bad_form else "123"
+            elif key == "mobile": value = (self.kyc_mobile or "01712345678") if not self.bad_form else "123"
             elif key == "dob": value = "1990-01-02"
             elif key == "expiry": value = "2020-01-01" if self.kyc_expired else "2035-01-01"
             elif key == "address": value = "Dhaka"
@@ -147,6 +147,12 @@ class LipiApiTests(unittest.TestCase):
         delegate = BlobStore() if os.getenv("LIPI_TEST_BLOB_MODE", "").lower() == "s3" else None
         self.blobs = MemoryBlobs(delegate)
         self.app = create_app(self.db_url, self.recognizer, self.blobs)
+        # Keep unrelated fraud tests stable across wall-clock hours. Dedicated
+        # after-hours coverage sets its own business window explicitly.
+        with self.app.state.engine.begin() as conn:
+            config = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
+            config["fraud"].update({"business_start_hour": 0, "business_end_hour": 24})
+            conn.execute(text("UPDATE settings SET value=:value WHERE key='app'"), {"value": json.dumps(config)})
         self.client = TestClient(self.app)
         self.tokens = {name: self.login(name) for name in self.passwords}
 
@@ -456,7 +462,11 @@ class LipiApiTests(unittest.TestCase):
         # while the synthetic slow adapters remain comfortably beyond it.
         os.environ["BIOMETRIC_PROVIDER_TIMEOUT_SECONDS"] = "0.1"
         try:
-            for adapter in (None, BrokenDocumentVerifier(), SlowDocumentVerifier(), LowScoreDocumentVerifier()):
+            for index, adapter in enumerate((None, BrokenDocumentVerifier(), SlowDocumentVerifier(), LowScoreDocumentVerifier())):
+                # Use a distinct synthetic identity so duplicate signals do not
+                # obscure the provider timeout/error/score being tested.
+                self.recognizer.kyc_nid = f"123456789{index}"
+                self.recognizer.kyc_mobile = f"0171234567{index}"
                 self.app.state.document_verifier = adapter
                 sid = self.start_kyc("owner")
                 result = self.client.post(f"/api/kyc/sessions/{sid}/document", headers=self.headers("owner"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "nid", "side": "front"})
@@ -503,7 +513,7 @@ class LipiApiTests(unittest.TestCase):
         night = int(datetime(2025, 1, 1, 2, 0, tzinfo=ZoneInfo("Asia/Dhaka")).timestamp())
         with self.app.state.engine.begin() as conn:
             cfg = json.loads(conn.execute(text("SELECT value FROM settings WHERE key='app'")).scalar_one())
-            cfg["fraud"].update({"agent_check_threshold": 1, "branch_check_threshold": 1})
+            cfg["fraud"].update({"agent_check_threshold": 1, "branch_check_threshold": 1, "business_start_hour": 8, "business_end_hour": 18})
             conn.execute(text("UPDATE settings SET value=:v WHERE key='app'"), {"v": json.dumps(cfg)})
             owner_id = conn.execute(text("SELECT id FROM accounts WHERE username='owner'")).scalar_one()
             reviewer_id = conn.execute(text("SELECT id FROM accounts WHERE username='reviewer'")).scalar_one()
