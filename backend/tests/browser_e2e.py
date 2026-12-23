@@ -149,14 +149,14 @@ def run() -> dict:
                 page.locator("#fileIn").set_input_files(str(blank_image))
                 page.wait_for_function("document.querySelector('#queue .st.ok')", timeout=120000)
                 fallback_text = page.locator("#wsNote").inner_text()
-                if "Lipi AI re-read" not in fallback_text or "Name: Amina Akter" not in page.locator("#txt").input_value():
-                    raise AssertionError("Smart low-confidence Lipi AI fallback was not observed")
-                results["steps"].append("Smart low-confidence fallback reached Lipi AI mock")
+                if "Mind AI re-read" not in fallback_text or "Name: Amina Akter" not in page.locator("#txt").input_value():
+                    raise AssertionError("Smart low-confidence Mind AI fallback was not observed")
+                results["steps"].append("Smart low-confidence fallback reached Mind AI mock")
                 save_screenshot(page, "03-smart-fallback.png")
 
                 # ICR and structured banking-form validation route low-confidence fields into review.
                 page.locator("#clearQ").click()
-                page.locator('#segEngine [data-v="lipi-ai"]').click()
+                page.locator('#segEngine [data-v="mind-ai"]').click()
                 page.locator("#docMode").select_option("handwritten")
                 page.locator("#fileIn").set_input_files(str(hand_image))
                 page.wait_for_function("document.querySelector('#queue .st.ok')")

@@ -1,6 +1,6 @@
-# Lipi / DPSL
+# Mind DMS by Mindnetik
 
-Lipi is the DPSL employee and document workspace with bilingual OCR/ICR, a Digital KYC Engine and a Fraud Detection Engine. The single-page interface calls a FastAPI backend. IndexedDB is used only for local OCR model caching; the backend is the employee-data system of record.
+Mind DMS is the Mindnetik document workspace with bilingual OCR/ICR, a Digital KYC Engine and a Fraud Detection Engine. The single-page interface calls a FastAPI backend. IndexedDB is used only for local OCR model caching; the backend is the employee-data system of record.
 
 The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. This is a design target. No external lab report, institution decision or biometric performance figure is represented.
 
@@ -8,7 +8,7 @@ The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack eva
 
 - Employee biodata, review, required files, bulk upload, ZIP download and employee backup/restore.
 - Digitized document vault with metadata, search, tags, sharing, file blobs and audit events.
-- Standard on-device Tesseract OCR, Smart Tesseract with Lipi AI fallback, and server-side Lipi AI OCR/ICR/form extraction.
+- Standard on-device Tesseract OCR, Smart Tesseract with Mind AI fallback, and server-side Mind AI OCR/ICR/form extraction.
 - Banking form templates for account opening, loan application, deposit slip, withdrawal slip and cheque.
 - Digital KYC Engine for consent, document capture/extraction, face quality, PAD challenge, 1:1 match, manual decision, identity wallet and reporting.
 - Fraud Detection Engine for explainable bilingual rule scores, alerts, assignment, disposition and evidence export.
@@ -22,7 +22,7 @@ Start the local SQLite/filesystem service with:
 
     uvicorn backend.app.main:create_app --factory --reload
 
-Set OPENAI_API_KEY and OPENAI_MODEL only in the backend environment for Lipi AI. The browser never receives the provider key. PostgreSQL and S3-compatible storage configuration exists, but this run did not execute PostgreSQL or S3/MinIO integration.
+Set OPENAI_API_KEY and OPENAI_MODEL only in the backend environment for Mind AI. The browser never receives the provider key. PostgreSQL and S3-compatible storage configuration exists, but this run did not execute PostgreSQL or S3/MinIO integration.
 
 LIPI_MOCK_PROVIDERS=true enables synthetic adapters for local tests. It does not provide real document, face, PAD, NID, screening or core-banking decisions. Health fails closed while mock providers are active.
 

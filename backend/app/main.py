@@ -1,4 +1,4 @@
-"""Lipi API: authenticated DMS, OCR/ICR, Digital KYC Engine and evidence APIs."""
+"""Mind DMS API: authenticated DMS, OCR/ICR, Digital KYC Engine and evidence APIs."""
 from __future__ import annotations
 
 import base64
@@ -490,7 +490,7 @@ def _simple_pdf(lines: list[str]) -> bytes:
                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
                b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"]
-    output = bytearray(b"%PDF-1.4\n%LipiEvidence\n"); offsets = [0]
+    output = bytearray(b"%PDF-1.4\n%MindDmsEvidence\n"); offsets = [0]
     for index, obj in enumerate(objects, 1):
         offsets.append(len(output)); output.extend(f"{index} 0 obj\n".encode()); output.extend(obj); output.extend(b"\nendobj\n")
     xref_offset = len(output); output.extend(f"xref\n0 {len(objects)+1}\n0000000000 65535 f \n".encode())
@@ -853,7 +853,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
     engine = create_engine(url, future=True, pool_pre_ping=True, **kwargs)
     _init_db(engine)
-    app = FastAPI(title="Lipi API", version="1.0.0", docs_url="/api/docs")
+    app = FastAPI(title="Mind DMS API", version="1.0.0", docs_url="/api/docs")
     app.state.engine = engine
     app.state.recognizer = recognizer or OpenAIResponsesRecognizer()
     app.state.blobs = blob_store or BlobStore()
@@ -1258,7 +1258,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     def fraud_alert_evidence_pdf(alert_id: str, user: dict[str, Any] = Depends(need("fraud.review")), conn: Connection = Depends(db_dep)):
         data = fraud_alert_get(alert_id, user, conn)
         alert = data["alert"]
-        lines = ["Lipi Fraud Evidence Pack", f"Alert: {alert_id}", f"Domain: {alert.get('domain')}", f"Type: {alert.get('alert_type')}",
+        lines = ["Mind DMS Fraud Evidence Pack", f"Alert: {alert_id}", f"Domain: {alert.get('domain')}", f"Type: {alert.get('alert_type')}",
                  f"Severity: {alert.get('severity')}", f"Decision: {alert.get('decision')}", f"Score: {alert.get('score')}",
                  f"Status: {alert.get('status')}", "Reasons:"]
         lines.extend(f"- {reason.get('en', '')}" for reason in alert.get("reasons", []))
@@ -1284,7 +1284,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     @app.post("/api/recognize")
     async def recognize(body: RecognitionIn, request: Request, user: dict[str, Any] = Depends(need("dig.view")), conn: Connection = Depends(db_dep)):
         cfg = _config(conn)
-        if not cfg.get("allowAI"): raise HTTPException(403, "Lipi AI is disabled by an administrator")
+        if not cfg.get("allowAI"): raise HTTPException(403, "Mind AI is disabled by an administrator")
         if body.mode not in {"ocr", "icr", "form"} or body.lang not in {"ben", "eng", "ben+eng"}: raise HTTPException(422, "Unsupported mode or language")
         try: image_bytes(body.image)
         except ValueError as exc: raise HTTPException(413 if "limit" in str(exc) else 422, str(exc))

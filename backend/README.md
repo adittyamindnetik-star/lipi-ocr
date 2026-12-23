@@ -1,6 +1,6 @@
-# Lipi API
+# Mind DMS API
 
-FastAPI backend for DPSL employee and document records, server-side accounts/RBAC, OCR/ICR, review, encrypted backup, the identity wallet, Digital KYC Engine and Fraud Detection Engine.
+FastAPI backend for Mindnetik employee and document records, server-side accounts/RBAC, OCR/ICR, review, encrypted backup, the identity wallet, Digital KYC Engine and Fraud Detection Engine.
 
 The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. Its live PAD and face providers are not included; mock adapters are synthetic plumbing checks only.
 
@@ -14,7 +14,7 @@ uvicorn backend.app.main:create_app --factory --reload
 
 Set `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, and a JSON array in `LIPI_BOOTSTRAP_USERS`. Each account must have its own password. Account passwords are independently salted and hashed while seeding. No default account or shared password is shipped. Keep generated values outside the repository.
 
-Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Lipi AI. The model identifier is read from configuration. `DATABASE_URL` accepts SQLite and PostgreSQL URLs. SQLite is the local-development default. Set `S3_BUCKET` and server-side S3/MinIO values for object storage; without it, local blobs are written below `BLOB_DIR`.
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Mind AI. The model identifier is read from configuration. `DATABASE_URL` accepts SQLite and PostgreSQL URLs. SQLite is the local-development default. Set `S3_BUCKET` and server-side S3/MinIO values for object storage; without it, local blobs are written below `BLOB_DIR`.
 
 The interface expects `/api` on the same origin. For a separate frontend host, set `CORS_ORIGINS` to exact origin names and put TLS, ingress request limits and operational monitoring in front of the API.
 
