@@ -1,24 +1,24 @@
 # Security controls status
 
-The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. This checklist uses ISO/IEC 27001/27002 control themes to record current repository evidence; it is not an ISMS audit.
+The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. This is a repository evidence checklist, not an ISMS assessment.
 
-| Control area | Status | Evidence and remaining work |
-|---|---|---|
-| Server authentication; individual password salt/hash | Implemented in code; local test verified | Login endpoint, independently hashed seeded users and account API; no real operator accounts seeded |
-| API permission enforcement | Implemented in code; local deny tests pass | Route-level permission dependency with `emp.*`, `docs.*`, `dig.*`, `adm.*`, `bio.verify`, wallet and KYC permissions |
-| Append-only application audit | SQLite implemented and tested; PostgreSQL trigger code present, unverified | SQLite trigger rejects update/delete; event sequence and SHA-256 previous/entry hashes verified and a tamper case detected; Postgres function needs integration test in Postgres; off-host signed anchoring absent |
-| JWT key outside source | Implemented in code | `JWT_SECRET` environment read; 15-minute access JWT, opaque hashed refresh token, rotation and logout/password-change revocation tested; key rotation and managed secret integration absent |
-| Encryption for employee, document, KYC and wallet content | Partial | AES-GCM application encryption with `DATA_ENCRYPTION_KEY`; key versioning, rotation, KMS/HSM, operator separation and restore key recovery absent |
-| OpenAI API key handling | Implemented in code | Key is read by server-side recognizer; browser calls backend; no live provider request in test |
-| Image size, recognition rate, timeout and one retry | Implemented in code | Recognition API and HTTP client; proxy-level limits and distributed rate limiting absent |
-| Login throttling | Implemented in local SQLite test scope | Normalized username is hashed for a persistent ten-failures-per-ten-minutes limiter; persistence across app restart passed; distributed PostgreSQL concurrency and ingress throttling are not verified |
-| Least privilege and maker/checker | Partial | Server RBAC; same maker cannot check own application. Role-review procedure and dual-control administration are not implemented. |
-| Multi-factor authentication | Planned | Not implemented |
-| Secure headers, TLS and deployment network | Planned | Terminate TLS at trusted ingress; no deployment manifest or penetration test in this branch |
-| Secure development, dependency inventory and vulnerability response | Planned | Tests are present; no dependency scan, SBOM, CI release policy or defect triage SLA |
-| Supplier and data-location review | Planned | OpenAI and optional providers require institution-specific contract, region, retention and subprocessor review |
-| Incident response and notification | Planned | Requires DPSL/institution ownership, contacts, evidence and rehearsal |
-| Encrypted backup and restore | Implemented in code; local round-trip test passes | Passphrase-based encrypted bundle includes employee, file, document, account, settings and wallet/KYC data; offsite immutable storage and disaster recovery targets are not tested |
-| Data retention and deletion | Partial | Configured KYC raw-image sweep and CLI delete expired local blobs and wallet references; synthetic deletion test passed; operator schedule, S3/MinIO, backup expiry/disposition and provider deletion coordination remain unverified |
-| Monitoring and alerting | Partial | Application logs limited operational metadata; central SIEM, alerts and log export are not configured |
-| External security test | Planned | No independent penetration test has been run |
+| Control | Status and evidence |
+|---|---|
+| Authentication and account passwords | Implemented and locally tested: individual salted hashes; distinct bootstrap passwords supplied by environment; no default password shipped. |
+| Server-side RBAC | Implemented and locally tested: route permission checks, role migration, audit-event allowlist and maker/checker denials. |
+| Sessions | Implemented in SQLite tests: 15-minute access token, rotating hashed refresh tokens, token-family revocation on reuse and a 30-day absolute cap. MFA and key rotation remain. |
+| Login throttling | Implemented in SQLite tests: persistent progressive limits use normalized username hash plus IP digest. Distributed PostgreSQL concurrency and ingress throttling remain unverified. |
+| Audit chain | Implemented/tested locally: unique sequence, previous/entry hashes, append-only SQLite controls, legacy rechain, verification endpoint and tamper detection. PostgreSQL behavior is unverified. |
+| External audit anchor | Ed25519 signed-chain-head export and verify tool implemented; cryptographic tests pass. Off-host custody and scheduled export were not operated. |
+| Encryption | Partial: AES-GCM application encryption with environment key. KMS/HSM, key rotation, separated custody and recovery remain. |
+| Provider secret handling | Implemented in code: OpenAI key server-side; browser calls backend; no image body in logs. No live provider request was made. |
+| Request limits and timeouts | Implemented; recognition schema/timeout/retry behavior covered with mock transport. Ingress limits were not independently measured. |
+| Fraud rules | Implemented/tested with synthetic inputs: full signal-set update, admin-only versioning, bilingual reasons, audit, shared-device time windows, branch-device exemption, export cooldown and server-derived operational signals. Real providers and thresholds are absent. |
+| Maker/checker | Partial: maker cannot review own KYC decision or disposition own fraud alert. Institution role lifecycle and dual-control administration remain. |
+| Backup/restore | Local SQLite round trip covers business, audit, session-security and fraud tables. PostgreSQL/S3-MinIO and disaster recovery were not run. |
+| Retention | Temporary local tests cover age, legal hold, corrupt evidence, DB commit ordering and blob-delete failure. Remote storage, backup/provider deletion and scheduled operation remain unverified. |
+| Local assets | Tesseract, PDF.js, jsPDF, html2canvas and fonts are vendored. Browser offline-loading proof was blocked by missing Chromium. |
+| Monitoring, incident response and external review | Partial/planned: local operational logs exist; no SIEM, incident rehearsal, SBOM, dependency scan, penetration test or institution review was run. |
+| PostgreSQL and S3/MinIO | Compose/runbook supplied; integration was not run because Docker and Podman were unavailable. |
+
+See TEST_REPORT.md for executed commands and limits. Synthetic tests establish code paths only.

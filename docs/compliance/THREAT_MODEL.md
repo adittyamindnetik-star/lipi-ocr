@@ -1,34 +1,28 @@
 # Threat model
 
-The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. This threat model records assumptions and residual risks; it does not establish attack detection.
+The Digital KYC Engine is **designed for ISO/IEC 30107-3 presentation-attack evaluation**. This records assumptions and residual risks, not real-world attack detection.
 
 ## Assets and boundaries
 
-- Employee records, NID/passport/address images, OCR/ICR output, account credentials, KYC steps/decisions, wallet credentials and audit evidence.
-- Browser ↔ API; API ↔ PostgreSQL/SQLite; API ↔ local/S3-compatible blob storage; API ↔ OpenAI/provider networks; operator ↔ backup.
-- JWT signing key, application data-encryption key, OpenAI API key, database credentials and backup passphrase.
+Employee and identity records, document/KYC images, OCR/ICR output, credentials, wallet data and audit evidence cross the browser/API, database, blob store, provider, backup and operator boundaries. Sensitive keys include JWT, application encryption, provider, database and backup credentials.
 
-## Threats and current controls
-
-| Threat | Current controls | Residual risk / state |
+| Threat | Current control | Residual risk |
 |---|---|---|
-| Printed photo, screen replay, video replay and mask | Active challenge record and one-use nonce; provider hook; internal species catalogue | No live PAD is configured. Mock results do not detect attacks. No device attack campaign is completed. |
-| Camera injection, virtual camera or emulator | Challenge nonce and expiry are bound to a backend session; UI records a camera-source label | Browser labels can be spoofed. Attestation, virtual-camera detection, emulator checks and injected-frame detection are not implemented. |
-| Replay or duplicate request | Challenge ID can be consumed once; expiry checked | General request idempotency and server-side capture provenance are incomplete. Challenge possession does not prove a physical camera. |
-| Deepfake or generated face | Manual review route and provider boundary | No deepfake detector is configured; no result establishes that a live person was present. |
-| NID/passport alteration or substitution | Encrypted evidence, extracted fields, validation flags, MRZ digit checks and human review | No connected EC/NID verification, barcode/QR decoder or production tamper model. OCR text is not proof of authenticity. |
-| NID duplicate or velocity abuse | Limited duplicate comparison across stored extraction fields; device ID/IP digest risk signals | No national registry, cross-institution search, durable velocity service or privacy-reviewed device graph. Shared device/network use can create review flags. |
-| Tampered documents, repeated identity/device/account, cheque alterations and PAD attacks | Shared explainable rule engine; bilingual reasons, evidence references, severity/SLA queue, HMAC link keys, human disposition and mock provider adapters | Rule inputs and thresholds are not calibrated against representative fraud cases. Production document/PAD models, institutional duplicate links, specimen signature and core-banking signals are absent. A rule alert does not prove fraud. |
-| Fraud case insider or self-approval | Server-side reviewer permission, maker cannot disposition own alert, assignment and disposition events are audited, rules create append-only versions | Reviewer identity lifecycle and dual-control administration across real bank roles need institution review. Current feedback labels are operational inputs, not ground truth. |
-| Excessive or unusual document export | Download events are audited; configured bulk access threshold can raise a DMS alert; case can be assigned and dispositioned | Threshold needs bank-specific tuning and an independent access baseline. No measured false-positive rate or automatic containment is claimed. |
-| Face mismatch or low quality | Quality gate before match and manual-review path; configured threshold | Quality metrics are client-supplied. No live matching model or genuine-user performance evidence. |
-| Insider access/export | Server RBAC, SQLite/PostgreSQL append-only triggers, SHA-256 audit hash chain and verification endpoint, scoped document access, encrypted backups | A database administrator who can rewrite the full chain and its head can forge it. External signed/off-host audit anchoring, MFA, privileged access management, central audit export and independent penetration test remain. |
-| Credential theft or guessing | Server-side salted password hashing, 15-minute access JWT, one-use rotating refresh token hashes, logout/password-change revocation and persistent ten-failures-per-ten-minutes login throttle | No MFA, refresh-token family reuse response beyond rejection, key rotation or external ingress throttle. Browser session storage/local storage can be exposed by a compromised device. |
-| Database/blob theft | App-layer encryption for employee data/files, document blobs, KYC evidence and wallet data | Key is environment supplied. KMS/HSM, rotation, separation, restore custody and encrypted backups at rest remain deployment work. |
-| OpenAI/provider compromise or excess collection | Keys are server-only; image content is not logged; provider call is explicit | Data goes to configured provider. Region, retention, contract, access and incident terms must be reviewed before real PII is sent. |
-| Data loss or ransomware | Passphrase-encrypted backup/restore; employee, file, document and wallet records included | Restore drill is local synthetic only. Offsite immutable backup, malware isolation, RPO/RTO and key escrow are unverified. |
-| Raw KYC image over-retention | Configured age-based sweep deletes eligible blobs and removes wallet photo references; API and CLI emit audit evidence | Operator-managed scheduling must be configured. Remote S3 delete behavior, legal holds, backup copies, and deletion from provider systems are not independently verified. |
+| Printed photo, replay, video or mask | One-use challenge/nonce and PAD provider interface; internal species catalogue | No live PAD provider or device attack campaign. |
+| Camera injection, virtual camera, emulator or deepfake | Challenge expiry and evidence binding; camera-source/provider signals feed rules | Browser labels may be spoofed; attestation and detection are not demonstrated. |
+| Document alteration or identity substitution | Encrypted evidence, OCR/ICR validation, MRZ check digits, human review and provider hooks | No connected NID, barcode/QR, production tamper or document verification provider. OCR is not authenticity evidence. |
+| Duplicate identity/device/phone velocity | Configurable time windows and thresholds; server-configured branch-device exemption | Shared branches need local baseline tuning; no national or cross-institution graph. |
+| Synthetic identity and agent/branch anomaly | Server-derived rule inputs over stored identity and activity data | Deterministic indicators are not a validated identity model; performance is unmeasured. |
+| Cheque or payment alteration | Form validation, duplicate/velocity hooks, signature-presence flag and manual route | No MICR, core-banking, signature specimen or payment clearing provider. |
+| Fraud insider or self-disposition | RBAC, maker/checker denial, audited assignment/disposition/rule updates | Institution role lifecycle and dual-control administration need review. |
+| Bulk download/export | Audit events, per-user window aggregation and cooldown rule | Thresholds require an institution baseline; no measured false-positive rate or automatic containment. |
+| Face mismatch or poor quality | Quality gate and manual review route | Client-supplied quality metrics; no production face matcher or FAR/FRR/BPCER set. |
+| Audit rewrite | Unique sequence, SHA-256 chain, append-only controls, verification endpoint and Ed25519 anchor file | Database administrator can rewrite unanchored chain/state. Off-host custody was not operated. |
+| Credential theft/guessing | Individual salted hashes, 15-minute access JWT, refresh-family reuse revocation, 30-day cap and username-plus-IP progressive limit | No MFA or edge throttle; compromised browser storage remains a risk. |
+| Database/blob theft | Application encryption and encrypted backup | KMS/HSM, key rotation, custody and restore handling remain. |
+| Provider exposure | Server-only credentials and no image-content logs | Real providers receive submitted images; institution-specific location/retention review is needed before live personal data. |
+| Data loss/ransomware | Encrypted backup includes business, fraud, audit and session-security records | Synthetic SQLite restore only; Postgres/S3, immutable offsite copies and recovery objectives are unverified. |
+| Raw image over-retention | Age-based deletion, legal-hold block, corrupt-evidence reporting and database-first commit order | Local temporary blob tests only; S3, backup copies and provider deletion unverified. |
+| Offline asset failure | OCR/PDF/font assets are locally bundled | Browser network-block test could not launch because Chromium was missing. |
 
-## Residual risk
-
-This branch is not ready to make an identity verification decision on behalf of a bank. Provider adapters are unconfigured by default. Use manual review and paper fallback for unresolved checks. No deployment is performed as part of this work.
+This branch has no live face, PAD, document, screening, identity-registry or core-banking provider. It must not be treated as an automated banking identity or fraud decision system on this evidence. Unresolved checks require human review and an institution-defined paper-assisted path.
