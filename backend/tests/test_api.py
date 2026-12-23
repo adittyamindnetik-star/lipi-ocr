@@ -15,7 +15,8 @@ from pathlib import Path
 import httpx
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DatabaseError
 
 from backend.app.main import create_app, _record_fraud_check, _init_db, _open_json, _derive_operational_fraud_signals
@@ -24,11 +25,14 @@ from backend.app.storage import BlobStore
 
 
 class MemoryBlobs:
-    def __init__(self): self.values: dict[str, bytes] = {}; self.on_delete = None
-    def put(self, key: str, body: bytes, content_type: str) -> None: self.values[key] = body
-    def get(self, key: str) -> bytes | None: return self.values.get(key)
+    def __init__(self, delegate=None): self.values: dict[str, bytes] = {}; self.on_delete = None; self.delegate = delegate
+    def put(self, key: str, body: bytes, content_type: str) -> None:
+        if self.delegate: self.delegate.put(key, body, content_type)
+        self.values[key] = body
+    def get(self, key: str) -> bytes | None: return self.delegate.get(key) if self.delegate else self.values.get(key)
     def delete(self, key: str) -> None:
         if self.on_delete: self.on_delete(key)
+        if self.delegate: self.delegate.delete(key)
         self.values.pop(key, None)
 
 
@@ -68,6 +72,45 @@ class ScoreFaceVerifier:
         return {"status": "synthetic_test", "score": score, "provider": "test adapter"}
 
 
+class BrokenDocumentVerifier:
+    def assess(self, data, document_type, side): raise RuntimeError("synthetic adapter failure")
+
+
+class SlowDocumentVerifier:
+    def assess(self, data, document_type, side):
+        time.sleep(0.03)
+        return {"status": "passed", "score": 99, "flags": []}
+
+
+class LowScoreDocumentVerifier:
+    def assess(self, data, document_type, side): return {"status": "passed", "score": 20, "flags": []}
+
+
+class BrokenPADProvider:
+    def assess(self, body): raise RuntimeError("synthetic PAD adapter failure")
+
+
+class SlowPADProvider:
+    def assess(self, body):
+        time.sleep(0.03)
+        return {"status": "passed", "score": 99, "nonce_bound": True, "attack_species": "not_tested"}
+
+
+class LowScorePADProvider:
+    def assess(self, body): return {"status": "passed", "score": 20, "nonce_bound": True, "attack_species": "not_tested"}
+
+
+class BrokenFaceVerifier:
+    async def compare(self, probe, reference): raise RuntimeError("synthetic face adapter failure")
+
+
+class SlowFaceVerifier:
+    async def compare(self, probe, reference):
+        import asyncio
+        await asyncio.sleep(0.03)
+        return {"status": "synthetic_test", "score": 99}
+
+
 def synthetic_png() -> bytes:
     image = Image.effect_noise((900, 900), 70).convert("RGB")
     draw = ImageDraw.Draw(image)
@@ -79,6 +122,17 @@ class LipiApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db_path = str(Path(self.temp.name) / "test.sqlite3")
+        self.test_schema = None; self.schema_engine = None
+        configured_db = os.getenv("LIPI_TEST_DATABASE_URL", "").strip()
+        if configured_db:
+            self.test_schema = "lipi_test_" + secrets.token_hex(8)
+            self.schema_engine = create_engine(configured_db, future=True, pool_pre_ping=True)
+            with self.schema_engine.begin() as conn: conn.exec_driver_sql(f'CREATE SCHEMA "{self.test_schema}"')
+            base_url = make_url(configured_db)
+            query = dict(base_url.query); query["options"] = f"-csearch_path={self.test_schema}"
+            self.db_url = str(base_url.set(query=query))
+        else:
+            self.db_url = f"sqlite:///{self.db_path}"
         self.passwords = {name: secrets.token_urlsafe(20) for name in ("owner", "member", "viewer", "reviewer")}
         users = [
             {"username": "owner", "name": "Test Owner", "role": "superadmin", "password": self.passwords["owner"]},
@@ -89,13 +143,18 @@ class LipiApiTests(unittest.TestCase):
         self.env = {"JWT_SECRET": secrets.token_urlsafe(48), "DATA_ENCRYPTION_KEY": base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(), "LIPI_BOOTSTRAP_USERS": json.dumps(users), "LIPI_MOCK_PROVIDERS": "true", "OPENAI_MODEL": "test-model"}
         self.saved_env = {key: os.environ.get(key) for key in self.env}
         os.environ.update(self.env)
-        self.recognizer = StubRecognizer(); self.blobs = MemoryBlobs()
-        self.app = create_app(f"sqlite:///{self.db_path}", self.recognizer, self.blobs)
+        self.recognizer = StubRecognizer()
+        delegate = BlobStore() if os.getenv("LIPI_TEST_BLOB_MODE", "").lower() == "s3" else None
+        self.blobs = MemoryBlobs(delegate)
+        self.app = create_app(self.db_url, self.recognizer, self.blobs)
         self.client = TestClient(self.app)
         self.tokens = {name: self.login(name) for name in self.passwords}
 
     def tearDown(self):
         self.client.close(); self.app.state.engine.dispose()
+        if self.schema_engine and self.test_schema:
+            with self.schema_engine.begin() as conn: conn.exec_driver_sql(f'DROP SCHEMA "{self.test_schema}" CASCADE')
+            self.schema_engine.dispose()
         for key, value in self.saved_env.items():
             if value is None: os.environ.pop(key, None)
             else: os.environ[key] = value
@@ -184,7 +243,7 @@ class LipiApiTests(unittest.TestCase):
             limited_now = self.client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
             self.assertEqual(limited_now.status_code, 429)
             self.app.state.engine.dispose()
-            restarted = create_app(f"sqlite:///{self.db_path}", self.recognizer, self.blobs)
+            restarted = create_app(self.db_url, self.recognizer, self.blobs)
             restarted_client = TestClient(restarted)
             try:
                 limited = restarted_client.post("/api/auth/login", json={"username": "missing-account", "password": "incorrect"})
@@ -316,6 +375,52 @@ class LipiApiTests(unittest.TestCase):
             devices = {row._mapping["id"]: _open_json(row._mapping["device_json"], b"kyc-device:" + row._mapping["id"].encode()) for row in rows}
         self.assertTrue(devices[trusted.json()["id"]]["branch_device_exempt"])
         self.assertFalse(devices[spoofed.json()["id"]]["branch_device_exempt"])
+
+    def test_provider_adapter_contracts_fail_closed_for_document_pad_and_face(self):
+        image = synthetic_png(); image_data = "data:image/png;base64," + base64.b64encode(image).decode()
+        original_timeout = os.environ.get("BIOMETRIC_PROVIDER_TIMEOUT_SECONDS")
+        os.environ["BIOMETRIC_PROVIDER_TIMEOUT_SECONDS"] = "0.001"
+        try:
+            for adapter in (None, BrokenDocumentVerifier(), SlowDocumentVerifier(), LowScoreDocumentVerifier()):
+                self.app.state.document_verifier = adapter
+                sid = self.start_kyc("owner")
+                result = self.client.post(f"/api/kyc/sessions/{sid}/document", headers=self.headers("owner"), files={"file": ("synthetic.png", image, "image/png")}, data={"document_type": "nid", "side": "front"})
+                self.assertEqual(result.status_code, 200, result.text)
+                self.assertEqual(result.json()["status"], "manual_review")
+                if isinstance(adapter, SlowDocumentVerifier): self.assertIn("document_provider_timeout", result.json()["flags"])
+                if isinstance(adapter, LowScoreDocumentVerifier): self.assertIn("document_provider_low_score", result.json()["flags"])
+
+            for adapter in (None, BrokenPADProvider(), SlowPADProvider(), LowScorePADProvider()):
+                self.app.state.pad_provider = adapter
+                sid = self.start_kyc("owner")
+                challenge = self.client.post(f"/api/kyc/sessions/{sid}/challenge", headers=self.headers("owner")).json()
+                result = self.client.post(f"/api/kyc/sessions/{sid}/liveness", headers=self.headers("owner"), json={"challenge_id": challenge["challenge_id"], "nonce": challenge["nonce"]})
+                self.assertEqual(result.status_code, 200, result.text)
+                self.assertEqual(result.json()["status"], "manual_review")
+                if isinstance(adapter, SlowPADProvider): self.assertEqual(result.json()["evidence"]["reason"], "pad_provider_timeout")
+                if isinstance(adapter, LowScorePADProvider): self.assertEqual(result.json()["evidence"]["provider_status"], "low_score")
+
+            for index, adapter in enumerate((None, BrokenFaceVerifier(), SlowFaceVerifier(), ScoreFaceVerifier([40]))):
+                self.app.state.face_verifier = adapter
+                sid = self.start_kyc("owner")
+                face_image = "data:image/png;base64," + base64.b64encode(synthetic_png() + bytes([index])).decode()
+                quality = self.client.post(f"/api/kyc/sessions/{sid}/face", headers=self.headers("owner"), json={"metrics": {"width": 900, "height": 900, "brightness": 130, "sharpness": 40}, "image": face_image, "camera_source": "synthetic"})
+                self.assertEqual(quality.status_code, 200, quality.text)
+                result = self.client.post(f"/api/kyc/sessions/{sid}/match", headers=self.headers("owner"), json={"probe_image": "synthetic-probe", "reference_image": "synthetic-reference"})
+                if adapter is None:
+                    self.assertEqual(result.status_code, 503)
+                else:
+                    self.assertEqual(result.status_code, 200, result.text); self.assertEqual(result.json()["status"], "manual_review")
+                    if isinstance(adapter, SlowFaceVerifier): self.assertEqual(result.json()["reason"], "face_provider_timeout")
+        finally:
+            if original_timeout is None: os.environ.pop("BIOMETRIC_PROVIDER_TIMEOUT_SECONDS", None)
+            else: os.environ["BIOMETRIC_PROVIDER_TIMEOUT_SECONDS"] = original_timeout
+
+    def test_health_fails_closed_when_mock_providers_are_active(self):
+        health = self.client.get("/api/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "not_ready"); self.assertFalse(health.json()["production_ready"])
+        self.assertTrue(health.json()["mock_providers_active"])
 
     def test_server_derived_operational_and_synthetic_identity_signals(self):
         from datetime import datetime

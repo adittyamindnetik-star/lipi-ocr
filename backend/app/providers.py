@@ -2,7 +2,19 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Any
+from typing import Any, Protocol
+
+
+class DocumentVerifier(Protocol):
+    def assess(self, data: bytes, document_type: str, side: str) -> dict[str, Any]: ...
+
+
+class PADProvider(Protocol):
+    def assess(self, body: dict[str, Any]) -> dict[str, Any]: ...
+
+
+class FaceVerifier(Protocol):
+    async def compare(self, probe: str, reference: str) -> dict[str, Any]: ...
 
 
 class MockDocumentVerifier:

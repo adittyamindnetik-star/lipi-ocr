@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import asyncio
 import hashlib
 import hmac
 import io
@@ -927,8 +928,13 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     @app.get("/api/health")
     def health(conn: Connection = Depends(db_dep)):
         config = _config(conn)
-        return {"status": "ok", "model": os.getenv("OPENAI_MODEL", "") or "Not configured", "ai_enabled": bool(config.get("allowAI")),
+        mock_mode = os.getenv("LIPI_MOCK_PROVIDERS", "").lower() == "true" or any(isinstance(provider, (MockDocumentVerifier, MockFaceVerifier, MockPADProvider, MockIntegrationProvider, MockFraudSignalProvider)) for provider in (app.state.document_verifier, app.state.face_verifier, app.state.pad_provider, app.state.screening_provider, app.state.nid_provider, app.state.core_banking_provider, app.state.fraud_signal_provider) if provider is not None)
+        providers_ready = all((app.state.document_verifier, app.state.face_verifier, app.state.pad_provider))
+        production_ready = providers_ready and not mock_mode
+        return {"status": "ok" if production_ready else "not_ready", "production_ready": production_ready,
+                "mock_providers_active": mock_mode, "model": os.getenv("OPENAI_MODEL", "") or "Not configured", "ai_enabled": bool(config.get("allowAI")),
                 "openai_configured": bool(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")), "face_verifier": "configured" if app.state.face_verifier else "not configured",
+                "document_verifier": "configured" if app.state.document_verifier else "not configured",
                 "pad_provider": "configured" if app.state.pad_provider else "not configured", "standards_position": "designed for ISO/IEC 30107-3 presentation-attack evaluation"}
 
     @app.post("/api/auth/login")
@@ -1786,7 +1792,25 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
                 except ValueError: pass
             expired = parsed_expiry is not None and parsed_expiry < date.today()
         risk = _risk(conn, session, extracted, expired)
-        doc_provider = app.state.document_verifier.assess(data, document_type, side) if app.state.document_verifier else {"status": "manual_review", "flags": ["document_classifier_not_configured", "tamper_check_not_configured"]}
+        if app.state.document_verifier:
+            try:
+                provider_timeout = max(0.001, min(60.0, float(os.getenv("BIOMETRIC_PROVIDER_TIMEOUT_SECONDS", "8"))))
+                doc_provider = await asyncio.wait_for(asyncio.to_thread(app.state.document_verifier.assess, data, document_type, side), timeout=provider_timeout)
+                if not isinstance(doc_provider, dict): raise TypeError("invalid document adapter response")
+            except TimeoutError:
+                logger.warning("document_provider_timeout")
+                doc_provider = {"status": "manual_review", "flags": ["document_provider_timeout"]}
+            except Exception:
+                logger.warning("document_provider_error")
+                doc_provider = {"status": "manual_review", "flags": ["document_provider_error"]}
+        else:
+            doc_provider = {"status": "manual_review", "flags": ["document_classifier_not_configured", "tamper_check_not_configured"]}
+        try:
+            provider_score = float(doc_provider.get("score")) if doc_provider.get("score") is not None else None
+        except (TypeError, ValueError):
+            provider_score = None
+        if provider_score is not None and provider_score < 60:
+            doc_provider = {**doc_provider, "status": "manual_review", "flags": list(doc_provider.get("flags", [])) + ["document_provider_low_score"]}
         flags = list(quality.get("flags", [])) + list(doc_provider.get("flags", []))
         fields_with_flags = [f for f in extraction.get("fields", []) if f.get("flags")]
         invalid_nid = any(f.get("key") == "nid" and "nid_length" in f.get("flags", []) for f in extraction.get("fields", []))
@@ -1864,7 +1888,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         return {"status": status, "score": score, "recapture_reasons": reasons, "flags": evidence["flags"], "fraud": fraud, "image_retained": bool(blob_key)}
 
     @app.post("/api/kyc/sessions/{session_id}/liveness")
-    def kyc_liveness(session_id: str, body: dict[str, Any], user: dict[str, Any] = Depends(need("bio.verify")), conn: Connection = Depends(db_dep)):
+    async def kyc_liveness(session_id: str, body: dict[str, Any], user: dict[str, Any] = Depends(need("bio.verify")), conn: Connection = Depends(db_dep)):
         session = _session(conn, session_id, user)
         challenge_id = str(body.get("challenge_id", "")); nonce = str(body.get("nonce", ""))
         row = conn.execute(text("SELECT * FROM kyc_challenges WHERE id=:id AND session_id=:sid"), {"id": challenge_id, "sid": session_id}).first()
@@ -1872,8 +1896,19 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         conn.execute(kyc_challenges.update().where(kyc_challenges.c.id == challenge_id).values(used_at=_now()))
         provider = app.state.pad_provider
         if provider:
-            result = provider.assess(body)
-            status = result.get("status", "manual_review"); score = result.get("score"); evidence = result
+            try:
+                provider_timeout = max(0.001, min(60.0, float(os.getenv("BIOMETRIC_PROVIDER_TIMEOUT_SECONDS", "8"))))
+                result = await asyncio.wait_for(asyncio.to_thread(provider.assess, body), timeout=provider_timeout)
+                if not isinstance(result, dict): raise TypeError("invalid PAD adapter response")
+                status = result.get("status", "manual_review"); score = result.get("score"); evidence = result
+                if status == "passed" and score is not None and float(score) < float(_config(conn).get("kyc", {}).get("pad_threshold", 70)):
+                    status = "manual_review"; evidence = {**evidence, "reason": "pad_score_below_configured_threshold", "provider_status": "low_score"}
+            except TimeoutError:
+                logger.warning("pad_provider_timeout")
+                status = "manual_review"; score = None; evidence = {"decision": status, "reason": "pad_provider_timeout", "nonce_bound": True, "attack_species": "not_tested", "image_retained": False}
+            except Exception:
+                logger.warning("pad_provider_error")
+                status = "manual_review"; score = None; evidence = {"decision": status, "reason": "pad_provider_error", "nonce_bound": True, "attack_species": "not_tested", "image_retained": False}
         else:
             status = "manual_review"; score = None; evidence = {"decision": status, "reason": "PAD provider not configured", "challenge": row._mapping["challenge"], "nonce_bound": True, "replay_window_seconds": 120, "camera_attestation": "not_available", "virtual_camera_detection": "not_available", "depth_signal": "not_available", "texture_moire_reflection": "not_measured", "image_retained": False}
         species = str(evidence.get("attack_species", "")).casefold()
@@ -1907,8 +1942,24 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         if not latest or latest["status"] != "passed": raise HTTPException(409, "Face quality gate must pass before matching")
         provider = app.state.face_verifier
         if not provider: raise HTTPException(503, "Face verification provider is not configured; route this application to manual review")
-        result = await provider.compare(body.get("probe_image"), body.get("reference_image"))
-        score = float(result.get("score", 0)); cfg = _config(conn).get("kyc", {}); threshold = float(cfg.get("face_match_threshold", 80)); margin = float(cfg.get("face_manual_margin", 8))
+        try:
+            provider_timeout = max(0.001, min(60.0, float(os.getenv("BIOMETRIC_PROVIDER_TIMEOUT_SECONDS", "8"))))
+            result = await asyncio.wait_for(provider.compare(body.get("probe_image"), body.get("reference_image")), timeout=provider_timeout)
+            if not isinstance(result, dict): raise TypeError("invalid face adapter response")
+            score = float(result.get("score", 0))
+        except TimeoutError:
+            logger.warning("face_provider_timeout")
+            _step(conn, session_id, "face_match", "manual_review", {"reason": "face_provider_timeout", "raw_images_retained": False}, None, user["id"])
+            conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(status="review", version=session["version"] + 1))
+            _append_audit(conn, user, "kyc_face_match", f"session_id={session_id}; status=manual_review; reason=provider_timeout")
+            return {"status": "manual_review", "score": None, "reason": "face_provider_timeout", "manual_review": True}
+        except Exception:
+            logger.warning("face_provider_error")
+            _step(conn, session_id, "face_match", "manual_review", {"reason": "face_provider_error", "raw_images_retained": False}, None, user["id"])
+            conn.execute(kyc_sessions.update().where(kyc_sessions.c.id == session_id).values(status="review", version=session["version"] + 1))
+            _append_audit(conn, user, "kyc_face_match", f"session_id={session_id}; status=manual_review; reason=provider_error")
+            return {"status": "manual_review", "score": None, "reason": "face_provider_error", "manual_review": True}
+        cfg = _config(conn).get("kyc", {}); threshold = float(cfg.get("face_match_threshold", 80)); margin = float(cfg.get("face_manual_margin", 8))
         status = "passed" if score >= threshold else "manual_review"
         evidence = {"score": score, "threshold": threshold, "manual_margin": margin, "decision": status, "provider": result.get("provider", "configured"), "raw_images_retained": False, "near_threshold": abs(score - threshold) <= margin}
         face_match_risk = 0.0 if score >= threshold else max(0.0, min(100.0, 100.0 - score))
