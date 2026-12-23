@@ -28,6 +28,18 @@ input[type=text],input[type=number],input[type=search],select,textarea{min-heigh
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
+
+.sidebar{background:#0B1026!important;color:#E5E7EB}
+.sidebar .nav-item{color:#C7CBDD}.sidebar .nav-item[aria-current=page]{background:var(--brand-gradient);color:#fff}
+.sidebar .brand-name,.sidebar .sb-text b{color:#fff}.sidebar .brand-subtitle{color:#9AA3C7}
+.sidebar .nav-group-label{color:#8B93B8}
+.dms-quick{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.dms-quick a{padding:11px 18px;border-radius:12px;border:1px solid var(--border-default);background:var(--bg-surface);color:inherit;text-decoration:none;font-weight:700}
+.dms-quick a:first-child{background:var(--brand-gradient);color:#fff;border:0}
+.dms-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.dms-kpis{grid-template-columns:1fr}}
+.dms-kpi .v{color:var(--text-primary);background:none;-webkit-text-fill-color:currentColor;font-size:44px}
+.spark{float:right;width:110px;height:36px}
 .dms-head{margin:0 0 14px}.dms-head h3{font-size:28px;letter-spacing:-.03em;margin:0}.dms-head p{color:var(--text-muted);margin:4px 0 0}
 .dms-chart{border:1px solid var(--border-default);border-radius:16px;background:var(--bg-surface);padding:16px 18px;margin:0 0 16px}
 .dms-bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:12px}
@@ -1755,7 +1767,8 @@ async function renderDmsLive(){
   const kycReview=Ka.filter(a=>['manual_review','review','pending','open'].includes(String(a.status||'').toLowerCase()));
   const today=new Date();today.setHours(0,0,0,0);
   const docsToday=Dd.filter(d=>(d.at||d.updated||0)>=today.getTime()).length;
-  const kpi=(l,v,c,href)=>`<a class="dms-kpi" href="${href}"><span class="l">${l}</span><div class="v">${v}</div><span class="c">${c}</span></a>`;
+  const spark=()=>{const mx2=Math.max(1,...days);const pts=days.map((n,i)=>`${i*8},${34-Math.round(n*30/mx2)}`).join(' ');return `<svg class="spark" viewBox="0 0 104 36" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#7C3AED" stroke-width="2"/></svg>`};
+  const kpi=(l,v,c,href)=>`<a class="dms-kpi" href="${href}"><span class="l">${l}</span>${spark()}<div class="v">${v}</div><span class="c">${c}</span></a>`;
   const items=[
     ...openFraud.slice(0,4).map(a=>({t:'Fraud alert — '+(a.type||a.domain||'check'),s:String(a.severity||'medium').toLowerCase(),href:'#fraud'})),
     ...kycReview.slice(0,3).map(a=>({t:'KYC needs a person — '+(a.full_name||a.name||a.id||'session'),s:'medium',href:'#identity'})),
@@ -1763,7 +1776,7 @@ async function renderDmsLive(){
   const need=openFraud.length+kycReview.length+Ra.filter(r=>r.status==='pending'||r.status==='open').length;
   const days=Array(14).fill(0);Dd.forEach(d=>{const k=Math.floor(((d.at||d.updated||0)-(today.getTime()-13*864e5))/864e5);if(k>=0&&k<14)days[k]++});
   const mx=Math.max(1,...days);
-  box.innerHTML=`<div class="dms-head"><h3>${need} items need a person</h3><p>Live from documents, ICR review, KYC and fraud.</p></div><div class="dms-kpis">
+  box.innerHTML=`<div class="dms-head"><h3>${need} items need a person</h3><p>Live from documents, ICR review, KYC and fraud.</p></div><div class="dms-quick"><a href="#scan">Scan document (ICR)</a><a href="#identity">Start KYC</a><a href="#fraud">Fraud queue</a><a href="#history">Document vault</a></div><div class="dms-kpis">
     ${kpi('Documents processed',fmt(docsToday),'Today · '+fmt(Dd.length)+' in vault','#history')}
     ${kpi('Review queue',fmt(Ra.filter(r=>r.status==='pending'||r.status==='open').length),'ICR fields waiting','#scan')}
     ${kpi('KYC sessions',fmt(Ka.length),fmt(kycReview.length)+' need a person','#identity')}
