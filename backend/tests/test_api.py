@@ -78,7 +78,7 @@ class BrokenDocumentVerifier:
 
 class SlowDocumentVerifier:
     def assess(self, data, document_type, side):
-        time.sleep(0.03)
+        time.sleep(0.25)
         return {"status": "passed", "score": 99, "flags": []}
 
 
@@ -92,7 +92,7 @@ class BrokenPADProvider:
 
 class SlowPADProvider:
     def assess(self, body):
-        time.sleep(0.03)
+        time.sleep(0.25)
         return {"status": "passed", "score": 99, "nonce_bound": True, "attack_species": "not_tested"}
 
 
@@ -107,7 +107,7 @@ class BrokenFaceVerifier:
 class SlowFaceVerifier:
     async def compare(self, probe, reference):
         import asyncio
-        await asyncio.sleep(0.03)
+        await asyncio.sleep(0.25)
         return {"status": "synthetic_test", "score": 99}
 
 
@@ -379,7 +379,9 @@ class LipiApiTests(unittest.TestCase):
     def test_provider_adapter_contracts_fail_closed_for_document_pad_and_face(self):
         image = synthetic_png(); image_data = "data:image/png;base64," + base64.b64encode(image).decode()
         original_timeout = os.environ.get("BIOMETRIC_PROVIDER_TIMEOUT_SECONDS")
-        os.environ["BIOMETRIC_PROVIDER_TIMEOUT_SECONDS"] = "0.001"
+        # Keep enough time for asyncio.to_thread startup on slower CI hosts,
+        # while the synthetic slow adapters remain comfortably beyond it.
+        os.environ["BIOMETRIC_PROVIDER_TIMEOUT_SECONDS"] = "0.1"
         try:
             for adapter in (None, BrokenDocumentVerifier(), SlowDocumentVerifier(), LowScoreDocumentVerifier()):
                 self.app.state.document_verifier = adapter

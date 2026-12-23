@@ -14,7 +14,7 @@ uvicorn backend.app.main:create_app --factory --reload
 
 Set `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, and a JSON array in `LIPI_BOOTSTRAP_USERS`. Each account must have its own password. Account passwords are independently salted and hashed while seeding. No default account or shared password is shipped. Keep generated values outside the repository.
 
-Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Mind AI. The model identifier is read from configuration. `DATABASE_URL` accepts SQLite and PostgreSQL URLs. SQLite is the local-development default. Set `S3_BUCKET` and server-side S3/MinIO values for object storage; without it, local blobs are written below `BLOB_DIR`.
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the backend environment to enable Mind AI. For a preview POC, Gemini can be selected by setting both `GEMINI_API_KEY` and `GEMINI_MODEL`; its OpenAI-compatible Chat Completions request is mock-tested. Gemini free-tier use is limited to synthetic documents because submitted data may be used to improve Google products. Do not use cloud OCR for pilots or send client documents to Gemini: pilot processing must remain on-premise/in Bangladesh. The active model is read from backend configuration and shown by `/api/health`. `DATABASE_URL` accepts SQLite and PostgreSQL URLs. SQLite is the local-development default. Set `S3_BUCKET` and server-side S3/MinIO values for object storage; without it, local blobs are written below `BLOB_DIR`.
 
 The interface expects `/api` on the same origin. For a separate frontend host, set `CORS_ORIGINS` to exact origin names and put TLS, ingress request limits and operational monitoring in front of the API.
 

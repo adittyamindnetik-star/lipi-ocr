@@ -1304,7 +1304,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         except Exception as exc:
             logger.warning("recognition_response_invalid mode=%s user_id=%s", body.mode, user["id"])
             raise HTTPException(502, "Recognition response failed schema validation") from exc
-        model = os.getenv("OPENAI_MODEL") or "mock"
+        model = ai_model_name() if ai_configured() else "mock"
         input_price = os.getenv("OPENAI_INPUT_COST_PER_1M"); output_price = os.getenv("OPENAI_OUTPUT_COST_PER_1M")
         cost = None
         if input_price is not None and output_price is not None:
