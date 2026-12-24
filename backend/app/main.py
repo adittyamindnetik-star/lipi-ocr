@@ -1133,7 +1133,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     @app.get("/api/auth/me")
     def me(user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
         roles = _config(conn).get("roles") or DEFAULT_ROLES
-        return {**user, "permissions": roles.get(user["role"], {}).get("perms", [])}
+        return {**user, "permissions": sorted(ALL) if user["role"]=="superadmin" else roles.get(user["role"], {}).get("perms", [])}
 
     @app.post("/api/auth/change-password")
     def change_password(body: dict[str, str], request: Request, user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
