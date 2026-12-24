@@ -102,7 +102,7 @@ class FrontendContractTests(unittest.TestCase):
         helper = html.split("function landingHashFor(user){", 1)[1].split("\nfunction defaultHash", 1)[0]
         source = "const RPERM={overview:'dash.view',scan:'dig.view',identity:'bio.verify',fraud:'fraud.view',history:'dig.view',employees:'emp.view',review:'emp.view',vault:'docs.view','admin-overview':'adm.analytics','admin-audit':'adm.audit'};const LANDING_ORDER=['overview','scan','identity','fraud','history','employees','review','vault','admin-overview','admin-audit'];\nfunction landingHashFor(user){" + helper + "\n(async()=>{const pendingMe=Promise.resolve({role:'owner',permissions:['dash.view','adm.users','fraud.rules']});const early={role:'owner',permissions:[]};const before=landingHashFor(early);const ownerLoaded=landingHashFor(await pendingMe);const member=landingHashFor({role:'member',permissions:['dig.view']});const viewer=landingHashFor({role:'viewer',permissions:['dash.view','emp.view','dig.view']});process.stdout.write(JSON.stringify({before,ownerLoaded,member,viewer}))})()"
         result = subprocess.run(["node", "-e", source], check=True, capture_output=True, text=True)
-        self.assertEqual(json.loads(result.stdout), {"before": "none", "after": "overview", "member": "scan"})
+        self.assertEqual(json.loads(result.stdout), {"before": "none", "ownerLoaded": "overview", "member": "scan", "viewer": "overview"})
 
     def test_preview_v31_glass_design_and_mobile_dock_are_wired(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
