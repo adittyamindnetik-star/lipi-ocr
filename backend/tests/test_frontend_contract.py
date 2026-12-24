@@ -103,3 +103,21 @@ class FrontendContractTests(unittest.TestCase):
         source = "const RPERM={overview:'dash.view',scan:'dig.view',identity:'bio.verify',fraud:'fraud.view',history:'dig.view',employees:'emp.view',review:'emp.view',vault:'docs.view','admin-overview':'adm.analytics','admin-audit':'adm.audit'};const LANDING_ORDER=['overview','scan','identity','fraud','history','employees','review','vault','admin-overview','admin-audit'];\nfunction landingHashFor(user){" + helper + "\nconst user={role:'viewer',permissions:[]};const before=landingHashFor(user);user.permissions=['dash.view'];const after=landingHashFor(user);const member=landingHashFor({role:'member',permissions:['dig.view']});process.stdout.write(JSON.stringify({before,after,member}));"
         result = subprocess.run(["node", "-e", source], check=True, capture_output=True, text=True)
         self.assertEqual(json.loads(result.stdout), {"before": "none", "after": "overview", "member": "scan"})
+
+    def test_preview_v31_glass_design_and_mobile_dock_are_wired(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Mind DMS app Preview V3.1", html)
+        self.assertIn("--v31-glass:", html)
+        self.assertIn("backdrop-filter:blur(16px)", html)
+        self.assertIn("background:#0B1438", html)
+        self.assertIn("linear-gradient(112deg,#1169F3 0%,#7C3AED 70%", html)
+        self.assertIn('<nav class="mobile-dock" aria-label="Main navigation">', html)
+        self.assertIn('id="mobileMore"', html)
+        self.assertIn("@media(max-width:767px)", html)
+        self.assertIn("$$('.mobile-dock [data-go]')", html)
+        self.assertIn("api('/overview')", html)
+        # Confidence is reported on a score scale; decorative percentage claims are absent.
+        for old_label in ("Model-reported ${Number(x.confidence||0).toFixed(0)}%", "${cp}% complete", "false positive rate", "confidence ${cfg.thr}%"):
+            self.assertNotIn(old_label, html)
+        for orange_tone in ("#fff4e0", "#fefce8", "#fef3c7", "#ffd6c7", "#fffcfa", "#ffb020"):
+            self.assertNotIn(orange_tone, html.lower())
