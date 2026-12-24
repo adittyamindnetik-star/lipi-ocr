@@ -83,3 +83,23 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('--font-sans:"Manrope",sans-serif', html)
         self.assertIn('class="btn hide" id="demo"', html)
         self.assertIn('class="btn hide" id="auDemo"', html)
+
+    def test_landing_waits_for_loaded_server_permissions(self):
+        import json
+        import shutil
+        import subprocess
+
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("minddms-landed", html)
+        start = html.split("async function startSession", 1)[1].split("async function watchAcct", 1)[0]
+        self.assertIn("me=await api('/auth/me')", start)
+        self.assertLess(start.index("me=await api('/auth/me')"), start.index("location.replace('#'+landing)"))
+        self.assertIn("await startSession(a,result.access_token", html)
+        self.assertIn("await startSession(result.user,result.access_token", html)
+        self.assertIn("location.replace('#'+landingHashFor(me));route()", html)
+
+        self.assertIsNotNone(shutil.which("node"), "Node is required for the frontend landing contract")
+        helper = html.split("function landingHashFor(user){", 1)[1].split("\nfunction defaultHash", 1)[0]
+        source = "const RPERM={overview:'dash.view',scan:'dig.view',identity:'bio.verify',fraud:'fraud.view',history:'dig.view',employees:'emp.view',review:'emp.view',vault:'docs.view','admin-overview':'adm.analytics','admin-audit':'adm.audit'};const LANDING_ORDER=['overview','scan','identity','fraud','history','employees','review','vault','admin-overview','admin-audit'];\nfunction landingHashFor(user){" + helper + "\nconst user={role:'viewer',permissions:[]};const before=landingHashFor(user);user.permissions=['dash.view'];const after=landingHashFor(user);const member=landingHashFor({role:'member',permissions:['dig.view']});process.stdout.write(JSON.stringify({before,after,member}));"
+        result = subprocess.run(["node", "-e", source], check=True, capture_output=True, text=True)
+        self.assertEqual(json.loads(result.stdout), {"before": "none", "after": "overview", "member": "scan"})
