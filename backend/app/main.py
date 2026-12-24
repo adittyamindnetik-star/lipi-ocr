@@ -325,10 +325,13 @@ def _merge_backup_audit(conn: Connection, bundle: dict[str, Any]) -> int:
 
 
 def _perm(conn: Connection, user: dict[str, Any], permission: str) -> bool:
-    if user["role"] == "superadmin":
+    if user["role"] in {"superadmin", "owner"}:
         return True
     roles = _config(conn).get("roles") or DEFAULT_ROLES
-    return permission in (roles.get(user["role"], {}).get("perms") or [])
+    role = roles.get(user["role"])
+    if isinstance(role, dict) and isinstance(role.get("perms"), list):
+        return permission in role["perms"]
+    return permission in DEFAULT_ROLES.get(user["role"], {}).get("perms", [])
 
 
 def _require(conn: Connection, user: dict[str, Any], permission: str) -> None:
@@ -563,7 +566,10 @@ def _seed_accounts(conn: Connection) -> None:
             raise RuntimeError("Each bootstrap account needs username, name, role and password")
         username = str(item["username"]).strip().lower()
         role = str(item["role"])
-        if role not in DEFAULT_ROLES:
+        # Preview/bootstrap deployments use the reserved owner role; it has the
+        # same server-side access as superadmin but is not assignable through
+        # the account-management API.
+        if role not in DEFAULT_ROLES and role != "owner":
             raise RuntimeError("Bootstrap account uses an unknown role")
         uid = str(item.get("id") or account_id(username))
         if conn.execute(text("SELECT id FROM accounts WHERE id=:id"), {"id": uid}).first():
@@ -1132,8 +1138,13 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
 
     @app.get("/api/auth/me")
     def me(user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
+        if user["role"] in {"superadmin", "owner"}:
+            permissions = sorted(ALL)
+            return {**user, "permissions": permissions}
         roles = _config(conn).get("roles") or DEFAULT_ROLES
-        return {**user, "permissions": sorted(ALL) if user["role"]=="superadmin" else (roles.get(user["role"], {}).get("perms") or DEFAULT_ROLES.get(user["role"], {}).get("perms", []))}
+        role = roles.get(user["role"])
+        permissions = role.get("perms") if isinstance(role, dict) and isinstance(role.get("perms"), list) else DEFAULT_ROLES.get(user["role"], {}).get("perms", [])
+        return {**user, "permissions": permissions}
 
     @app.post("/api/auth/change-password")
     def change_password(body: dict[str, str], request: Request, user: dict[str, Any] = Depends(auth_dep), conn: Connection = Depends(db_dep)):
@@ -1160,7 +1171,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
     @app.post("/api/accounts")
     def create_account(body: AccountIn, user: dict[str, Any] = Depends(need("adm.users")), conn: Connection = Depends(db_dep)):
         username = body.username.strip().lower(); cfg_roles = _config(conn).get("roles", DEFAULT_ROLES)
-        if body.role not in cfg_roles or body.role == "superadmin": raise HTTPException(422, "Invalid role")
+        if body.role not in cfg_roles or body.role in {"superadmin", "owner"}: raise HTTPException(422, "Invalid role")
         if len(body.password) < 8 or not any(c.isalpha() for c in body.password) or not any(c.isdigit() for c in body.password): raise HTTPException(422, "Temporary password must use letters and numbers")
         if conn.execute(text("SELECT id FROM accounts WHERE username=:u OR email=:u"), {"u": username}).first(): raise HTTPException(409, "Account already exists")
         salt, digest, iters = hash_password(body.password); uid = account_id(username)
@@ -1178,7 +1189,7 @@ def create_app(database_url: str | None = None, recognizer: Recognizer | None = 
         values: dict[str, Any] = {}
         if "role" in body:
             roles = _config(conn).get("roles", DEFAULT_ROLES)
-            if body["role"] not in roles or body["role"] == "superadmin": raise HTTPException(422, "Invalid role")
+            if body["role"] not in roles or body["role"] in {"superadmin", "owner"}: raise HTTPException(422, "Invalid role")
             values["role"] = body["role"]
         if "disabled" in body: values["disabled"] = int(bool(body["disabled"]))
         if "password" in body:

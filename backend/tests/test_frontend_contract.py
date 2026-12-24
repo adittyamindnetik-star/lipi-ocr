@@ -100,7 +100,7 @@ class FrontendContractTests(unittest.TestCase):
 
         self.assertIsNotNone(shutil.which("node"), "Node is required for the frontend landing contract")
         helper = html.split("function landingHashFor(user){", 1)[1].split("\nfunction defaultHash", 1)[0]
-        source = "const RPERM={overview:'dash.view',scan:'dig.view',identity:'bio.verify',fraud:'fraud.view',history:'dig.view',employees:'emp.view',review:'emp.view',vault:'docs.view','admin-overview':'adm.analytics','admin-audit':'adm.audit'};const LANDING_ORDER=['overview','scan','identity','fraud','history','employees','review','vault','admin-overview','admin-audit'];\nfunction landingHashFor(user){" + helper + "\nconst user={role:'viewer',permissions:[]};const before=landingHashFor(user);user.permissions=['dash.view'];const after=landingHashFor(user);const member=landingHashFor({role:'member',permissions:['dig.view']});process.stdout.write(JSON.stringify({before,after,member}));"
+        source = "const RPERM={overview:'dash.view',scan:'dig.view',identity:'bio.verify',fraud:'fraud.view',history:'dig.view',employees:'emp.view',review:'emp.view',vault:'docs.view','admin-overview':'adm.analytics','admin-audit':'adm.audit'};const LANDING_ORDER=['overview','scan','identity','fraud','history','employees','review','vault','admin-overview','admin-audit'];\nfunction landingHashFor(user){" + helper + "\n(async()=>{const pendingMe=Promise.resolve({role:'owner',permissions:['dash.view','adm.users','fraud.rules']});const early={role:'owner',permissions:[]};const before=landingHashFor(early);const ownerLoaded=landingHashFor(await pendingMe);const member=landingHashFor({role:'member',permissions:['dig.view']});const viewer=landingHashFor({role:'viewer',permissions:['dash.view','emp.view','dig.view']});process.stdout.write(JSON.stringify({before,ownerLoaded,member,viewer}))})()"
         result = subprocess.run(["node", "-e", source], check=True, capture_output=True, text=True)
         self.assertEqual(json.loads(result.stdout), {"before": "none", "after": "overview", "member": "scan"})
 
@@ -109,6 +109,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("Mind DMS app Preview V3.1", html)
         self.assertIn("--v31-glass:", html)
         self.assertIn("backdrop-filter:blur(16px)", html)
+        self.assertIn("backdrop-filter:blur(24px) saturate(155%)", html)
+        self.assertIn("@keyframes v31-kpi-enter", html)
+        self.assertIn("function replayOverviewKpis()", html)
+        self.assertIn("replayOverviewKpis();renderOverview()", html)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", html)
         self.assertIn("background:#0B1438", html)
         self.assertIn("linear-gradient(112deg,#1169F3 0%,#7C3AED 70%", html)
         self.assertIn('<nav class="mobile-dock" aria-label="Main navigation">', html)

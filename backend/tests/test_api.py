@@ -135,7 +135,7 @@ class LipiApiTests(unittest.TestCase):
             self.db_url = f"sqlite:///{self.db_path}"
         self.passwords = {name: secrets.token_urlsafe(20) for name in ("owner", "member", "viewer", "reviewer")}
         users = [
-            {"username": "owner", "name": "Test Owner", "role": "superadmin", "password": self.passwords["owner"]},
+            {"username": "owner", "name": "Test Owner", "role": "owner", "password": self.passwords["owner"]},
             {"username": "member", "name": "Test Maker", "role": "member", "password": self.passwords["member"]},
             {"username": "viewer", "name": "Test Viewer", "role": "viewer", "password": self.passwords["viewer"]},
             {"username": "reviewer", "name": "Test Fraud Reviewer", "role": "admin", "password": self.passwords["reviewer"]},
@@ -184,6 +184,25 @@ class LipiApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/backup/export", headers=self.headers("viewer"), json={"passphrase": secrets.token_urlsafe(20)}).status_code, 403)
         with self.app.state.engine.begin() as conn:
             with self.assertRaises(DatabaseError): conn.execute(text("UPDATE audit_log SET detail='changed'"))
+
+    def test_preview_bootstrap_roles_return_expected_landing_permissions(self):
+        # These are the exact role values used by the preview bootstrap JSON.
+        owner = self.client.get("/api/auth/me", headers=self.headers("owner"))
+        member = self.client.get("/api/auth/me", headers=self.headers("member"))
+        viewer = self.client.get("/api/auth/me", headers=self.headers("viewer"))
+        self.assertEqual([owner.status_code, member.status_code, viewer.status_code], [200, 200, 200])
+        owner, member, viewer = (response.json() for response in (owner, member, viewer))
+        self.assertEqual([owner["role"], member["role"], viewer["role"]], ["owner", "member", "viewer"])
+        self.assertIn("dash.view", owner["permissions"])
+        self.assertIn("adm.users", owner["permissions"])
+        self.assertIn("fraud.rules", owner["permissions"])
+        self.assertIn("dig.view", member["permissions"])
+        self.assertNotIn("dash.view", member["permissions"])
+        self.assertIn("dash.view", viewer["permissions"])
+        self.assertNotIn("adm.users", viewer["permissions"])
+        self.assertEqual(self.client.get("/api/settings", headers=self.headers("owner")).status_code, 200)
+        owner_assignment = self.client.post("/api/accounts", headers=self.headers("owner"), json={"username": "owner-escalation-probe", "name": "Role probe", "role": "owner", "password": "UniqueProbePass123"})
+        self.assertEqual(owner_assignment.status_code, 422)
 
     def test_overview_is_authenticated_role_scoped_and_excludes_audit_details(self):
         self.assertEqual(self.client.get("/api/overview").status_code, 401)
